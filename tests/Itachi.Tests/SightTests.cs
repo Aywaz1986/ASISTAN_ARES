@@ -154,6 +154,9 @@ public class SightTests : IDisposable
     [Theory] [InlineData("sekmeyi kapatma")] [InlineData("Chrome'u aç")] [InlineData("hata veriyor")] [InlineData("kapalı mı")]
     public void Other_Turkish_words_do_not_close_anything(string said) => Assert.False(Onscreen.Closing(said));
 
+    [Theory] [InlineData("Evet.", "approve")] [InlineData("evet, onaylıyorum", "approve")] [InlineData("Onay veriyorum", "approve")] [InlineData("İzin veriyorum", "approve")] [InlineData("Hayır.", "decline")] [InlineData("onaylamıyorum", "decline")] [InlineData("evet ama sonra", null)] [InlineData("tamamdır güzel", null)]
+    public void A_Turkish_yes_or_no_answers_a_waiting_question(string said, string? answer) => Assert.Equal(answer, Assistant.Answering(said));
+
     [Fact] public void A_Turkish_order_presses_the_named_button_and_a_refusal_keeps_the_app_down()
     {
         Assert.True(Onscreen.Ordered("View butonuna tıkla", "View", "button")); Assert.False(Onscreen.Ordered("buy now butonuna bas", "Buy now", "button"));

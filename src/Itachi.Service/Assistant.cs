@@ -26,6 +26,13 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>Stops thinking and speaking at once. Used by "stop", barge-in and the emergency key.</summary>
     public void Interrupt() { _run.Cancel(); k.Voice?.Hush(); k.Core("cut"); }
 
+    /// <returns>"approve" or "decline" when the whole sentence is a bare answer, else null. It counts only while a question is waiting.</returns>
+    public static string? Answering(string text)
+    {
+        var t = text.Trim().TrimEnd('.', '!', '।').ToLowerInvariant();
+        return Regex.IsMatch(t, @"^(yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो|(?:evet[, ]+)?(?:onayl[ıI]yorum|onayla|onay veriyorum|[iİ]zin veriyorum)|evet)$") ? "approve" : Regex.IsMatch(t, @"^(no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो|(?:hay[ıI]r[, ]+)?(?:onaylam[ıI]yorum|reddet|reddediyorum|vazgeç|yapma)|hay[ıI]r)$") ? "decline" : null;
+    }
+
     public async Task<Reply> Ask(string text, string via = "typed", bool speak = true, CancellationToken outer = default)
     {
         var w = Stopwatch.StartNew(); var lang = Router.Language(text); 
@@ -35,7 +42,7 @@ public sealed partial class Assistant(Kernel k)
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
         var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
-        if (i == null && k.Guardian.Pending().Count > 0) { var t = text.Trim().TrimEnd('.', '!', '।').ToLowerInvariant(); if (Regex.IsMatch(t, @"^(yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो)$")) i = new("approve", lang, []); else if (Regex.IsMatch(t, @"^(no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो)$")) i = new("decline", lang, []); }
+        if (i == null && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
         // Stopping must never wait its turn.
         if (i?.Name == "stop") { Interrupt(); k.Pipe.Broadcast("clear"); r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang, "stop", Ms: w.Elapsed.TotalMilliseconds); k.Mood("idle"); return r; }
         await _turn.WaitAsync(outer);
