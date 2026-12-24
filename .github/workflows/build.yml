@@ -14,18 +14,21 @@ jobs:
       - name: Build
         shell: bash
         run: for p in src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
-      # Some tests need a sound device or the voice models. This first pass reports which fail here; it does not yet fail the build.
+      # Eight tests are left out: they need ffmpeg or the voice models, which this runner does not have. Run them on a real PC.
       - name: Test
         shell: pwsh
+        env:
+          FILTER: "FullyQualifiedName!~MediaTests.Subtitles_are_timed_from_the_recording_and_never_replace_a_file&FullyQualifiedName!~MediaTests.Silence_is_removed_from_a_copy_and_picture_stays_with_sound&FullyQualifiedName!~MediaTests.The_owner_can_ask_for_it_and_for_a_workspace_in_words&FullyQualifiedName!~MediaTests.Two_hundred_cuts_do_not_drift&FullyQualifiedName!~MediaTests.A_file_that_is_not_a_video_is_refused_and_nothing_is_written&FullyQualifiedName!~LiveVoiceTests.The_microphone_is_opened_once_even_if_two_ask_at_the_same_time&FullyQualifiedName!~LiveVoiceTests.A_microphone_that_drops_out_is_opened_again&FullyQualifiedName!~LiveVoiceTests.The_name_counts_in_the_middle_of_other_sound_and_nothing_said_after_it_is_lost"
         run: |
-          dotnet test tests/Itachi.Tests -c Release --no-build --nologo --logger "trx;LogFileName=r.trx" --results-directory out --blame-hang-timeout 2m
-          if (-not (Test-Path out/r.trx)) { Write-Output "::error title=Tests::no result file"; exit 1 }
-          [xml]$x = Get-Content out/r.trx
-          $c = $x.TestRun.ResultSummary.Counters
-          Write-Output "::notice title=Tests::total=$($c.total) passed=$($c.passed) failed=$($c.failed)"
-          $f = @($x.TestRun.Results.UnitTestResult | Where-Object outcome -eq 'Failed')
-          if ($f.Count) {
-            $names = ($f | ForEach-Object { $_.testName -replace '^Itachi\.Tests\.', '' }) -join '%0A'
-            Write-Output "::warning title=Failed tests::$names"
+          dotnet test tests/Itachi.Tests -c Release --no-build --nologo --filter $env:FILTER --logger "trx;LogFileName=r.trx" --results-directory out --blame-hang-timeout 2m
+          $code = $LASTEXITCODE
+          if (Test-Path out/r.trx) {
+            [xml]$x = Get-Content out/r.trx
+            $c = $x.TestRun.ResultSummary.Counters
+            Write-Output "::notice title=Tests::total=$($c.total) passed=$($c.passed) failed=$($c.failed)"
+            $x.TestRun.Results.UnitTestResult | Where-Object outcome -eq 'Failed' | ForEach-Object {
+              $m = ($_.Output.ErrorInfo.Message -replace '%', '%25' -replace "`r?`n", '%0A')
+              Write-Output "::error title=$($_.testName -replace '^Itachi\.Tests\.', '')::$m"
+            }
           }
-          exit 0
+          exit $code

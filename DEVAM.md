@@ -1,0 +1,31 @@
+# ITACHI Türkçe: kaldığımız yer
+
+Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo tasarımı kalır. Testleri Murat yapar.
+Ücretsiz plan: bir sohbette tek dilim.
+
+## Kurallar
+- Her dilim `dilim/<no>-<ad>` dalında; her adım hemen push edilir.
+- main'e ancak CI yeşil ve Murat'ın testi başarılıysa alınır.
+- Bu dosya her adımda güncellenir. Yeni istekler "Bekleyen istekler"e yazılır.
+- Kod dosyaları çok uzun satırlı; yalnız gereken bölümler okunur.
+
+## Durum
+- [ ] 1.0 Hazırlık (dal: `dilim/1.0-hazirlik`): CI testleri, DEVAM.md. Murat'ın testi ve main'e birleştirme bekliyor.
+- [ ] 1.1 Türkçe emir ve olumsuz fiiller — `src/Itachi.Core/Mind/Sight.cs` (`Onscreen.Act`, `Shut`, `Never`), test `tests/Itachi.Tests/SightTests.cs`
+- [ ] 1.2 Türkçe riskli kelimeler — aynı dosya (`Weighty`, `Heavy`)
+- [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
+- [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
+- [ ] 2.2 Gizlilik ayarı, sesli — `Service/Voice/Conversation.cs`
+- [ ] 3.1 tr-TR i/İ ı/I ve arama
+- [ ] 3.2 Türkçe tarih ve saat
+- [ ] 3.3 Temel Türkçe yerel komutlar — `Core/Mind/Intents.cs`
+- [ ] 3.4–3.6 Türkçe yanıtlar — `Service/Assistant.cs` ve diğerleri
+- [ ] 4.1–4.4 Dil kataloğu ve Türkçe arayüz — Control, Setup, Shell
+- [ ] 5–8 Ses, site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
+
+## Notlar
+- CI (windows-latest) 8 testi dışarıda bırakır: 5 MediaTests (ffmpeg), 3 LiveVoiceTests (ses modelleri). Neden, test koduna bakarak çıkarıldı.
+- İzin bulguları: Türkçe fiil tanınmıyor; uygulamaya verilen "always" izni riskli butonları da kapsıyor; izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi.
+
+## Bekleyen istekler
+- (yok)
