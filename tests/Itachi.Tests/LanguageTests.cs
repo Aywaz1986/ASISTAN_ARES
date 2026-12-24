@@ -1,0 +1,31 @@
+using System.Text.RegularExpressions;
+using Itachi.Core;
+
+namespace Itachi.Tests;
+
+public sealed class LanguageTests
+{
+    static string Root() { for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent) if (File.Exists(Path.Combine(d.FullName, "itachi.root"))) return d.FullName; throw new DirectoryNotFoundException("itachi.root"); }
+    static string Slots(string s) => string.Join(",", Regex.Matches(s, @"\{\d[^}]*\}").Select(m => m.Value).Order(StringComparer.Ordinal));
+
+    [Fact] public void Every_sentence_the_settings_window_looks_up_has_a_Turkish_one()
+    {
+        var missing = Directory.GetFiles(Path.Combine(Root(), "src", "Itachi.Control"), "*.cs")
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\bL\.[TF]\(""((?:[^""\\]|\\.)*)""").Select(m => Regex.Unescape(m.Groups[1].Value)))
+            .Where(s => !L.Turkish.ContainsKey(s)).Distinct().ToList();
+        Assert.Empty(missing);
+    }
+
+    [Fact] public void Turkish_sentences_keep_the_same_blanks() => Assert.All(L.Turkish.Where(p => p.Key.Contains('{')), p => Assert.Equal(Slots(p.Key), Slots(p.Value)));
+
+    [Fact] public void Turkish_comes_first_and_English_can_be_chosen()
+    {
+        try
+        {
+            L.Use(null); Assert.Equal("Kaydedildi.", L.T("Saved.")); Assert.Equal("2 eklendi, 1 güncellendi.", L.F("{0} added, {1} updated.", 2, 1));
+            L.Use("en"); Assert.Equal("Saved.", L.T("Saved."));
+            L.Use("tr"); Assert.Equal("No such sentence.", L.T("No such sentence."));
+        }
+        finally { L.Use(null); }
+    }
+}

@@ -13,10 +13,14 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 4.1 (Türkçe arayüz, yeni `dilim/4.1-...` dalı, main'den).
+- Sıradaki: 4.1'in Murat testi (`dilim/4.1-dil-katalogu`). Onaylanırsa main'e alınır, sonra 4.2.
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
-- [ ] 4.1–4.4 Dil kataloğu ve Türkçe arayüz — Control, Setup, Shell
+- [ ] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları (`Control/Program.cs`, `Kit.cs`). Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). CI yeşil olunca Murat test edecek.
+- [ ] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`)
+- [ ] 4.3 Shell
+- [ ] 4.4 Kurulum (`Itachi.Setup`)
+- Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
 - [ ] 2.2 Gizlilik ayarı, sesli — `Service/Voice/Conversation.cs`
