@@ -94,8 +94,9 @@ public class LiveVoiceTests : IDisposable
     [Fact] public async Task Tool_requests_go_through_the_guardian_and_the_model_cannot_approve_itself()
     {
         g.Script = async (w, _) => await FakeGemini.Send(w, new { toolCall = new { functionCalls = new object[] { new { id = "1", name = "task_add", args = new { title = "Buy a lens" } }, new { id = "2", name = "press", args = new { name = "Publish" } }, new { id = "3", name = "itachi", args = new { sentence = "approve" } } } } });
+        var cards = new System.Collections.Concurrent.ConcurrentQueue<string>(); k.Pipe.Start(); using var screen = new Itachi.Core.Wire.PipeClient(); screen.Event += (name, data) => { if (name == "scene") cards.Enqueue(data.GetRawText()); }; await screen.Connect(); await Until(() => k.Pipe.Clients > 0, "a screen");
         await v.Listen(); string? R(string id) { lock (g.Got) return g.Got.Where(m => m.TryGetProperty("toolResponse", out _)).SelectMany(m => m.GetProperty("toolResponse").GetProperty("functionResponses").EnumerateArray()).Where(r => r.Str("id") == id).Select(r => r.GetProperty("response").Str("result")).FirstOrDefault(); }
-        await Until(() => R("1") != null && R("2") != null && R("3") != null, "three answers"); Assert.Contains("Added", R("1")); Assert.Contains("approval", R("2")); Assert.Contains("other tools", R("3")); Assert.Single(k.Guardian.Pending()); Assert.Contains(k.Guardian.History(), h => h.Capability == "task.write" && h.Origin == Origin.Model);
+        await Until(() => R("1") != null && R("2") != null && R("3") != null, "three answers"); Assert.Contains("Added", R("1")); Assert.Contains("approval", R("2")); Assert.Contains("other tools", R("3")); Assert.Single(k.Guardian.Pending()); var waiting = k.Guardian.Pending()[0].Id; await Until(() => cards.Any(c => c.Contains(waiting)), "the question on screen"); Assert.Contains(k.Guardian.History(), h => h.Capability == "task.write" && h.Origin == Origin.Model);
     }
 
     [Fact] public async Task The_owners_own_words_can_decline_and_stop()
