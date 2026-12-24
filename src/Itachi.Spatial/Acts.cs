@@ -206,6 +206,7 @@ public sealed partial class App
                 _cap.To = 1; _capTill = (float)_now + 9; Home(); break;
             }
             case "hide": _hidden = d.Bool("on") == true; if (_hidden) { if (_typing) Ui(() => CloseLine(true)); CloseAll(); _s.Stop(); } break;
+            case "language": L.Use(d.Str("kind")); break;
             case "eye": _e.Original = d.Str("kind") == "original"; break;
             case "sharingan": Sharingan(d.Bool("on") == true, d.Str("clip"), (float)(d.Num("gain") ?? .9)); break;
             case "pointer.scroll": _leaveAt = 0; _wheel = d.Bool("down") == true ? 1 : -1; _wheelAge = 0; break;

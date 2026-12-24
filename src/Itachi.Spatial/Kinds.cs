@@ -1,3 +1,4 @@
+using Itachi.Core;
 using System.Globalization;
 using System.Numerics;
 using Itachi.Core.Mind;
@@ -8,7 +9,7 @@ namespace Itachi.Spatial;
 public sealed class Today(Engine e, Words w) : Panel(e, w)
 {
     public override string Id => "today"; public override string Name => "Today"; public AgendaItem[] Items = []; public Timeline? Line_; public string Heading = "Today"; readonly List<(float Y, float H)> _rows = []; float X0 => Line_ != null ? 104 : Right ? 28 : 34;
-    static string Hour(DateTimeOffset t) => t.LocalDateTime.ToString("h tt", CultureInfo.InvariantCulture).ToLowerInvariant();
+    static string Hour(DateTimeOffset t) => t.LocalDateTime.ToString(L.T("h tt"), L.Culture).ToLower(L.Culture);
     public override void Build()
     {
         W = 440; _rows.Clear(); float y = 60; for (int i = 0; i < Items.Length; i++) { var h = T.Set(Items[i].Title, i == 0 ? Role.Title : Role.Title, i == 0 ? 24 : 17.5f, W - X0 - 34, 3).H + 4; if (Items[i].When != null) h += 23; if (Items[i].Note != null) h += T.Set(Items[i].Note!, Role.Body, 15, W - X0 - 34, 2).H + 3; _rows.Add((y, h)); y += h + (i == 0 ? 30 : 22); }
@@ -16,7 +17,7 @@ public sealed class Today(Engine e, Words w) : Panel(e, w)
     }
     protected override void Paint()
     {
-        Head(Heading.ToUpperInvariant(), DateTime.Now.ToString("ddd d MMM", CultureInfo.InvariantCulture)); float top = 72, bot = H - 34; var ys = new float?[Items.Length];
+        Head(L.T(Heading).ToUpper(L.Culture), DateTime.Now.ToString(L.T("ddd d MMM"), L.Culture)); float top = 72, bot = H - 34; var ys = new float?[Items.Length];
         if (Line_ is { } l)
         {
             var span = (l.To - l.From).TotalHours; float At(DateTimeOffset t) => top + (bot - top) * (float)Math.Clamp((t - l.From).TotalHours / span, 0, 1); var q = Show(.05f, .7f); Line(66, top, 66, bot, 1, Tone.Ice.Al(.30f), draw: q);
@@ -55,9 +56,9 @@ public sealed class Knowledge(Engine e, Words w) : Panel(e, w)
         if (Image != null && T.Picture(Image, 392, (int)PH) is { } pic)
         {
             float px = Right ? -18 : W - 392 + 18, py = -26; E.Quad(Fx.Image, px, py, 392, PH, Tone.Ice, new(q, .34f, 1, 14), new(392, PH, 24, 0), tex: pic, z: -46); var c = Tone.Ice.Al(.9f); Brackets(px - 9, py - 9, 392 + 18, PH - 30, 20, c, Show(.25f, .4f), -62);
-            if (Demo) Text("Demo data", Role.Label, 13.5f, px + 20, py + 8, 120, Tone.Amber, .4f, 1, -64);
+            if (Demo) Text(L.T("Demo data"), Role.Label, 13.5f, px + 20, py + 8, 120, Tone.Amber, .4f, 1, -64);
         }
-        else Head(Source?.StartsWith("Weather") == true ? "Weather" : "Knowledge");
+        else Head(Source?.StartsWith("Weather") == true ? L.T("Weather") : L.T("Knowledge"));
         var y = _y0; y += Text(Title, Role.Display, Size, x, y, W - 60, Tone.Ice, .30f, 2, Image != null ? -70 : -16).H + 6; if (Line_.Length > 0) y += Text(Line_, Role.Title, 16.5f, x, y, W - 70, Ink, .42f, 2, -30).H + 14;
         for (int i = 0; i < Facts.Length; i++) { var d = .50f + i * .07f; Text(Facts[i].Label, Role.Label, 14, x, y + 1, 104, Tone.Faint, d, 2); var b = Text(Facts[i].Value, Role.Body, 16, x + 112, y, W - 178, Tone.Ice, d + .04f, 2); y += Math.Max(24, b.H + 5); }
         if (Body.Length > 0) { y += 6; y += Text(Body, Role.Body, 16, x, y, W - 70, Tone.Ice.Al(.92f), .62f, 8).H + 10; }
@@ -133,7 +134,7 @@ public sealed class Answer(Engine e, Words w) : Panel(e, w)
     public override void Build() { W = 480; H = 48 + (Title.Length > 0 ? T.Set(Title, Role.Title, 23, W - 74, 4).H + 12 : 0) + (Body.Length > 0 ? T.Set(Body, Role.Body, 17, W - 74, 24).H + 8 : 0) + (Source != null ? 40 : 24); }
     protected override void Paint()
     {
-        Head("Answer"); float x = Right ? 28 : 34, y = 48; if (Title.Length > 0) y += Text(Title, Role.Title, 23, x, y, W - 74, Tone_ == "warn" ? Tone.Amber : Tone.Ice, .1f, 4, -18).H + 12; if (Body.Length > 0) Text(Body, Role.Body, 17, x, y, W - 74, Tone.Ice.Al(.93f), .25f, 24, hot: .5f); if (Source != null) Text(Source, Role.Body, 12.5f, x, H - 32, W - 60, Tone.Faint, .6f, 1);
+        Head(L.T("Answer")); float x = Right ? 28 : 34, y = 48; if (Title.Length > 0) y += Text(Title, Role.Title, 23, x, y, W - 74, Tone_ == "warn" ? Tone.Amber : Tone.Ice, .1f, 4, -18).H + 12; if (Body.Length > 0) Text(Body, Role.Body, 17, x, y, W - 74, Tone.Ice.Al(.93f), .25f, 24, hot: .5f); if (Source != null) Text(Source, Role.Body, 12.5f, x, H - 32, W - 60, Tone.Faint, .6f, 1);
     }
 }
 
@@ -142,7 +143,7 @@ public sealed class Approval(Engine e, Words w) : Panel(e, w)
 {
     public override string Id => "approval"; public override string Name => "Approval"; public string Ask = "", Detail = "", Key = "";
     public override void Build() { W = 460; H = 54 + T.Set(Ask, Role.Title, 22, W - 74, 4).H + 10 + (Detail.Length > 0 ? T.Set(Detail, Role.Body, 16, W - 74, 8).H + 14 : 0) + 74; }
-    protected override void Paint() { Head("Needs your approval"); float x = Right ? 28 : 34, y = 50; y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10; if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8); Button("approve", "Approve", x, H - 62, 130, 38, .4f, true, Tone.Good); Button("decline", "Decline", x + 142, H - 62, 130, 38, .45f); Text("or say yes or no", Role.Body, 14, x + 288, H - 53, 130, Tone.Faint, .5f, 1); }
+    protected override void Paint() { Head(L.T("Needs your approval")); float x = Right ? 28 : 34, y = 50; y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10; if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8); Button("approve", L.T("Approve"), x, H - 62, 130, 38, .4f, true, Tone.Good); Button("decline", L.T("Decline"), x + 142, H - 62, 130, 38, .45f); Text(L.T("or say yes or no"), Role.Body, 14, x + 288, H - 53, 130, Tone.Faint, .5f, 1); }
 }
 
 /// <summary>What ITACHI is doing on the computer, one honest step at a time.</summary>
@@ -152,7 +153,7 @@ public sealed class Steps(Engine e, Words w) : Panel(e, w)
     public override void Build() { W = 372; H = 62 + T.Set(Title, Role.Title, 20, W - 70, 2).H + 14 + Items.Length * 34 + 14; }
     protected override void Paint()
     {
-        bool halt = State is "failed" or "stopped"; Head(State switch { "done" => "Done", "failed" => "Stopped at a problem", "stopped" => "Stopped", _ => Demo ? "Computer task" : "Working on it" }); float x = Right ? 28 : 34, y = 46; y += Text(Title, Role.Title, 20, x, y, W - 70, Tone.Ice, .1f, 2, -16).H + 22;
+        bool halt = State is "failed" or "stopped"; Head(State switch { "done" => L.T("Done"), "failed" => L.T("Stopped at a problem"), "stopped" => L.T("Stopped"), _ => Demo ? L.T("Computer task") : L.T("Working on it") }); float x = Right ? 28 : 34, y = 46; y += Text(Title, Role.Title, 20, x, y, W - 70, Tone.Ice, .1f, 2, -16).H + 22;
         for (int i = 0; i < Items.Length; i++, y += 34)
         {
             var q = Show(.2f + i * .07f, .3f); float cx = x + 9; bool done = i < At, now = i == At; if (i > 0) Line(cx, y - 23, cx, y - 9, 1.2f, (i <= At ? Tone.Good : Tone.Ice.Al(.35f)).Al(q));
@@ -170,14 +171,14 @@ public sealed class Instrument(Engine e, Words w) : Panel(e, w)
     protected override void Paint()
     {
         Cpu.Step(.01f); Ram.Step(.01f); Gpu.Step(.01f); float cx = Right ? W - 104 : 104, cy = 104; var q = Show(-.4f, .5f); E.Quad(Fx.Disc, cx - 104, cy - 104, 208, 208, Vector4.Lerp(new(.022f, .150f, .335f, 1), new(.235f, .020f, .038f, 1), E.Crimson * .92f).Al(Dense * q), new(102, 0, 0, 0), new(208, 0, 0, 0), z: 14); Arc(cx, cy, 101, 1.8f, 0, Mo.Out(q), Accent.Al(q), .30f); Arc(cx, cy, 96, 4, .55f, .40f, Ink.Al(.55f * q), ticks: 100);
-        (string N, Spring V, string X, float R)[] a = [("Processor", Cpu, $"{Cpu.V * 100:0}%", 86), ("Graphics", Gpu, $"{Gpu.V * 100:0}%", 70), ("Memory", Ram, $"{Ram.V * 100:0}%", 54)]; float tx = Right ? 0 : 222;
+        (string N, Spring V, string X, float R)[] a = [(L.T("Processor"), Cpu, $"{Cpu.V * 100:0}%", 86), (L.T("Graphics"), Gpu, $"{Gpu.V * 100:0}%", 70), (L.T("Memory"), Ram, $"{Ram.V * 100:0}%", 54)]; float tx = Right ? 0 : 222;
         E.Quad(Fx.Glass, tx - (Right ? 0 : 12), 12, 162, 184, Tone.Ice, new(Show(-.2f, .4f), Right ? 1 : 0, Dense, 20), new(162, 184, .5f, 0), z: 16);
         for (int i = 0; i < 3; i++)
         {
             var (n, v, x, r) = a[i]; var c = v.V > .88f ? Tone.Amber : i == 0 ? Ink : Tone.Ice.Al(i == 1 ? .95f : .70f); var d = Show(i * .1f, .7f); Arc(cx, cy, r, 1, -.375f, .75f, Tone.Ice.Al(.28f * d), ticks: i == 0 ? 80 : 0); Arc(cx, cy, r, 5, -.375f, .75f * Math.Max(.004f, v.V * Mo.Out(d)), c.Al(d), .35f);
             float y = 24 + i * 56, lx = tx + (Right ? 14 : 8); Text(n, Role.Label, 13.5f, lx, y, 130, Tone.Mist, .1f + i * .08f, 1); Text(x, Role.Numeral, 25, lx, y + 16, 130, c with { W = 1 }, .15f + i * .08f, 1, -10, hot: 0);
         }
-        Text(Heat, Role.Numeral, 22, cx - 50, cy - 18, 100, Tone.Ice, .3f, 1, -14, center: true, hot: 0); Text("GPU heat", Role.Label, 12, cx - 50, cy + 10, 100, Tone.Faint, .35f, 1, -14, center: true);
+        Text(Heat, Role.Numeral, 22, cx - 50, cy - 18, 100, Tone.Ice, .3f, 1, -14, center: true, hot: 0); Text(L.T("GPU heat"), Role.Label, 12, cx - 50, cy + 10, 100, Tone.Faint, .35f, 1, -14, center: true);
     }
 }
 
@@ -196,8 +197,8 @@ public sealed class Research(Engine e, Words w) : Panel(e, w)
             var l = Show(.35f + d, .35f); float my = y + 40, ty = fy + fh / 2 + (i - (From.Length - 1) / 2f) * 16; Line(x + 248, my, 286, my, 1.3f, c.Al(.8f), .12f, Mo.Sat(l * 3), ok ? 0 : 8, z: 0); Line(286, my, 304, ty, 1.3f, c.Al(.8f), .12f, Mo.Sat(l * 3 - 1), ok ? 0 : 8, z: 0); Line(304, ty, ok ? fx : fx - 10, ty, 1.3f, c.Al(.8f), .12f, Mo.Sat(l * 3 - 2), ok ? 0 : 8, z: 0); if (!ok && l >= 1) { Line(fx - 14, ty - 4, fx - 6, ty + 4, 1.6f, c); Line(fx - 14, ty + 4, fx - 6, ty - 4, 1.6f, c); }
         }
         var f = Show(.45f, .5f); E.Quad(Fx.Glass, fx, fy, fw, fh, Tone.Ice, new(Mo.Out(f), 0, Math.Min(.94f, Dense + .05f), 24), new(fw, fh, .8f, 1 - f), z: -34); Line(fx - 6, fy, fx - 6, fy + fh, 1.8f, Accent.Al(f), .4f, f, z: -41); Line(fx - 10, fy + fh / 2 - 22, fx - 10, fy + fh / 2 + 22, 4, Ink.Al(f), .35f, z: -41);
-        Text(Question, Role.Label, 14.5f, fx + 22, fy + 14, fw - (Demo ? 176 : 70), Tone.Mist, .6f, 2, -36); if (Demo) Text("Demo data", Role.Label, 13.5f, fx + fw - 172, fy + 14, 110, Tone.Amber, .65f, 1, -36, right: true); Text(Finding, Role.Title, 19, fx + 22, fy + 58, fw - 56, Tone.Ice, .7f, 7, -44);
-        int good = From.Count(x => x.Holds); Text($"{good} of {From.Length} sources agree", Role.Body, 14, fx + 22, fy + fh - 32, fw - 50, Tone.Good, .85f, 1, -36);
+        Text(Question, Role.Label, 14.5f, fx + 22, fy + 14, fw - (Demo ? 176 : 70), Tone.Mist, .6f, 2, -36); if (Demo) Text(L.T("Demo data"), Role.Label, 13.5f, fx + fw - 172, fy + 14, 110, Tone.Amber, .65f, 1, -36, right: true); Text(Finding, Role.Title, 19, fx + 22, fy + 58, fw - 56, Tone.Ice, .7f, 7, -44);
+        int good = From.Count(x => x.Holds); Text(L.F("{0} of {1} sources agree", good, From.Length), Role.Body, 14, fx + 22, fy + fh - 32, fw - 50, Tone.Good, .85f, 1, -36);
     }
 }
 
@@ -214,9 +215,9 @@ public sealed class Review(Engine e, Words w, Func<string, bool> on) : Panel(e, 
     public override void Build() { W = 560; float y = 46; foreach (var g in Groups) y += 22 + (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 36 + 8; H = y + 12; }
     protected override void Paint()
     {
-        Head("Controls"); float y = 46, x = 22, n = 0; foreach (var g in Groups)
+        Head(L.T("Controls")); float y = 46, x = 22, n = 0; foreach (var g in Groups)
         {
-            Text(g.Group, Role.Label, 13, x, y, 240, Tone.Faint, .05f + n * .05f, 1); y += 22; float gap = 6, bw = (W - 44 - gap * (g.Cols - 1)) / g.Cols; for (int i = 0; i < g.B.Length; i++) Button(g.B[i].Id, g.B[i].Label, x + i % g.Cols * (bw + gap), y + i / g.Cols * 36, bw, 30, .08f + n * .05f + i * .015f, on(g.B[i].Id)); y += (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 36 + 8; n++;
+            Text(L.T(g.Group), Role.Label, 13, x, y, 240, Tone.Faint, .05f + n * .05f, 1); y += 22; float gap = 6, bw = (W - 44 - gap * (g.Cols - 1)) / g.Cols; for (int i = 0; i < g.B.Length; i++) Button(g.B[i].Id, L.T(g.B[i].Label), x + i % g.Cols * (bw + gap), y + i / g.Cols * 36, bw, 30, .08f + n * .05f + i * .015f, on(g.B[i].Id)); y += (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 36 + 8; n++;
         }
     }
 }

@@ -1,3 +1,4 @@
+using Itachi.Core;
 using System.Numerics;
 using Itachi.Shell;
 using Vortice.Direct2D1;
@@ -42,7 +43,7 @@ public sealed class Words : IDisposable
     /// <summary>Numbers inside <paramref name="hot"/> brackets of the text are not special; colour is applied when drawing.</summary>
     public Block Set(string text, Role role, float size, float width = 900, int lines = 0, bool center = false, bool right = false)
     {
-        var key = $"{(int)Type}|{(int)role}|{size}|{width}|{lines}|{center}{right}|{text}"; if (_cache.TryGetValue(key, out var hit)) return hit;
+        var key = $"{L.Language}|{(int)Type}|{(int)role}|{size}|{width}|{lines}|{center}{right}|{text}"; if (_cache.TryGetValue(key, out var hit)) return hit;
         if (_cache.Count > 500) { foreach (var x in _cache.Values) { x.View.Dispose(); x.Texture.Dispose(); } _cache.Clear(); }
         var (l, sz, line) = Lay(text, role, size, width, lines, center, right); using var _ = l;
         var m = l.Metrics; float tw = center || right ? width * Super : m.WidthIncludingTrailingWhitespace, th = lines > 0 ? Math.Min(m.Height, l.MaxHeight) : m.Height; int pw = (int)MathF.Ceiling(tw + Pad * 2 * Super), ph = (int)MathF.Ceiling(th + Pad * 2 * Super);
@@ -52,8 +53,10 @@ public sealed class Words : IDisposable
 
     (IDWriteTextLayout, float Size, float Line) Lay(string text, Role role, float size, float width, int lines, bool center, bool right)
     {
-        var (fam, w, st, track, line, caps) = Spec(role); if (role == Role.Icon && _icons == Old) text = text.Replace('\uEEA0', '\uE7F1'); if (caps) text = text.ToUpperInvariant(); var sz = size * Super;
-        using var fmt = _dw.CreateTextFormat(fam!, fam == "Bahnschrift" || role == Role.Icon ? null : _fonts, w, FontStyle.Normal, st, sz, "en-us"); fmt.SetLineSpacing(LineSpacingMethod.Uniform, sz * line, sz * (line * .5f + .32f));
+        var (fam, w, st, track, line, caps) = Spec(role); if (role == Role.Icon && _icons == Old) text = text.Replace('\uEEA0', '\uE7F1'); if (caps) text = text.ToUpper(L.Culture); var sz = size * Super;
+        // Anek, as shipped, has no ğ, ş or İ: in Turkish the whole line is set in one face that does.
+        if (fam == _anek && L.Language == "tr") fam = "Segoe UI";
+        using var fmt = _dw.CreateTextFormat(fam!, fam is "Bahnschrift" or "Segoe UI" || role == Role.Icon ? null : _fonts, w, FontStyle.Normal, st, sz, "en-us"); fmt.SetLineSpacing(LineSpacingMethod.Uniform, sz * line, sz * (line * .5f + .32f));
         var l = _dw.CreateTextLayout(text.Length == 0 ? " " : text, fmt, width * Super, lines > 0 ? sz * line * lines + 1 : 8000); l.WordWrapping = WordWrapping.Wrap; if (center) l.TextAlignment = TextAlignment.Center; else if (right) l.TextAlignment = TextAlignment.Trailing;
         if (lines > 0) { using var dots = _dw.CreateEllipsisTrimmingSign(fmt); l.SetTrimming(new Trimming { Granularity = TrimmingGranularity.Word }, dots); }
         if (role != Role.Icon && track != 0) using (var l1 = l.QueryInterface<IDWriteTextLayout1>()) l1.SetCharacterSpacing(0, track * sz, 0, new TextRange(0, (uint)text.Length));

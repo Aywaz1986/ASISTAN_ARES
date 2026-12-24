@@ -18,7 +18,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
 - [ ] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`)
-- [ ] 4.3 Ana ekran (`Itachi.Spatial`; `Start ITACHI.cmd` bunu açar). Büyükse sırası gelince bölünür.
+- [ ] 4.3 Ana ekran (`Itachi.Spatial`; `Start ITACHI.cmd` bunu açar). `dilim/4.3-ana-ekran` dalında (4.2'nin üstünde) kodlandı; CI ve Murat'ın testi bekleniyor. Örnek/önizleme içerikleri İngilizce kaldı.
 - [ ] 4.4 Shell (`Itachi.Shell`)
 - [ ] 4.5 Kurulum (`Itachi.Setup`)
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
@@ -44,3 +44,4 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Hata (2026-12-24, Murat): onaydan sonra tıklama engelleniyor. Günlük (`logs\core.log`) bekleniyor.
 - Bulgu (2026-12-25): `setup.ps1` var olan derlemeyi yeniden derlemiyordu; 24 Aralık güncellemeleri Murat'ın bilgisayarında çalışmadı. Düzeltildi; tüm testler yeni derlemeyle tekrarlanacak.
 - Hata (2026-12-24, günlük): "The local speech recogniser isn't installed". Çevrimiçi (Gemini) ses bağlantısı yokken sesli komut kayboluyor; yeni derlemeden sonra tekrar bakılacak.
+- Bulgu (2026-12-25): `assets/fonts/Anek.ttf` ğ, ş, İ içermiyor. Ana ekranda Türkçede Segoe UI kullanılıyor (4.3); ayarlar penceresinde harfler farklı görünüyorsa aynı düzeltme yapılacak.

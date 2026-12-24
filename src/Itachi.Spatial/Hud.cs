@@ -1,3 +1,4 @@
+using Itachi.Core;
 using System.Globalization;
 using System.Numerics;
 using Itachi.Shell;
@@ -64,15 +65,15 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
         Plate("crown", [V(cx - 214, 0), V(cx + 214, 0), V(cx + 180, 27), V(cx - 180, 27)]); E.Quad(Fx.Glass, cx - 150, 30, 300, 92, Tone.Ice, new(1, 2, Dense, 22), new(300, 92, .8f, 0));
         var name = T.Set("ITACHI", Role.Title, 16, 300, 1, center: true); E.Quad(Fx.Text, cx - 150 - Words.Pad, 3 - Words.Pad, name.TexW, name.TexH, Tone.Ice, new(1, .3f, 0, 0), new(name.TexW, name.TexH, 0, 0), tex: name.View, z: -3);
         Line(cx - 168, 13.5f, cx - 60, 13.5f, 2.4f, pale, .6f, z: -4); Line(cx + 60, 13.5f, cx + 168, 13.5f, 2.4f, pale, .6f, z: -4); Line(cx - 166, 34, cx - 166, 108, 1.6f, c, .2f); Line(cx + 166, 34, cx + 166, 108, 1.6f, c, .2f); Line(cx - 166, 108, cx - 152, 122, 1.6f, c, .2f); Line(cx + 166, 108, cx + 152, 122, 1.6f, c, .2f);
-        var n = DateTime.Now; Text(n.ToString("h:mm", CultureInfo.InvariantCulture) + " " + n.ToString("tt", CultureInfo.InvariantCulture), Role.Numeral, 42, cx - 150, 34, 300, Tone.Ice, center: true, lines: 1, hot: 0); Text(n.ToString("dddd, d MMMM", CultureInfo.InvariantCulture), Role.Label, 16, cx - 150, 88, 300, Ink, center: true, lines: 1, hot: 0); E.Alpha = 1; E.World = Matrix4x4.Identity;
+        var n = DateTime.Now; Text(n.ToString(L.T("h:mm tt"), L.Culture), Role.Numeral, 42, cx - 150, 34, 300, Tone.Ice, center: true, lines: 1, hot: 0); Text(n.ToString(L.T("dddd, d MMMM"), L.Culture), Role.Label, 16, cx - 150, 88, 300, Ink, center: true, lines: 1, hot: 0); E.Alpha = 1; E.World = Matrix4x4.Identity;
     }
 
     /// <summary>Small true facts beside the clock: whether the core answers, whether the microphone is open, and the battery.</summary>
     void Corners(float q)
     {
         E.Layer(); E.Alpha = q; float y = 38; E.World = Matrix4x4.CreateTranslation(-Lean.X * 6, -Lean.Y * 4, 0); void Tag(float x, string icon, string s, Vector4 c, bool right) { var b = T.Set(s, Role.Label, 14.5f, 260, 1); float w = b.W + 46, x0 = right ? x - w : x; E.Quad(Fx.Glass, x0, y, w, 30, Tone.Ice, new(1, right ? 1 : 0, Dense, 9), new(w, 30, 1, 0)); Text(icon, Role.Icon, 15, x0 + 12, y + 7, 30, c, lines: 1, hot: 0, z: -2); Text(s, Role.Label, 14.5f, x0 + 34, y + 5, 260, Tone.Ice, lines: 1, hot: 0, z: -2); }
-        Tag(262, "\uE720", Mic ? "Microphone open" : VoiceState, Mic ? Tone.Good : Ink, false); if (R.Battery >= 0) Tag(E.W - 262, R.Charging ? "\uE83E" : "\uE83F", $"Battery {R.Battery}%", R.Battery < 20 && !R.Charging ? Tone.Amber : Ink, true);
-        else Tag(E.W - 262, Online ? "\uE701" : "\uEB55", Online ? "Core connected" : "Core not running", Online ? Ink : Tone.Amber, true); E.Alpha = 1;
+        Tag(262, "\uE720", Mic ? L.T("Microphone open") : VoiceState, Mic ? Tone.Good : Ink, false); if (R.Battery >= 0) Tag(E.W - 262, R.Charging ? "\uE83E" : "\uE83F", L.F("Battery {0}%", R.Battery), R.Battery < 20 && !R.Charging ? Tone.Amber : Ink, true);
+        else Tag(E.W - 262, Online ? "\uE701" : "\uEB55", Online ? L.T("Core connected") : L.T("Core not running"), Online ? Ink : Tone.Amber, true); E.Alpha = 1;
     }
 
     /// <summary>The dial round the eye. Its outer scale is the twelve hours and its inner one the sixty minutes, so it tells the real time.</summary>
@@ -107,7 +108,7 @@ public sealed class Dock(Engine e, Words w, Func<string, bool> on) : Panel(e, w)
         {
             var (id, icon, name) = Items[i]; if (id == "deep" && E.Original) name = "Deep focus"; float x = 16 + i * cw, cx = x + cw / 2, d = -.2f + i * .05f, s = Show(d, .35f); Touches.Add(new(id, x, 4, cw, H - 8)); var lit = on(id); var hot = i == over; float up = hot ? Mo.Out(_hot) : 0, z = -8 - 26 * up; if (s <= 0) continue;
             E.Quad(Fx.Disc, cx - 23, 14, 46, 46, Vector4.Lerp(new(.010f, .080f, .190f, 1), new(.180f, .014f, .030f, 1), E.Crimson).Al(.9f * s), new(21, 0, 0, 0), new(46, 0, 0, 0), z: z); Arc(cx, 37, 21, lit || hot ? 2.2f : 1.2f, 0, Mo.Out(s), (lit ? Ink : Accent).Al(lit || hot ? s : .6f * s), .08f + .25f * up, z: z); if (lit) Line(cx - 13, 85, cx + 13, 85, 2.4f, Ink.Al(s), .4f, z: -5); if (hot) Arc(cx, 37, 25.5f, 3, _hot * .25f, .6f, Ink.Al(up), .3f, z: z);
-            Text(icon, Role.Icon, 20, cx - 30, 27, 60, lit || hot ? Tone.Ice : Ink, d, 1, z - 3, center: true, hot: 0); Text(name, Role.Label, 13.5f, cx - 50, 63, 100, lit || hot ? Tone.Ice : Tone.Mist, d + .05f, 1, -4, center: true, hot: 0);
+            Text(icon, Role.Icon, 20, cx - 30, 27, 60, lit || hot ? Tone.Ice : Ink, d, 1, z - 3, center: true, hot: 0); Text(L.T(name), Role.Label, 13.5f, cx - 50, 63, 100, lit || hot ? Tone.Ice : Tone.Mist, d + .05f, 1, -4, center: true, hot: 0);
         }
     }
 }
@@ -119,13 +120,13 @@ public sealed class VitalsPanel(Engine e, Words w, Readings r) : Panel(e, w)
     public override void Build() { W = 360; H = 262; }
     protected override void Paint()
     {
-        Head("SYSTEM STATUS"); var c = r.Drives.FirstOrDefault(d => d.Letter == "C"); (string Icon, string N, float V, string X)[] a = [("\uE950", "Processor", r.Cpu, $"{r.Cpu * 100:0}%"), ("\uEEA0", "Memory", r.Ram, $"{r.Ram * 100:0}%"), ("\uE7F4", "Graphics", r.Gpu, r.Heat == "–" ? $"{r.Gpu * 100:0}%" : $"{r.Gpu * 100:0}%  {r.Heat}C"), ("\uEDA2", "Drive C", c?.Full ?? 0, c == null ? "–" : $"{Readings.Size(c.Free)} free")]; float x = 20, wd = W - 40;
+        Head(L.T("SYSTEM STATUS")); var c = r.Drives.FirstOrDefault(d => d.Letter == "C"); (string Icon, string N, float V, string X)[] a = [("\uE950", L.T("Processor"), r.Cpu, $"{r.Cpu * 100:0}%"), ("\uEEA0", L.T("Memory"), r.Ram, $"{r.Ram * 100:0}%"), ("\uE7F4", L.T("Graphics"), r.Gpu, r.Heat == "–" ? $"{r.Gpu * 100:0}%" : $"{r.Gpu * 100:0}%  {r.Heat}C"), ("\uEDA2", L.T("Drive C"), c?.Full ?? 0, c == null ? "–" : L.F("{0} free", Readings.Size(c.Free)))]; float x = 20, wd = W - 40;
         for (int i = 0; i < 4; i++)
         {
             _v[i].To = a[i].V; if (Turning) _v[i].Step(.01f); else _v[i].Jump(a[i].V); float y = 54 + i * 41, d = .05f + i * .07f, q = Show(d, .6f); var hot = _v[i].V > .9f ? Tone.Amber : Accent; Text(a[i].Icon, Role.Icon, 15, x, y + 4, 24, Ink, d, 1, hot: 0); Text(a[i].N, Role.Label, 15, x + 28, y, 130, Tone.Ice, d, 1, hot: 0); Text(a[i].X, Role.Numeral, 15.5f, x + 130, y, wd - 130, i < 3 || _v[i].V <= .9f ? Tone.Ice : Tone.Amber, d, 1, -6, right: true, hot: 0);
             E.Quad(Fx.Meter, x, y + 24, wd, 9, hot, new(_v[i].V * Mo.Out(q), 34, q, 0), new(wd, 9, 0, 0), z: -5);
         }
-        var dn = Show(.4f, .4f); Line(x, 222, W - 20, 222, 1, Accent.Al(.35f * dn)); Text("\uE968", Role.Icon, 15, x, 233, 24, Ink, .4f, 1, hot: 0); Text("Down " + Readings.Rate(r.Down), Role.Numeral, 14.5f, x + 28, 230, 140, Tone.Ice, .4f, 1, hot: 0); Text("Up " + Readings.Rate(r.Up), Role.Numeral, 14.5f, x + 160, 230, wd - 160, Tone.Ice, .45f, 1, right: true, hot: 0);
+        var dn = Show(.4f, .4f); Line(x, 222, W - 20, 222, 1, Accent.Al(.35f * dn)); Text("\uE968", Role.Icon, 15, x, 233, 24, Ink, .4f, 1, hot: 0); Text(L.T("Down") + " " + Readings.Rate(r.Down), Role.Numeral, 14.5f, x + 28, 230, 140, Tone.Ice, .4f, 1, hot: 0); Text(L.T("Up") + " " + Readings.Rate(r.Up), Role.Numeral, 14.5f, x + 160, 230, wd - 160, Tone.Ice, .45f, 1, right: true, hot: 0);
     }
 }
 
@@ -136,7 +137,7 @@ public sealed class CoresPanel(Engine e, Words w, Readings r) : Panel(e, w)
     public override void Build() { W = 360; H = 306; }
     protected override void Paint()
     {
-        Head("PROCESSOR CORES", r.Cores.Length > 0 ? r.Cores.Length + " threads" : null); if (r.Cores.Length == 0) return; if (r.Beat != _beat) { _beat = r.Beat; _past.Insert(0, r.Cores); if (_past.Count > Deep + 1) _past.RemoveAt(Deep + 1); _slide = Still || !Turning ? 1 : 0; }
+        Head(L.T("PROCESSOR CORES"), r.Cores.Length > 0 ? L.F("{0} threads", r.Cores.Length) : null); if (r.Cores.Length == 0) return; if (r.Beat != _beat) { _beat = r.Beat; _past.Insert(0, r.Cores); if (_past.Count > Deep + 1) _past.RemoveAt(Deep + 1); _slide = Still || !Turning ? 1 : 0; }
         _slide = Math.Min(1, _slide + .022f); if (Turning) _spin += .004f; int n = r.Cores.Length; float s = Mo.Ease(_slide), q = Show(.1f, .9f), cell = 216f / Math.Max(n, 8), dz = 9.6f; var keep = E.World;
         E.World = Matrix4x4.CreateRotationY(-.52f + (Still ? 0 : .16f * MathF.Sin(_spin))) * Matrix4x4.CreateRotationX(.46f) * Matrix4x4.CreateTranslation(W / 2 + 2, 200, 40) * keep;
         float wx = n * cell, wz = Deep * dz; E.Put(Fx.Holo, E.Shape("holo.floor", Forge.Floor), Matrix4x4.CreateScale(wx + 26, 1, wz + 26), Accent.Al(q), new(1, n + 2, Deep + 1, 0)); var box = E.Shape("holo.box", Forge.Cube);
@@ -144,7 +145,7 @@ public sealed class CoresPanel(Engine e, Words w, Readings r) : Panel(e, w)
         {
             float z = -wz / 2 + (k + s - .5f) * dz, fade = k == 0 ? s : k == Deep ? 1 - s : 1; if (k > Deep) continue; fade *= 1 - .050f * k; for (int i = 0; i < n; i++) { if (i >= _past[k].Length) continue; var v = _past[k][i]; float h = (3 + 132 * v) * Mo.Out(Mo.Sat(q * 1.6f - i * .03f)); var c = v > .9f ? Tone.Amber : Vector4.Lerp(Accent, Ink, .7f * v); E.Put(Fx.Holo, box, Matrix4x4.CreateScale(cell * .66f, h, 5.5f) * Matrix4x4.CreateTranslation((i + .5f) * cell - wx / 2, 0, z), c.Al(fade * q), new(0, .20f + .55f * v, 0, 0)); }
         }
-        E.World = keep; Text("Height is load, depth is the last seconds", Role.Label, 12, 20, H - 28, W - 40, Tone.Faint, .5f, 1, hot: 0);
+        E.World = keep; Text(L.T("Height is load, depth is the last seconds"), Role.Label, 12, 20, H - 28, W - 40, Tone.Faint, .5f, 1, hot: 0);
     }
 }
 
@@ -155,7 +156,7 @@ public sealed class DrivesPanel(Engine e, Words w, Readings r) : Panel(e, w)
     public override void Build() { W = 440; H = 236; }
     protected override void Paint()
     {
-        Head("STORAGE", r.Drives.Length > 0 ? Readings.Size(r.Drives.Sum(d => d.Free)) + " free" : null); if (r.Drives.Length == 0) return; if (Turning) _spin += .004f; int n = Math.Min(8, r.Drives.Length); float cw = (W - 36) / n, q = Show(.1f, .9f), hh = 92; var keep = E.World; var box = E.Shape("holo.box", Forge.Cube); var sway = -.42f + (Still ? 0 : .18f * MathF.Sin(_spin));
+        Head(L.T("STORAGE"), r.Drives.Length > 0 ? L.F("{0} free", Readings.Size(r.Drives.Sum(d => d.Free))) : null); if (r.Drives.Length == 0) return; if (Turning) _spin += .004f; int n = Math.Min(8, r.Drives.Length); float cw = (W - 36) / n, q = Show(.1f, .9f), hh = 92; var keep = E.World; var box = E.Shape("holo.box", Forge.Cube); var sway = -.42f + (Still ? 0 : .18f * MathF.Sin(_spin));
         for (int i = 0; i < n; i++)
         {
             var d = r.Drives[i]; float cx = 18 + (i + .5f) * cw, s = Mo.Out(Mo.Sat(q * 1.5f - i * .07f)), side = Math.Min(27, cw * .56f); var c = d.Full > .93f ? Tone.Amber : Accent; E.World = Matrix4x4.CreateRotationY(sway) * Matrix4x4.CreateRotationX(.30f) * Matrix4x4.CreateTranslation(cx, 164, 0) * keep;
@@ -172,7 +173,7 @@ public sealed class VoicePanel(Engine e, Words w) : Panel(e, w)
     public override void Build() { W = 360; H = 168; }
     protected override void Paint()
     {
-        Head("VOICE ASSISTANT"); float cx = 48, cy = 84, q = Show(.1f, .5f); Arc(cx, cy, 25, 2, 0, Mo.Out(q), Accent.Al(q), .5f); Arc(cx, cy, 20, 4, 0, 1, Accent.Al(.5f * q), 0, ticks: 36); Text("\uE720", Role.Icon, 19, cx - 20, cy - 10, 40, Open_ ? Tone.Good : Tone.Ice, .1f, 1, -6, center: true, hot: 0);
+        Head(L.T("VOICE ASSISTANT")); float cx = 48, cy = 84, q = Show(.1f, .5f); Arc(cx, cy, 25, 2, 0, Mo.Out(q), Accent.Al(q), .5f); Arc(cx, cy, 20, 4, 0, 1, Accent.Al(.5f * q), 0, ticks: 36); Text("\uE720", Role.Icon, 19, cx - 20, cy - 10, 40, Open_ ? Tone.Good : Tone.Ice, .1f, 1, -6, center: true, hot: 0);
         float x0 = 92, x1 = W - 22; int n = 56; float st = (x1 - x0) / n; for (int i = 0; i < n; i++) { var lv = E.Levels[Math.Min(95, Math.Abs(i - n / 2) * 2)]; float h = 1.4f + lv * 27, x = x0 + (i + .5f) * st; Line(x, cy - h, x, cy + h, 2, Vector4.Lerp(Accent, Ink, lv).Al(q * (.45f + .55f * Mo.Sat(lv * 3))), .3f * lv, z: -4); }
         Text(State_, Role.Title, 16, 20, 118, W - 40, Tone.Ice, .2f, 1, hot: 0); Text(Note, Role.Body, 13.5f, 20, 140, W - 40, Tone.Mist, .25f, 1, hot: 0);
     }
@@ -182,15 +183,15 @@ public sealed class VoicePanel(Engine e, Words w) : Panel(e, w)
 public sealed class LinksPanel(Engine e, Words w) : Panel(e, w)
 {
     public override string Id => "links"; public override string Name => "Accounts"; public (string Id, string State)[] Items = [];
-    static (string Icon, string Name) Look(string id) => id switch { "calendar" => ("\uE787", "Calendar"), "drive" => ("\uE753", "Drive"), "github" => ("\uE943", "GitHub"), "gmail" => ("\uE715", "Gmail"), "phone" => ("\uE8EA", "Phone"), "sheets" => ("\uE80A", "Sheets"), "youtube" => ("\uE714", "YouTube"), _ => ("\uE71B", id.Length > 0 ? char.ToUpperInvariant(id[0]) + id[1..] : id) };
+    static (string Icon, string Name) Look(string id) => id switch { "calendar" => ("\uE787", L.T("Calendar")), "drive" => ("\uE753", "Drive"), "github" => ("\uE943", "GitHub"), "gmail" => ("\uE715", "Gmail"), "phone" => ("\uE8EA", L.T("Phone")), "sheets" => ("\uE80A", L.T("Sheets")), "youtube" => ("\uE714", "YouTube"), _ => ("\uE71B", id.Length > 0 ? char.ToUpperInvariant(id[0]) + id[1..] : id) };
     public override void Build() { W = 440; H = 56 + Math.Max(1, (Items.Length + 1) / 2) * 44 + 10; }
     protected override void Paint()
     {
-        int on = Items.Count(i => i.State is "ready" or "connected" or "ok"); Head("ACCOUNTS", Items.Length > 0 ? $"{on} of {Items.Length} connected" : null); if (Items.Length == 0) { Text("The core hasn't reported yet.", Role.Body, 15, 22, 58, W - 44, Tone.Mist, .1f, 1); return; }
+        int on = Items.Count(i => i.State is "ready" or "connected" or "ok"); Head(L.T("ACCOUNTS"), Items.Length > 0 ? L.F("{0} of {1} connected", on, Items.Length) : null); if (Items.Length == 0) { Text(L.T("The core hasn't reported yet."), Role.Body, 15, 22, 58, W - 44, Tone.Mist, .1f, 1); return; }
         for (int i = 0; i < Items.Length; i++)
         {
             var (id, st) = Items[i]; var (ic, n) = Look(id); bool ok = st is "ready" or "connected" or "ok"; float cw = (W - 44) / 2, x = 20 + i % 2 * (cw + 4), y = 54 + i / 2 * 44, d = .1f + i * .05f, q = Show(d, .4f); Arc(x + 16, y + 17, 15, 1.3f, 0, Mo.Out(q), (ok ? Tone.Good : Accent).Al(q), ok ? .4f : .1f); Text(ic, Role.Icon, 14, x + 1, y + 10, 30, ok ? Tone.Good : Ink, d, 1, -4, center: true, hot: 0);
-            Text(n, Role.Label, 14.5f, x + 40, y - 1, cw - 42, Tone.Ice, d, 1, hot: 0); Text(ok ? "Connected" : st == "setup" ? "Not set up" : st, Role.Body, 12.5f, x + 40, y + 17, cw - 42, ok ? Tone.Good : Tone.Faint, d + .05f, 1, hot: 0);
+            Text(n, Role.Label, 14.5f, x + 40, y - 1, cw - 42, Tone.Ice, d, 1, hot: 0); Text(ok ? L.T("Connected") : st == "setup" ? L.T("Not set up") : st, Role.Body, 12.5f, x + 40, y + 17, cw - 42, ok ? Tone.Good : Tone.Faint, d + .05f, 1, hot: 0);
         }
     }
 }
@@ -255,10 +256,10 @@ public sealed partial class App
     {
         // Left alone for half a minute the cockpit stops moving and only its readings change, so it costs next to nothing to leave open.
         if (_hud && (_eye.State != State.Ambient || _eye.Deep && !_held || _panels.Any(p => p.Hover || p.Held))) _hudSince = _now; _eye.Hud = _hud && _now - _hudSince < 30;
-        _pit.In.Step(dt); _pit.B = _work.Bottom; _pit.Online = _online; _pit.Mic = _mic; _pit.R = _read; _pit.VoiceState = _wakeOn ? "Say “Jarvis”" : "Microphone closed"; _pit.SettleDense(dt); var (lx, ly) = _eye.Gaze; _pit.Lean = _still ? default : new(lx / .36f, ly / .30f); if (_pit.Dim) _pit.Luma = 0; foreach (var p in _panels) p.Drift = _hud ? _pit.Lean * (p.Id == "dock" ? new Vector2(-5, -3) : Fixed(p.Id) ? new Vector2(-7, -5) : new Vector2(-12, -7)) : default;
+        _pit.In.Step(dt); _pit.B = _work.Bottom; _pit.Online = _online; _pit.Mic = _mic; _pit.R = _read; _pit.VoiceState = _wakeOn ? L.T("Say “Jarvis”") : L.T("Microphone closed"); _pit.SettleDense(dt); var (lx, ly) = _eye.Gaze; _pit.Lean = _still ? default : new(lx / .36f, ly / .30f); if (_pit.Dim) _pit.Luma = 0; foreach (var p in _panels) p.Drift = _hud ? _pit.Lean * (p.Id == "dock" ? new Vector2(-5, -3) : Fixed(p.Id) ? new Vector2(-7, -5) : new Vector2(-12, -7)) : default;
         // Every window turns toward the viewer from where it stands, so one the owner moves stays part of the same curve.
         if (_hud) foreach (var p in _panels) if (p.Id != "dock" && Fixed(p.Id)) { p.Yaw = Math.Clamp((p.X.V + p.W / 2 - _w / 2f) / _w * .80f, -.32f, .32f); p.Pitch = (p.Y.V + p.H / 2 - Bottom * .47f) / Bottom * .42f; }
-        if (Of("voice") is VoicePanel v) { v.Open_ = _mic; v.Active = _eye.State is State.Listening or State.Speaking; v.State_ = _eye.State switch { State.Listening => "Listening", State.Thinking => "Thinking", State.Speaking => "Speaking", _ => _online ? "Ready" : "Core not running" }; v.Note = _preview && v.Active ? "Preview, not real sound" : _wakeOn ? "Say “Jarvis”, or press Ctrl+Alt+V" : "Ctrl+Alt+V to talk, " + (_typeKey == "Type" ? "or press Type" : _typeKey + " to type"); }
+        if (Of("voice") is VoicePanel v) { v.Open_ = _mic; v.Active = _eye.State is State.Listening or State.Speaking; v.State_ = _eye.State switch { State.Listening => L.T("Listening"), State.Thinking => L.T("Thinking"), State.Speaking => L.T("Speaking"), _ => _online ? L.T("Ready") : L.T("Core not running") }; v.Note = _preview && v.Active ? L.T("Preview, not real sound") : _wakeOn ? L.T("Say “Jarvis”, or press Ctrl+Alt+V") : L.F("Ctrl+Alt+V to talk, {0}", _typeKey == "Type" ? L.T("or press Type") : L.F("{0} to type", _typeKey)); }
         var turning = _eye.Hud && !_still; if (Of("cores") is CoresPanel c) c.Turning = turning; if (Of("vitals") is VitalsPanel g) g.Turning = turning; if (Of("drives") is DrivesPanel d) d.Turning = turning;
     }
 }

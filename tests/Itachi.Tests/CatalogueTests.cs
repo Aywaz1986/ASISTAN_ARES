@@ -8,9 +8,9 @@ public sealed class CatalogueTests
     static string Root() { for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent) if (File.Exists(Path.Combine(d.FullName, "itachi.root"))) return d.FullName; throw new DirectoryNotFoundException("itachi.root"); }
     static string Slots(string s) => string.Join(",", Regex.Matches(s, @"\{\d[^}]*\}").Select(m => m.Value).Order(StringComparer.Ordinal));
 
-    [Fact] public void Every_sentence_the_settings_window_looks_up_has_a_Turkish_one()
+    [Fact] public void Every_sentence_the_windows_look_up_has_a_Turkish_one()
     {
-        var missing = Directory.GetFiles(Path.Combine(Root(), "src", "Itachi.Control"), "*.cs")
+        var missing = new[] { "Itachi.Control", "Itachi.Spatial" }.SelectMany(p => Directory.GetFiles(Path.Combine(Root(), "src", p), "*.cs"))
             .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\bL\.[TF]\(""((?:[^""\\]|\\.)*)""").Select(m => Regex.Unescape(m.Groups[1].Value)))
             .Where(s => !L.Turkish.ContainsKey(s)).Distinct().ToList();
         Assert.Empty(missing);

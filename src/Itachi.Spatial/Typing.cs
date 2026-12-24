@@ -1,3 +1,4 @@
+using Itachi.Core;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -36,8 +37,8 @@ public sealed partial class App
     /// <summary>Sends a request exactly as if it had been said, and shows it as yours.</summary>
     void Request(string text)
     {
-        _heard = text; _said = _online ? "" : "My core isn't running, so I can't do that yet."; _step = ""; _cap.To = 1; _capAge = 0; _capTill = (float)_now + (_online ? 30 : 8); _preview = false; Home(); if (!_online) { _s.Play("warning"); return; }
-        _ = Task.Run(async () => { try { await _core.Call("ask", new { text, via = "typed" }); } catch (Exception e) { Log.Error("ask", e); Draw(() => { _said = "That didn't reach my core. Please try again."; _capTill = (float)_now + 8; _cap.To = 1; Home(); }); } });
+        _heard = text; _said = _online ? "" : L.T("My core isn't running, so I can't do that yet."); _step = ""; _cap.To = 1; _capAge = 0; _capTill = (float)_now + (_online ? 30 : 8); _preview = false; Home(); if (!_online) { _s.Play("warning"); return; }
+        _ = Task.Run(async () => { try { await _core.Call("ask", new { text, via = "typed" }); } catch (Exception e) { Log.Error("ask", e); Draw(() => { _said = L.T("That didn't reach my core. Please try again."); _capTill = (float)_now + 8; _cap.To = 1; Home(); }); } });
     }
 
     void Bar()
@@ -45,7 +46,7 @@ public sealed partial class App
         if (_bar.V < .01f) return; var (x, y) = BarAt; float q = Mo.Out(_bar.V), h = BarH, tx = x + BarPad, ty = y + 16; _e.Layer();
         _e.Quad(Fx.Glass, x, y, BarW, h, Tone.Ice.Al(_bar.V), new(q, 2, .94f, 14), new(BarW, h, 1, 1 - _bar.V));
         _e.Put(Fx.Line, _e.Shape("line", Unit), Matrix4x4.CreateScale(BarW * q, 18, 1) * Matrix4x4.CreateTranslation(x + BarW * (1 - q) / 2, y + h, -3), Accent.Al(_bar.V), new(1, .45f, 0, 0), new(BarW, 18, 2.4f, 0));
-        var b = _typed.Length == 0 ? _t.Set("Type what you need. Enter sends it, Esc closes.", Role.Body, 17, BarW - 2 * BarPad, 1) : _t.Set(_typed, Role.Title, 20, BarW - 2 * BarPad, BarLines);
+        var b = _typed.Length == 0 ? _t.Set(L.T("Type what you need. Enter sends it, Esc closes."), Role.Body, 17, BarW - 2 * BarPad, 1) : _t.Set(_typed, Role.Title, 20, BarW - 2 * BarPad, BarLines);
         _e.Quad(Fx.Text, tx - Words.Pad, ty - Words.Pad, b.TexW, b.TexH, (_typed.Length == 0 ? Tone.Faint : Tone.Ice).Al(_bar.V), new(1, .45f, 0, 0), new(b.TexW, b.TexH, 0, 0), tex: b.View, z: -2);
         // The caret doesn't blink: a blinking one would redraw the screen all the time.
         var (cx, cy) = _typed.Length == 0 ? (-3f, 0f) : _t.Caret(_typed, _typedAt, Role.Title, 20, BarW - 2 * BarPad); if (cy < h - 40) _e.Put(Fx.Line, _e.Shape("line", Unit), Matrix4x4.CreateScale(24, 12, 1) * Matrix4x4.CreateRotationZ(MathF.PI / 2) * Matrix4x4.CreateTranslation(tx + cx + 1, ty + cy + 1, -4), Accent.Al(_bar.V), new(1, .6f, 0, 0), new(24, 12, 2, 0));
