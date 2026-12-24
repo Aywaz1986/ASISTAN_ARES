@@ -1,16 +1,31 @@
 name: Build
 on:
-  push: { branches: [main] }
+  push: { branches: [main, 'dilim/**'] }
   pull_request:
 permissions: { contents: read }
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with: { dotnet-version: 10.0.x }
-      # The tests need a sound device and the voice models, so they run on a real PC; here everything is only built.
       - name: Build
         shell: bash
         run: for p in src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
+      # Some tests need a sound device or the voice models. This first pass reports which fail here; it does not yet fail the build.
+      - name: Test
+        shell: pwsh
+        run: |
+          dotnet test tests/Itachi.Tests -c Release --no-build --nologo --logger "trx;LogFileName=r.trx" --results-directory out --blame-hang-timeout 2m
+          if (-not (Test-Path out/r.trx)) { Write-Output "::error title=Tests::no result file"; exit 1 }
+          [xml]$x = Get-Content out/r.trx
+          $c = $x.TestRun.ResultSummary.Counters
+          Write-Output "::notice title=Tests::total=$($c.total) passed=$($c.passed) failed=$($c.failed)"
+          $f = @($x.TestRun.Results.UnitTestResult | Where-Object outcome -eq 'Failed')
+          if ($f.Count) {
+            $names = ($f | ForEach-Object { $_.testName -replace '^Itachi\.Tests\.', '' }) -join '%0A'
+            Write-Output "::warning title=Failed tests::$names"
+          }
+          exit 0
