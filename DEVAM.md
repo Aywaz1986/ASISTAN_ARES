@@ -33,4 +33,4 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - İzin bulguları: Türkçe fiil tanınmıyor; uygulamaya verilen "always" izni riskli butonları da kapsıyor; izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi.
 
 ## Bekleyen istekler
-- (yok)
+- Hata (2026-12-24, Murat): "Windows wouldn't let me bring Chrome forward". `Hands/Win.cs` içindeki `Focus`, Windows ön plan kilidini her zaman aşamıyor; düzeltilecek.
