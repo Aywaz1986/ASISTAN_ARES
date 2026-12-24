@@ -31,6 +31,7 @@ static class Win
     [DllImport("user32.dll")] public static extern nint GetAncestor(nint h, uint f);
     [DllImport("user32.dll")] public static extern nint GetWindow(nint h, uint f);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern nint GetWindowLongPtr(nint h, int i);
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(nint h);
     [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool on);
     [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
     [DllImport("user32.dll", EntryPoint = "PostMessageW")] public static extern bool PostMessage(nint h, uint m, nint w, nint l);
@@ -129,10 +130,14 @@ public static class Desk
         for (int i = 0; i < 6; i++)
         {
             if (Win.GetForegroundWindow() == h) return true;
+            // Windows only lets the process that sent the last input change the front window, so each try asks a little harder.
+            if (i > 0) Win.SendInput(1, [new Win.INPUT()], Marshal.SizeOf<Win.INPUT>()); // a mouse move of nothing
+            if (i > 2) Win.SendInput(2, [new Win.INPUT { Type = 1, K = new() { Vk = 0x12 } }, new Win.INPUT { Type = 1, K = new() { Vk = 0x12, Flags = 2 } }], Marshal.SizeOf<Win.INPUT>()); // a tap of Alt
+            if (i == 5) { Win.ShowWindow(h, 6); Win.ShowWindow(h, 9); } // a window that is restored comes up in front
             if (!Win.SetForegroundWindow(h))
             {
                 var mine = Win.GetCurrentThreadId(); var theirs = Win.GetWindowThreadProcessId(Win.GetForegroundWindow(), out _);
-                Win.AttachThreadInput(mine, theirs, true); Win.SetForegroundWindow(h); Win.AttachThreadInput(mine, theirs, false);
+                Win.AttachThreadInput(mine, theirs, true); Win.BringWindowToTop(h); Win.SetForegroundWindow(h); Win.AttachThreadInput(mine, theirs, false);
             }
             await Task.Delay(60, c);
         }
