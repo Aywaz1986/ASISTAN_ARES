@@ -1,5 +1,7 @@
 # ITACHI Türkçe: kaldığımız yer
 
+Depo: `Aywaz1986/ASISTAN_ARES` (2026-12-24'te ITACHI_derleme'den kopyalandı; bağımsız, fork değil). Kaynak MIT lisanslı: LICENSE ve NOTICE.md korunur.
+
 Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo tasarımı kalır. Testleri Murat yapar.
 Ücretsiz plan: bir sohbette tek dilim.
 
