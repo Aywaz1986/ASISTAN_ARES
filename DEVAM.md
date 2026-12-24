@@ -38,3 +38,5 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Hata (2026-12-24, Murat): sesli komutta "ekrandaki onayı tamamla" deniyor ama onay kartı çıkmıyordu. `Voice/Conversation.cs` düzeltildi (1.1 dalı); Murat'ın testi bekleniyor.
 - Sesle Türkçe "evet/onaylıyorum/hayır" eklendi (1.1 dalı); Murat'ın testi bekleniyor. Silme gibi geri alınamayan işler sesle onaylanmaz.
 - Hata (2026-12-24, Murat): onaydan sonra tıklama engelleniyor. Günlük (`logs\core.log`) bekleniyor.
+- Bulgu (2026-12-25): `setup.ps1` var olan derlemeyi yeniden derlemiyordu; 24 Aralık güncellemeleri Murat'ın bilgisayarında çalışmadı. Düzeltildi; tüm testler yeni derlemeyle tekrarlanacak.
+- Hata (2026-12-24, günlük): "The local speech recogniser isn't installed". Çevrimiçi (Gemini) ses bağlantısı yokken sesli komut kayboluyor; yeni derlemeden sonra tekrar bakılacak.

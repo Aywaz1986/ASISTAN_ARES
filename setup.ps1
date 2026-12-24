@@ -1,5 +1,5 @@
-# Checks this PC, builds ITACHI if needed, and adds shortcuts. Safe to run again. Needs no administrator rights.
-#   .\setup.ps1                     check, build if missing, add a Start menu shortcut
+# Checks this PC, builds ITACHI (again after every update), and adds shortcuts. Safe to run again. Needs no administrator rights.
+#   .\setup.ps1                     check, build, add a Start menu shortcut
 #   .\setup.ps1 -Desktop            also a desktop shortcut
 #   .\setup.ps1 -StartWithWindows   also start when you sign in
 #   .\setup.ps1 -Models             also download the local models (about 9.5 GB)
@@ -22,8 +22,10 @@ Say (Test-Path (Join-Path $root 'models\llm\*.gguf')) "local reasoning model"; S
 
 $bash = @("$env:ProgramFiles\Git\bin\bash.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($Models) { if (-not $bash) { throw 'Downloading the models needs Git for Windows.' }; & $bash (Join-Path $root 'scripts/get-models.sh') all; if ($LASTEXITCODE) { throw 'A download failed. Run this again; it continues where it stopped.' } }
-if (-not (Test-Path $exe)) {
-    if (-not $sdk) { throw 'ITACHI is not built yet, and building needs the .NET 10 SDK.' }
+# Build every time the SDK is here: skipping an existing build left updated code unbuilt. A running copy would hold the files.
+if (-not $sdk -and -not (Test-Path $exe)) { throw 'ITACHI is not built yet, and building needs the .NET 10 SDK.' }
+if ($sdk) {
+    $cli = Join-Path $root 'dist\app\itachi-cli.exe'; if ((Test-Path $cli) -and (Get-Process Itachi -ErrorAction SilentlyContinue)) { & $cli quit | Out-Null; Start-Sleep -Seconds 3 }
     Write-Host "Building"; foreach ($p in 'Itachi.Shell', 'Itachi.Service', 'Itachi.Cli', 'Itachi.Control') { dotnet build (Join-Path $root "src\$p") -c Release -v q --nologo -o (Join-Path $root 'dist\app'); if ($LASTEXITCODE) { throw "Building $p failed." } }
     dotnet build (Join-Path $root 'src\Itachi.Spatial') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the screen failed.' }
 }
