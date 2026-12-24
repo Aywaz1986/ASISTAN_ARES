@@ -3,7 +3,7 @@ using Itachi.Core;
 
 namespace Itachi.Tests;
 
-public sealed class LanguageTests
+public sealed class CatalogueTests
 {
     static string Root() { for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent) if (File.Exists(Path.Combine(d.FullName, "itachi.root"))) return d.FullName; throw new DirectoryNotFoundException("itachi.root"); }
     static string Slots(string s) => string.Join(",", Regex.Matches(s, @"\{\d[^}]*\}").Select(m => m.Value).Order(StringComparer.Ordinal));
