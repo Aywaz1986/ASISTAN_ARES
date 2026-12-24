@@ -2,71 +2,49 @@
 
 # ITACHI
 
-**A personal AI assistant for Windows that you talk to or type to**
+**Konuşarak ya da yazarak kullanabileceğiniz kişisel Windows yapay zekâ asistanı**
 
-[![Release](https://img.shields.io/github/v/release/techgptoffical/ITACHI)](https://github.com/techgptoffical/ITACHI/releases/latest)
-[![Build](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml/badge.svg)](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
-![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+[![Sürüm](https://img.shields.io/github/v/release/techgptoffical/ITACHI)](https://github.com/techgptoffical/ITACHI/releases/latest)
+[![Derleme](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml/badge.svg)](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue)](LICENSE)
+![Windows 10 ve 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-### [Download the installer](https://github.com/techgptoffical/ITACHI/releases/latest)
+### [Kurulum dosyasını indir](https://github.com/techgptoffical/ITACHI/releases/latest)
 
-![The ITACHI cockpit, with demo data](docs/images/cockpit.jpg)
+![Demo verileriyle ITACHI kokpiti](docs/images/cockpit.jpg)
 
 </div>
 
-ITACHI plans your day, remembers what you tell it, explains things with pictures, finds and opens files and apps, can press buttons for you, and shows it all in a glass cockpit over your desktop.
+ITACHI; gününüzü planlar, söylediklerinizi hatırlar, konuları görsellerle açıklar, dosya ve uygulamaları bulup açar, istediğinizde diğer pencerelerdeki düğmelere sizin yerinize basar ve tüm bunları masaüstünüzün üzerinde yarı saydam bir cam kokpitte gösterir.
 
-**Contents:** [What it does](#what-it-does) · [Install](#install) · [Give it an AI](#give-it-an-ai) · [Use it](#use-it) · [Privacy](#privacy) · [Build it yourself](#build-it-yourself) · [Known limits](#known-limits) · [Contributing](#contributing) · [Licence](#licence)
+**İçindekiler:** [Neler yapar](#neler-yapar) · [Kurulum](#kurulum) · [Yapay zekâ bağlantısı](#yapay-zekâ-bağlantısı) · [Kullanım](#kullanım) · [Gizlilik](#gizlilik) · [Kaynak koddan derleme](#kaynak-koddan-derleme) · [Bilinen sınırlamalar](#bilinen-sınırlamalar) · [Katkıda bulunma](#katkıda-bulunma) · [Lisans](#lisans)
 
-It is free and open source. You bring your own AI: an online service with your own key, or a model that runs on your graphics card.
+Ücretsiz ve açık kaynaklıdır. Kendi yapay zekâ altyapınızı bağlayabilirsiniz: kendi API anahtarınızla çevrimiçi bir servis ya da doğrudan ekran kartınızda çalışan yerel bir model.
 
-> This is an early version made by one person with the help of AI. Expect rough edges.
+> Bu, tek bir kişi tarafından yapay zekâ desteğiyle geliştirilmiş erken bir sürümdür. Bazı pürüzler ve eksiklikler olabilir.
 
-## What it does
+## Neler yapar
 
-- **Talk or type** in English, Hindi or Hinglish. It can answer to its name, or stay silent until you press a key.
-- **Plans your day** around deadlines, and reminds you.
-- **Researches and explains** with sources, pictures and a guided tour.
-- **Works your PC**: opens apps and files, controls media, and presses buttons in other windows when you ask.
-- **Asks first** before anything that can't be undone, keeps a record of every action, and has an emergency stop.
-- **Your choice of AI**: Gemini, ChatGPT, Claude, OpenRouter, Groq, any server that speaks the OpenAI format, or a model on your own graphics card.
+- **Konuşun veya yazın:** İngilizce, Hintçe veya Hinglish dillerinde iletişim kurabilir. İsterseniz adına seslendiğinizde yanıt verir, isterseniz bir tuşa basana kadar sessiz kalır.
+- **Gününüzü planlar:** Son teslim tarihlerine göre düzenleme yapar ve zamanı geldiğinde hatırlatır.
+- **Araştırır ve açıklar:** Bilgileri kaynakları, görselleri ve adım adım rehber eşliğinde sunar.
+- **Bilgisayarınızı kullanır:** Uygulama ve dosyaları açar, medyayı kontrol eder ve istediğinizde diğer pencerelerdeki düğmelere basar.
+- **Önce onay ister:** Geri alınamayacak her işlemden önce sorar, yapılan tüm eylemlerin kaydını tutar ve acil durdurma özelliği sunar.
+- **Yapay zekâ seçimi size aittir:** Gemini, ChatGPT, Claude, OpenRouter, Groq, OpenAI biçimini destekleyen herhangi bir sunucu veya kendi ekran kartınızda çalışan bir model kullanabilirsiniz.
 
-| Research with its sources | Deep focus, the original eye |
-|---|---|
-| ![Research window, with demo data](docs/images/research.jpg) | ![Deep focus in gold, with demo data](docs/images/deep-focus.jpg) |
+| Kaynaklarıyla araştırma | Derin odaklanma (özgün göz tasarımı) |
+| --- | --- |
+| ![Demo verileriyle araştırma penceresi](docs/images/research.jpg) | ![Demo verileriyle altın tonlarda derin odaklanma görünümü](docs/images/deep-focus.jpg) |
 
-## Install
+## Kurulum
 
-1. Download `ITACHI-Setup-0.9.0.exe` from the [latest release](https://github.com/techgptoffical/ITACHI/releases/latest) and run it. It needs 64-bit Windows 11, or Windows 10 version 2004 or newer, about 300 MB, and no administrator rights.
-2. Windows may say **"Windows protected your PC"**, because the installer isn't signed with a paid certificate. Compare the file's SHA-256 with the one in `SHA256.txt` on the same page, then choose *More info*, *Run anyway*. If they differ, don't run it.
+1. [En güncel sürüm](https://github.com/techgptoffical/ITACHI/releases/latest) sayfasından `ITACHI-Setup-0.9.0.exe` dosyasını indirip çalıştırın.
+   - **Gereksinimler:** 64 bit Windows 11 veya Windows 10 (sürüm 2004 ya da daha yeni), yaklaşık 300 MB disk alanı. Yönetici izni gerekmez.
+2. Kurulum dosyası ücretli bir sertifikayla imzalanmadığı için Windows **"Windows kişisel bilgisayarınızı korudu"** (*Windows protected your PC*) uyarısı gösterebilir. Dosyanın SHA-256 değerini aynı sayfadaki `SHA256.txt` dosyasıyla karşılaştırın; eşleşiyorsa **Ek bilgi** > **Yine de çalıştır** yolunu izleyin. Değerler farklıysa dosyayı kesinlikle çalıştırmayın.
 
    ```powershell
    Get-FileHash .\ITACHI-Setup-0.9.0.exe
-   ```
-3. ITACHI opens, and its first page asks for an AI key.
-
-   ![The first page of the settings](docs/images/first-steps.jpg)
-
-To remove it: Windows Settings, Apps, ITACHI. Your data is kept unless you tick the box.
-
-## Give it an AI
-
-You need one of these. All are set under **Settings, AI**; type `settings` to ITACHI to open it.
-
-| Service | Where to get a key | Cost |
-|---|---|---|
-| Google Gemini | https://aistudio.google.com/apikey | has a free tier; also gives ITACHI its natural voice |
-| OpenAI (ChatGPT) | https://platform.openai.com/api-keys | paid by use |
-| Anthropic (Claude) | https://platform.claude.com/settings/keys | paid by use |
-| OpenRouter | https://openrouter.ai/settings/keys | some models are free |
-| Groq | https://console.groq.com/keys | has a free tier |
-| Another address | anything that speaks the OpenAI format, such as Ollama or LM Studio | your own |
-
-Paste the key and press Enter. ITACHI checks it, picks a model, and you can choose another one. Keys are encrypted for your Windows account and are sent only to the service they belong to. **Never show a key in a video or a screenshot, and never put one in the source code.**
-
-Without the internet: **Settings, Offline** downloads a voice, speech recognition and an AI model. The last two need an NVIDIA card and the free [Microsoft Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe); that page tells you if yours is missing.
 
 ## Use it
 
