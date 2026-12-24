@@ -13,9 +13,10 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 1.1 için Murat'ın testi; sonra 1.2 (yeni sohbet)
+- Sıradaki: 1.1 için Murat'ın testi; sonra 1.2, ardından 4.1–4.4 (arayüz). Arayüz öne alındı (2026-12-24, Murat): İngilizce arayüz anlaşılmadığı için testler aksıyor
 - [ ] 1.1 Türkçe emir ve olumsuz fiiller: kod `dilim/1.1-turkce-fiiller` dalında, CI yeşil (539/539, 2026-12-24). Murat'ın testi bekleniyor. Ayrıca Türkçe "hata" artık emir sayılmıyor.
 - [ ] 1.2 Türkçe riskli kelimeler — aynı dosya (`Weighty`, `Heavy`)
+- [ ] 4.1–4.4 Dil kataloğu ve Türkçe arayüz — Control, Setup, Shell
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
 - [ ] 2.2 Gizlilik ayarı, sesli — `Service/Voice/Conversation.cs`
@@ -23,7 +24,6 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 3.2 Türkçe tarih ve saat
 - [ ] 3.3 Temel Türkçe yerel komutlar — `Core/Mind/Intents.cs`
 - [ ] 3.4–3.6 Türkçe yanıtlar — `Service/Assistant.cs` ve diğerleri
-- [ ] 4.1–4.4 Dil kataloğu ve Türkçe arayüz — Control, Setup, Shell
 - [ ] 5–8 Ses, site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
