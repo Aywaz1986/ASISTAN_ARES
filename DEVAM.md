@@ -13,9 +13,9 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 1.1 + 1.2 için Murat'ın testi (`dilim/1.2-turkce-riskli` dalı); başarılıysa ikisi birlikte main'e, sonra 4.1–4.4 (arayüz).
-- [ ] 1.1 Türkçe emir ve olumsuz fiiller: kod `dilim/1.1-turkce-fiiller` dalında, CI yeşil (539/539, 2026-12-24). Murat'ın testi bekleniyor. Ayrıca Türkçe "hata" artık emir sayılmıyor. Murat yeni derlemenin çalıştığını yazdı (2026-12-25).
-- [ ] 1.2 Türkçe riskli buton adları: `dilim/1.2-turkce-riskli` dalında (`TrHeavy`, `TrWeighty`). Murat'ın testi bekleniyor.
+- Sıradaki: 4.1 (Türkçe arayüz, yeni `dilim/4.1-...` dalı, main'den).
+- [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
+- [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [ ] 4.1–4.4 Dil kataloğu ve Türkçe arayüz — Control, Setup, Shell
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
@@ -27,7 +27,6 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 5–8 Ses, site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
-- 1.1 ve 1.2 main'e birlikte alınır (1.2 dalı 1.1'i içerir).
 - Bilgisayarda derleme: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`, sonra `Start ITACHI.cmd`. PC'de testler: 502 başarılı, beklenen 8'i düşüyor.
 - CI (windows-latest) 8 testi dışarıda bırakır: 5 MediaTests (ffmpeg), 3 LiveVoiceTests (ses modelleri). Neden, test koduna bakarak çıkarıldı.
 - İzin bulguları: Türkçe fiil tanınmıyor; uygulamaya verilen "always" izni riskli butonları da kapsıyor; izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi.
