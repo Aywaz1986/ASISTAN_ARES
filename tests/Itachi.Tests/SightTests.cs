@@ -157,6 +157,18 @@ public class SightTests : IDisposable
     [Theory] [InlineData("Evet.", "approve")] [InlineData("evet, onaylıyorum", "approve")] [InlineData("Onay veriyorum", "approve")] [InlineData("İzin veriyorum", "approve")] [InlineData("Hayır.", "decline")] [InlineData("onaylamıyorum", "decline")] [InlineData("evet ama sonra", null)] [InlineData("tamamdır güzel", null)]
     public void A_Turkish_yes_or_no_answers_a_waiting_question(string said, string? answer) => Assert.Equal(answer, Assistant.Answering(said));
 
+    [Theory] [InlineData("Gönder")] [InlineData("GÖNDER")] [InlineData("Sil")] [InlineData("SİL")] [InlineData("Kalıcı olarak sil")] [InlineData("Satın al")] [InlineData("Hemen al")] [InlineData("Ödeme yap")] [InlineData("Siparişi tamamla")] [InlineData("Yayınla")] [InlineData("Yükle")] [InlineData("Kaldır")] [InlineData("Kur")] [InlineData("İzin ver")] [InlineData("Havale yap")]
+    public void A_Turkish_button_that_cannot_be_taken_back_always_waits(string label) => Assert.True(Onscreen.Grave(label, "button"));
+
+    [Theory] [InlineData("Paylaş")] [InlineData("Tümünü kabul et")] [InlineData("Onayla")] [InlineData("Evet")] [InlineData("Tamam")] [InlineData("Çıkış yap")] [InlineData("Abone ol")] [InlineData("İndir")] [InlineData("Değişiklikleri kaydet")] [InlineData("Sıfırla")] [InlineData("Engelle")]
+    public void A_weightier_Turkish_button_is_recognised_but_not_grave(string label) { Assert.True(Onscreen.Risky(label, "button")); Assert.False(Onscreen.Grave(label, "button")); }
+
+    [Theory] [InlineData("Ana sayfa")] [InlineData("Gönderiler")] [InlineData("Paylaşılanlar")] [InlineData("Silinmiş öğeler")] [InlineData("Ödemeler")] [InlineData("Oynat")] [InlineData("İptal")] [InlineData("Ayarlar")] [InlineData("Ara")] [InlineData("Siparişlerim")]
+    public void An_ordinary_Turkish_button_is_not_risky(string label) => Assert.False(Onscreen.Risky(label, "button"));
+
+    [Theory] [InlineData("gönder butonuna bas", "Gönder", false)] [InlineData("sil tuşuna tıkla", "Sil", false)] [InlineData("satın al'a bas", "Satın al", false)] [InlineData("paylaş butonuna tıkla", "Paylaş", true)] [InlineData("şuna tıkla", "Paylaş", false)]
+    public void A_Turkish_order_never_sends_or_deletes_unasked(string said, string label, bool done) => Assert.Equal(done, Onscreen.Ordered(said, label, "button"));
+
     [Fact] public void A_Turkish_order_presses_the_named_button_and_a_refusal_keeps_the_app_down()
     {
         Assert.True(Onscreen.Ordered("View butonuna tıkla", "View", "button")); Assert.False(Onscreen.Ordered("buy now butonuna bas", "Buy now", "button"));
