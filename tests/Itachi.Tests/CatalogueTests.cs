@@ -16,6 +16,8 @@ public sealed class CatalogueTests
         Assert.Empty(missing);
     }
 
+    [Fact] public void Every_permission_has_a_Turkish_name() => Assert.Empty(Itachi.Core.Guardian.Capabilities.All.Values.Where(c => !c.OwnerOnly && !L.Turkish.ContainsKey(c.What)).Select(c => c.What));
+
     [Fact] public void Turkish_sentences_keep_the_same_blanks() => Assert.All(L.Turkish.Where(p => p.Key.Contains('{')), p => Assert.Equal(Slots(p.Key), Slots(p.Value)));
 
     [Fact] public void Turkish_comes_first_and_English_can_be_chosen()

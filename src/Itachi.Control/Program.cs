@@ -61,7 +61,7 @@ sealed partial class Window_ : Window
         foreach (var c in list.EnumerateArray())
         {
             var st = c.Str("state"); var (word, ink) = st switch { "connected" => (L.T("Connected"), Good), "broken" => (L.T("Not working"), Amber), "waiting" => (L.T("Not checked yet"), Mist), "limited" => (L.T("Limited"), Mist), "unsupported" => (L.T("Not available"), Faint), _ => (L.T("Not connected"), Faint) };
-            var does = string.Join("; ", c.GetProperty("abilities").EnumerateArray().Select(a => a.Str("what"))); Put(Row(c.Str("name")!, $"{(does.Length > 0 ? char.ToUpper(does[0]) + does[1..] + ". " : "")}{c.Str("detail")}{(c.Str("synced") != null ? L.F(" Last checked {0}.", When(c, "synced")) : "")}", Text(word, 16, ink)));
+            var does = string.Join("; ", c.GetProperty("abilities").EnumerateArray().Select(a => L.T(a.Str("what")!))); Put(Row(c.Str("name")!, $"{(does.Length > 0 ? Cap(does) + ". " : "")}{L.T(c.Str("detail") ?? "")}{(c.Str("synced") != null ? L.F(" Last checked {0}.", When(c, "synced")) : "")}", Text(word, 16, ink)));
         }
         Put(Head("Google"), Text(L.T("Create a desktop OAuth client in your own Google Cloud project, then paste its ID and secret. It takes about ten minutes, once, and is free. Values are encrypted for your Windows account and never shown again."), 15, Mist), Do(L.T("Open the guide"), () => { Guide("INTEGRATIONS.md"); return Task.CompletedTask; }).Gap(t: 6));
         Put(Row(L.T("Client ID"), L.T("Press Enter to save."), Secret("google.client")), Row(L.T("Client secret"), null, Secret("google.secret")), Row(L.T("Allow reply drafts in Gmail"), L.T("Adds permission to write drafts. ITACHI has no way to send mail."), Switch(L.T("Allow reply drafts in Gmail"), On("google.drafts"), Keep("google.drafts"))), Row(L.T("Keep a sponsorship sheet"), L.T("One spreadsheet that ITACHI creates. It can't see your others."), Switch(L.T("Keep a sponsorship sheet"), On("sheets.sponsorships"), Keep("sheets.sponsorships"))));
@@ -88,8 +88,8 @@ sealed partial class Window_ : Window
         {
             Put(Head(head)); if (about.Length > 0) Put(Text(about, 15, Mist)); foreach (var c in caps.EnumerateArray().Where(c => c.Str("risk") == risk && c.Bool("ownerOnly") != true))
             {
-                var id = c.Str("id")!; var g = grants.FirstOrDefault(x => x.Str("capability") == id && x.Str("scope") == "*"); var now = g.ValueKind == JsonValueKind.Object ? g.Str("mode")! : "ask"; var what = c.Str("what")!; (string, string)[] of = risk == "irreversible" ? [("ask", L.T("Ask")), ("never", L.T("Never"))] : [("ask", L.T("Usual")), ("always", L.T("Always")), ("never", "Never")];
-                Put(Row(char.ToUpper(what[0]) + what[1..], null, Pick(what, of, now, async v => { await Call("grants.set", new { capability = id, mode = v }); Say?.Invoke(L.T("Saved.")); })));
+                var id = c.Str("id")!; var g = grants.FirstOrDefault(x => x.Str("capability") == id && x.Str("scope") == "*"); var now = g.ValueKind == JsonValueKind.Object ? g.Str("mode")! : "ask"; var what = L.T(c.Str("what")!); (string, string)[] of = risk == "irreversible" ? [("ask", L.T("Ask")), ("never", L.T("Never"))] : [("ask", L.T("Usual")), ("always", L.T("Always")), ("never", "Never")];
+                Put(Row(Cap(what), null, Pick(what, of, now, async v => { await Call("grants.set", new { capability = id, mode = v }); Say?.Invoke(L.T("Saved.")); })));
             }
         }
         var narrow = grants.Where(g => g.Str("scope") != "*").ToList(); if (narrow.Count > 0) { Put(Head(L.T("Allowed for one app or site"))); foreach (var g in narrow) Put(Row($"{g.Str("capability")}, {g.Str("scope")}", g.Str("mode") is "always" ? L.T("Always") : g.Str("mode") is "never" ? L.T("Never") : g.Str("mode"), Do(L.T("Remove"), async () => { await Call("grants.set", new { capability = g.Str("capability"), scope = g.Str("scope"), mode = "ask" }); await Go("Permissions"); }, Mist))); }
@@ -106,7 +106,7 @@ sealed partial class Window_ : Window
                 found.Children.Add(Row(f.Str("key")!, $"{Cap(L.T(f.Str("certainty")!))}. {(f.Str("source") is "you told me" or "owner" ? L.T("You told me") : L.F("From {0}", f.Str("source")))}, {When(f, "updated")}", row));
             }
         }
-        var box = (TextBox)Field(L.T("Search memory"), "", Find, 420); box.TextAlignment = TextAlignment.Left; box.HorizontalAlignment = HorizontalAlignment.Left; Put(Text(L.T("Search what I remember, change it, or make me forget it. Press Enter."), 15, Mist), box, found); await Find("");
+        var search = (Grid)Field(L.T("Search memory"), "", Find, 420); search.HorizontalAlignment = HorizontalAlignment.Left; var box = (TextBox)search.Children[0]; box.TextAlignment = TextAlignment.Left; box.HorizontalAlignment = HorizontalAlignment.Left; ((TextBlock)search.Children[1]).HorizontalAlignment = HorizontalAlignment.Left; Put(Text(L.T("Search what I remember, change it, or make me forget it. Press Enter."), 15, Mist), search, found); await Find("");
     }
 
     async Task Voice()
