@@ -18,8 +18,9 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
 - [ ] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`)
-- [ ] 4.3 Shell
-- [ ] 4.4 Kurulum (`Itachi.Setup`)
+- [ ] 4.3 Ana ekran (`Itachi.Spatial`; `Start ITACHI.cmd` bunu açar). Büyükse sırası gelince bölünür.
+- [ ] 4.4 Shell (`Itachi.Shell`)
+- [ ] 4.5 Kurulum (`Itachi.Setup`)
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
