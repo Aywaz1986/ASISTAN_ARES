@@ -12,7 +12,8 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Kod dosyaları çok uzun satırlı; yalnız gereken bölümler okunur.
 
 ## Durum
-- [ ] 1.0 Hazırlık (dal: `dilim/1.0-hazirlik`): CI testleri, DEVAM.md. Murat'ın testi ve main'e birleştirme bekliyor.
+- [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
+- Sıradaki: 1.1
 - [ ] 1.1 Türkçe emir ve olumsuz fiiller — `src/Itachi.Core/Mind/Sight.cs` (`Onscreen.Act`, `Shut`, `Never`), test `tests/Itachi.Tests/SightTests.cs`
 - [ ] 1.2 Türkçe riskli kelimeler — aynı dosya (`Weighty`, `Heavy`)
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
@@ -26,6 +27,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 5–8 Ses, site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
+- Bilgisayarda derleme: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`, sonra `Start ITACHI.cmd`. PC'de testler: 502 başarılı, beklenen 8'i düşüyor.
 - CI (windows-latest) 8 testi dışarıda bırakır: 5 MediaTests (ffmpeg), 3 LiveVoiceTests (ses modelleri). Neden, test koduna bakarak çıkarıldı.
 - İzin bulguları: Türkçe fiil tanınmıyor; uygulamaya verilen "always" izni riskli butonları da kapsıyor; izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi.
 
