@@ -141,4 +141,23 @@ public class SightTests : IDisposable
     [InlineData("sponsor wali invoice", "INV-204 sponsor", true)] [InlineData("holiday photo", "9th FA2 Exam Paper Pattern 2026", false)] [InlineData("budget", "Budget 2026 final (3)", true)] [InlineData("मेरी रिज्यूमे वाली फाइल", "Resume_final", true)]
     public void A_file_is_known_from_a_rough_description(string said, string name, bool fits) { var s = Described.Fits(said, name); Assert.True(s >= .6 == fits, $"{s:0.00}"); }
     [Fact] public void The_kind_and_place_of_a_file_are_heard() { Assert.Contains(".pdf", Described.Kind("wo पीडीएफ खोल")!); Assert.Null(Described.Kind("budget file")); Assert.Equal("downloads", Described.Folder("डाउनलोड फोल्डर में")); Assert.Equal("downloads", Described.Folder("in my Downloads folder")); Assert.Null(Described.Folder("open budget")); }
+
+    [Theory] [InlineData("Chrome'u aç")] [InlineData("ayarları açın")] [InlineData("ayarları açar mısın")] [InlineData("ilk videoya tıkla")] [InlineData("TIKLA")] [InlineData("İkinci videoyu oynat")] [InlineData("şu düğmeye basın")] [InlineData("müziği durdur")] [InlineData("videoyu başlat")] [InlineData("dosyayı bulabilir misin")] [InlineData("sonraki")] [InlineData("devam et")] [InlineData("videoyu göster")] [InlineData("indirme klasörünü aç")] [InlineData("çalma listesini aç")] [InlineData("kapatma düğmesine bas")] [InlineData("WhatsApp'ı kapat")]
+    public void A_Turkish_order_is_heard(string said) => Assert.True(Onscreen.Wanted(said));
+
+    [Theory] [InlineData("Chrome'u açma")] [InlineData("sakın tıklama")] [InlineData("o butona basmayın")] [InlineData("videoyu oynatma")] [InlineData("sekmeyi kapatma")] [InlineData("lütfen gösterme")] [InlineData("hata mesajı ne diyor")] [InlineData("bu açıklama çok basit")] [InlineData("teşekkürler çok güzeldi")] [InlineData("bu sayfayı özetle")] [InlineData("hava açık mı")]
+    public void Turkish_talk_and_refusals_are_not_orders(string said) => Assert.False(Onscreen.Wanted(said));
+
+    [Theory] [InlineData("Chrome'u kapat")] [InlineData("sekmeyi kapatır mısın")] [InlineData("pencereyi kapatın")] [InlineData("oyundan çık")]
+    public void A_Turkish_order_to_close_is_heard(string said) => Assert.True(Onscreen.Closing(said));
+
+    [Theory] [InlineData("sekmeyi kapatma")] [InlineData("Chrome'u aç")] [InlineData("hata veriyor")] [InlineData("kapalı mı")]
+    public void Other_Turkish_words_do_not_close_anything(string said) => Assert.False(Onscreen.Closing(said));
+
+    [Fact] public void A_Turkish_order_presses_the_named_button_and_a_refusal_keeps_the_app_down()
+    {
+        Assert.True(Onscreen.Ordered("View butonuna tıkla", "View", "button")); Assert.False(Onscreen.Ordered("buy now butonuna bas", "Buy now", "button"));
+        Assert.True(Onscreen.MayRaise("WhatsApp'ı aç", "WhatsApp", Quiet.None, false)); Assert.False(Onscreen.MayRaise("WhatsApp'ı açma", "WhatsApp", Quiet.None, false));
+        Assert.True(Onscreen.Wanted("hata do yeh tab")); Assert.True(Onscreen.Closing("isko hatao"));
+    }
 }
