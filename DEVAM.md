@@ -16,7 +16,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Sıradaki: 4.1'in Murat testi (`dilim/4.1-dil-katalogu`). Onaylanırsa main'e alınır, sonra 4.2.
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
-- [ ] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları (`Control/Program.cs`, `Kit.cs`). Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). CI yeşil (591/591). Murat test edecek.
+- [ ] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları (`Control/Program.cs`, `Kit.cs`). Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). İlk testte Hafıza boş çıktı ve izin/bağlantı metinleri İngilizceydi; düzeltildi, CI yeşil (592/592). Murat yeniden test edecek.
 - [ ] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`)
 - [ ] 4.3 Shell
 - [ ] 4.4 Kurulum (`Itachi.Setup`)
