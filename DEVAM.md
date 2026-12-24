@@ -13,7 +13,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 4.2 (yeni `dilim/4.2-...` dalı, main'den).
+- Sıradaki: 4.2 `dilim/4.2-ayarlar` dalında kodlandı; CI ve Murat'ın testi bekleniyor.
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).

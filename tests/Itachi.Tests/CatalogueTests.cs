@@ -18,6 +18,8 @@ public sealed class CatalogueTests
 
     [Fact] public void Every_permission_has_a_Turkish_name() => Assert.Empty(Itachi.Core.Guardian.Capabilities.All.Values.Where(c => !c.OwnerOnly && !L.Turkish.ContainsKey(c.What)).Select(c => c.What));
 
+    [Fact] public void Every_service_sentence_on_the_AI_and_offline_pages_has_a_Turkish_one() => Assert.Empty(Itachi.Service.Parts.Standard.SelectMany(p => new[] { p.Name, p.What, p.Needs }).Concat(Itachi.Service.Provider.All.Select(p => p.Cost)).Where(s => s.Length > 0 && !L.Turkish.ContainsKey(s)));
+
     [Fact] public void Turkish_sentences_keep_the_same_blanks() => Assert.All(L.Turkish.Where(p => p.Key.Contains('{')), p => Assert.Equal(Slots(p.Key), Slots(p.Value)));
 
     [Fact] public void Turkish_comes_first_and_English_can_be_chosen()
