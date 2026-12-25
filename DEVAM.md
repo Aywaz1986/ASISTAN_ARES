@@ -13,14 +13,14 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 4.5 (`dilim/4.5-kurulum`, main'den).
+- Sıradaki: 1.3 (`dilim/1.3-riskli-sor`, main'den).
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`). Murat test etti, main'e alındı (2026-12-25).
 - [x] 4.3 Ana ekran (`Itachi.Spatial`). Örnek/önizleme içerikleri İngilizce kaldı. Murat test etti, main'e alındı (2026-12-25).
 - [x] 4.4 Shell (`Itachi.Shell`, eski arayüz). Murat test etti, main'e alındı (2026-12-25).
-- [ ] 4.5 Kurulum (`Itachi.Setup`). `dilim/4.5-kurulum` dalında kodlandı; CI ve Murat'ın testi bekleniyor. Türkçe varsayılan, `/EN` İngilizce.
+- [x] 4.5 Kurulum (`Itachi.Setup`). Türkçe varsayılan, `/EN` İngilizce. `package.ps1` PowerShell 5.1 hatası düzeltildi. Murat test etti, main'e alındı (2026-12-25).
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
