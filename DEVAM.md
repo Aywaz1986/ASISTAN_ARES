@@ -19,7 +19,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
 - [ ] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`)
 - [ ] 4.3 Ana ekran (`Itachi.Spatial`; `Start ITACHI.cmd` bunu açar). `dilim/4.3-ana-ekran` dalında (4.2'nin üstünde) kodlandı; CI ve Murat'ın testi bekleniyor. Örnek/önizleme içerikleri İngilizce kaldı.
-- [ ] 4.4 Shell (`Itachi.Shell`)
+- [ ] 4.4 Shell (`Itachi.Shell`, eski arayüz; `Start ITACHI.cmd` açmaz). `dilim/4.4-shell` dalında (4.3'ün üstünde) kodlandı; CI ve Murat'ın testi bekleniyor.
 - [ ] 4.5 Kurulum (`Itachi.Setup`)
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`

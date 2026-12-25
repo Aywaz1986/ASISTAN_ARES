@@ -55,7 +55,7 @@ public sealed class App : IDisposable
 
     async Task Hello()
     {
-        try { var r = await _core.Call("hello", new { role = "shell", pid = Environment.ProcessId, first = _first, windows = new[] { (long)_canvas.Handle, _ambient.Handle, _pointer.Handle, _line.Handle } }); _first = false; Ui(() => { 
+        try { var r = await _core.Call("hello", new { role = "shell", pid = Environment.ProcessId, first = _first, windows = new[] { (long)_canvas.Handle, _ambient.Handle, _pointer.Handle, _line.Handle } }); _first = false; var set = await _core.Call("settings"); Ui(() => { L.Use(set.Str("ui.language")); 
             if (r.Bool("still") == true && !_still) { _still = true; Rebuild(); }
             _sounds.Interface = (float)(r.Num("volume.interface") ?? .7); _sounds.Startup = (float)(r.Num("volume.startup") ?? .8); _sounds.Muted = r.Bool("mute") == true;
             // The core has answered, so its services are up: the awakening may begin, and not before.
@@ -67,7 +67,7 @@ public sealed class App : IDisposable
     async Task Ask(string text)
     {
         try { await _core.Call("ask", new { text, via = "typed" }, 300_000); }
-        catch (Exception e) { Ui(() => { _mood = Mood.Idle; _ambient.Set(Effective()); Show(new("notice", [new Notice(e is IOException ? "My core isn't running, so I can't act on that yet." : e.Message, "warn")], null, 6)); }); }
+        catch (Exception e) { Ui(() => { _mood = Mood.Idle; _ambient.Set(Effective()); Show(new("notice", [new Notice(e is IOException ? L.T("My core isn't running, so I can't act on that yet.") : e.Message, "warn")], null, 6)); }); }
     }
 
     void Reached(string what)
@@ -102,7 +102,7 @@ public sealed class App : IDisposable
             case Native.WM_HOTKEY:
                 switch ((int)w)
                 {
-                    case KeyType: if (_line.Open) _line.Close(); else { Clear(); _ambient.Set(Mood.Hidden); _line.Show("Enter to ask    Esc to close"); } break;
+                    case KeyType: if (_line.Open) _line.Close(); else { Clear(); _ambient.Set(Mood.Hidden); _line.Show(L.T("Enter to ask    Esc to close")); } break;
                     case KeyTalk: _ = Send("listen"); break;
                     case KeyDismiss: Clear(); _afterWake = null; _core3.Cut(); EndCaption(true); _sounds.Play("dismiss"); _ = Send("dismissed"); break;
                     case KeyYes: Decide("approve"); break;
@@ -136,6 +136,7 @@ public sealed class App : IDisposable
             case "pointer.press": _pointer.Press(); break;
             case "pointer.mark": _pointer.Mark(d.Str("kind") ?? "box", (float)d.Num("x")!, (float)d.Num("y")!, (float)d.Num("w")!, (float)d.Num("h")!, d.Str("label")); break;
             case "pointer.clear": _pointer.Clear(d.Bool("marks") == true); break;
+            case "language": L.Use(d.Str("kind")); break;
             case "quit": Native.PostQuitMessage(0); break;
         }
     }

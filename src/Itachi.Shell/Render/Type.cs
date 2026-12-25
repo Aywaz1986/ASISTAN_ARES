@@ -1,3 +1,4 @@
+using Itachi.Core;
 using System.Numerics;
 using Vortice.Direct2D1;
 using Vortice.DirectWrite;
@@ -27,7 +28,7 @@ public sealed class Typeset : IDisposable
 {
     readonly IDWriteFactory5 _dw;
     readonly IDWriteFontCollection1 _fonts;
-    readonly Dictionary<(Face, float), IDWriteTextFormat> _cache = [];
+    readonly Dictionary<(Face, float, bool), IDWriteTextFormat> _cache = [];
     public string Family { get; }
 
     public Typeset(IDWriteFactory5 dw, string fontFile)
@@ -56,11 +57,13 @@ public sealed class Typeset : IDisposable
     {
         var (w, st, sz, line, track) = Spec(face);
         sz = (size ?? sz) * scale;
-        if (!_cache.TryGetValue((face, sz), out var fmt))
+        // Anek, as shipped, has no ğ, ş or İ: in Turkish the whole line is set in one face that does.
+        var tr = L.Language == "tr";
+        if (!_cache.TryGetValue((face, sz, tr), out var fmt))
         {
-            fmt = _dw.CreateTextFormat(Family, _fonts, w, FontStyle.Normal, st, sz, "en-us");
+            fmt = _dw.CreateTextFormat(tr ? "Segoe UI" : Family, tr ? null : _fonts, w, FontStyle.Normal, st, sz, "en-us");
             fmt.SetLineSpacing(LineSpacingMethod.Uniform, sz * line, sz * (line * .5f + .33f));
-            _cache[(face, sz)] = fmt;
+            _cache[(face, sz, tr)] = fmt;
         }
         var l = _dw.CreateTextLayout(text, fmt, maxWidth, maxLines > 0 ? sz * line * maxLines + 1 : 4000);
         l.WordWrapping = WordWrapping.Wrap;

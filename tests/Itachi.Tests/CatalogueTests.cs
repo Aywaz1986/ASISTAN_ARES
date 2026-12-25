@@ -10,7 +10,7 @@ public sealed class CatalogueTests
 
     [Fact] public void Every_sentence_the_windows_look_up_has_a_Turkish_one()
     {
-        var missing = new[] { "Itachi.Control", "Itachi.Spatial" }.SelectMany(p => Directory.GetFiles(Path.Combine(Root(), "src", p), "*.cs"))
+        var missing = new[] { "Itachi.Control", "Itachi.Spatial", "Itachi.Shell" }.SelectMany(p => Directory.GetFiles(Path.Combine(Root(), "src", p), "*.cs", SearchOption.AllDirectories))
             .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\bL\.[TF]\(""((?:[^""\\]|\\.)*)""").Select(m => Regex.Unescape(m.Groups[1].Value)))
             .Where(s => !L.Turkish.ContainsKey(s)).Distinct().ToList();
         Assert.Empty(missing);

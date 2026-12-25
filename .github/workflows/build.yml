@@ -13,7 +13,7 @@ jobs:
         with: { dotnet-version: 10.0.x }
       - name: Build
         shell: bash
-        run: for p in src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
+        run: for p in src/Itachi.Shell src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
       # Eight tests are left out: they need ffmpeg or the voice models, which this runner does not have. Run them on a real PC.
       - name: Test
         shell: pwsh

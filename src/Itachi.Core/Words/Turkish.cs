@@ -505,5 +505,11 @@ public static partial class L
         ["My core isn't running, so I can't do that yet."] = "Çekirdeğim çalışmıyor; bunu henüz yapamam.",
         ["That didn't reach my core. Please try again."] = "Çekirdeğime ulaşmadı. Lütfen yeniden deneyin.",
         ["Type what you need. Enter sends it, Esc closes."] = "İstediğinizi yazın. Enter gönderir, Esc kapatır.",
+        ["Enter to ask    Esc to close"] = "Sormak için Enter    Kapatmak için Esc",
+        ["My core isn't running, so I can't act on that yet."] = "Çekirdeğim çalışmıyor; bunu henüz yapamam.",
+        ["h:mm"] = "HH:mm",
+        ["%h"] = "%H",
+        ["now"] = "şimdi",
+        ["Not now"] = "Şimdi değil",
     };
 }
