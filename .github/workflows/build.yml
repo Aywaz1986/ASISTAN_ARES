@@ -20,6 +20,17 @@ jobs:
         run: |
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "/out:$env:RUNNER_TEMP\Uninstall.exe" src\Itachi.Setup\Setup.cs
           exit $LASTEXITCODE
+      # The whole installer, made the way the owner makes it: in Windows PowerShell 5.1. It is then installed and removed without a window.
+      - name: Installer packages, installs and removes
+        shell: powershell
+        run: |
+          & "$env:ProgramFiles\Git\bin\bash.exe" scripts/get-models.sh small; if ($LASTEXITCODE) { throw 'Models failed.' }
+          .\scripts\package.ps1
+          $dir = Join-Path $env:RUNNER_TEMP 'itachi'; $exe = (Get-Item dist\release\ITACHI-Setup-*.exe).FullName
+          if ((Start-Process $exe "/S /N /D=$dir" -Wait -PassThru).ExitCode) { throw 'Install failed.' }
+          if (-not (Test-Path "$dir\app\ItachiSpatial.exe")) { throw 'The program was not installed.' }
+          Start-Process "$dir\Uninstall.exe" "/S /N" -Wait; Start-Sleep 10
+          if (Test-Path "$dir\app\ItachiSpatial.exe") { throw 'The program was not removed.' }
       # Eight tests are left out: they need ffmpeg or the voice models, which this runner does not have. Run them on a real PC.
       - name: Test
         shell: pwsh
