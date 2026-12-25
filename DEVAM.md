@@ -13,7 +13,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 2.2, 3.1 ve 3.2 Murat'ın testinde. Dallar üst üste: 3.2 ⊃ 3.1 ⊃ 2.2. Onaylanınca main'e; sonra 3.3.
+- Sıradaki: 3.3 (dal `dilim/3.3-turkce-komut`).
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
@@ -24,9 +24,9 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [x] 1.3 Kalıcı izin olsa da riskli butonda sor. Murat onayladı, main'e alındı (2026-12-25). Açık kalan: klavye tuşu (Enter ile gönderme) kalıcı izinle hâlâ sorulmuyor.
 - [x] 2.1 Gizlilik ayarı, yazılı. Murat'ın isteğiyle main'e alındı (2026-12-25). Ayar kapalıyken mail, hafıza ve eski sohbet araçları online yapay zekâda çalışmaz; bu PC'de model varsa istek ona geçer (`Brain.cs`, `Tools.Kept`). Kapsam dışı kalan: ekran, plan/görevler, takvim, Drive, dosya adları; ayrıca aynı konuşmada önceki yanıtlar (son 7 tur, 20 dk) online yapay zekâya gider.
-- [ ] 2.2 Gizlilik ayarı, sesli. Ayar kapalıyken Gemini Live mail, hafıza ve eski sohbet araçlarını çalıştıramaz; özel yerel yanıtlar (hafıza, sponsor, ödeme) yalnız ekranda gösterilir (`Voice/Conversation.cs`, `Reply.Private`). Murat'ın testi bekleniyor. Kapsam dışı: ekran, plan/görevler, takvim, Drive, dosya adları.
-- [ ] 3.1 tr-TR i/İ ı/I ve arama. Arama için dört harf tek sayılır (`Core/Basics.cs` `Letters`); servis kültürü sabitlendi. Murat'ın testi bekleniyor (dal 2.2'nin üstünde).
-- [ ] 3.2 Türkçe tarih ve saat (`Core/Mind/TurkishWhen.cs`, dal `dilim/3.2-turkce-tarih`, 3.1'in üstünde). Murat'ın testi bekleniyor. Komutlar henüz İngilizce ("remind me …"); Türkçe komut 3.3'te. Saat kuralları: "saat 1–6" öğleden sonra; 7–11 bugün geçmişse akşam; gün söylenip saat söylenmezse 21:00.
+- [x] 2.2 Gizlilik ayarı, sesli. Ayar kapalıyken Gemini Live mail, hafıza ve eski sohbet araçlarını çalıştıramaz; özel yerel yanıtlar (hafıza, sponsor, ödeme) yalnız ekranda gösterilir (`Voice/Conversation.cs`, `Reply.Private`). Murat onayladı, main'e alındı (2026-12-25). Kapsam dışı: ekran, plan/görevler, takvim, Drive, dosya adları.
+- [x] 3.1 tr-TR i/İ ı/I ve arama. Arama için dört harf tek sayılır (`Core/Basics.cs` `Letters`); servis kültürü sabitlendi. Murat onayladı, main'e alındı (2026-12-25).
+- [x] 3.2 Türkçe tarih ve saat (`Core/Mind/TurkishWhen.cs`, dal `dilim/3.2-turkce-tarih`, 3.1'in üstünde). Murat onayladı, main'e alındı (2026-12-25). Komutlar henüz İngilizce ("remind me …"); Türkçe komut 3.3'te. Saat kuralları: "saat 1–6" öğleden sonra; 7–11 bugün geçmişse akşam; gün söylenip saat söylenmezse 21:00.
 - [ ] 3.3 Temel Türkçe yerel komutlar — `Core/Mind/Intents.cs`
 - [ ] 3.4–3.6 Türkçe yanıtlar — `Service/Assistant.cs` ve diğerleri
 - [ ] 5–8 Ses, site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
