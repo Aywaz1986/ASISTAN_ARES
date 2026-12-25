@@ -118,6 +118,14 @@ public class SightTests : IDisposable
         k.Guardian.SetGrant("input.act", "google chrome", "never", Origin.Owner); Assert.Equal(Verdict.Deny, D(true).Verdict); k.Guardian.EmergencyStop("test"); Assert.Equal(Verdict.Deny, D(true, cap: "view.scroll").Verdict);
     }
 
+    [Theory] [InlineData("Delete", "button", false)] [InlineData("Send", "button", false)] [InlineData("Gönder", "button", false)] [InlineData("Satın al", "button", false)] [InlineData("OPEN Skydive", "button", true)] [InlineData("How to delete your account in five steps", "link", true)]
+    public void Standing_permission_never_covers_a_weighty_button(string label, string kind, bool allowed)
+    {
+        k.Guardian.SetGrant("input.act", "google chrome", "always", Origin.Owner);
+        var d = k.Guardian.Evaluate(new("input.act", new { app = "Google Chrome", press = label, kind }, Origin.Model, "spoken", "Press"));
+        Assert.Equal(allowed ? Verdict.Allow : Verdict.Ask, d.Verdict);
+    }
+
     [Fact] public void Asking_for_a_press_is_told_apart_from_talking()
     {
         Assert.True(Onscreen.Wanted("open the skydive one")); Assert.True(Onscreen.Wanted("स्काईडाइव वाला वीडियो चला दो")); Assert.False(Onscreen.Wanted("summarise the newest mail for me")); Assert.False(Onscreen.Wanted("thanks, that was nice")); Assert.False(Onscreen.Wanted("don't open anything"));

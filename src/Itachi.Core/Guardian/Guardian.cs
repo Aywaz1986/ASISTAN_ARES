@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Itachi.Core.Mind;
 using Itachi.Core.Store;
 
 namespace Itachi.Core.Guardian;
@@ -90,10 +91,19 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         if (r.Tainted && cap.Risk == Risk.Consequential) return new(Verdict.Ask, "This follows from something I read, so please check it first.");
         if (Mode == Autonomy.Observer && r.Origin != Origin.Owner) return new(Verdict.Ask, "I'm in observer mode.");
         if (cap.Risk == Risk.Reversible) return r.Origin == Origin.Owner || Mode != Autonomy.Observer ? new(Verdict.Allow, "Routine and reversible.") : new(Verdict.Ask, "I'm in observer mode.");
-        if (grant == "always" && Mode != Autonomy.Observer) return new(Verdict.Allow, "You gave standing permission for this.");
+        // Standing permission for an app covers its ordinary presses, never a button that sends, pays, deletes and the like.
+        var weighty = WeightyPress(cap, args);
+        if (grant == "always" && !weighty && Mode != Autonomy.Observer) return new(Verdict.Allow, "You gave standing permission for this.");
         // A direct command from the owner is the approval for that one step.
         if (r.Origin == Origin.Owner) return new(Verdict.Allow, "You asked for this directly.");
-        return new(Verdict.Ask, "This changes something, so it needs your OK.");
+        return new(Verdict.Ask, weighty && grant == "always" ? "That button is a weighty one, so standing permission doesn't cover it." : "This changes something, so it needs your OK.");
+    }
+
+    static bool WeightyPress(Capability cap, string args)
+    {
+        if (cap.Id != "input.act" || !args.StartsWith('{')) return false;
+        var a = Json.Read<JsonElement>(args);
+        return a.Str("press") is { Length: > 0 } label && Onscreen.Risky(label, a.Str("kind") ?? "button"); // the kind spares a long link title
     }
 
     string? Grant(Capability cap, string args)

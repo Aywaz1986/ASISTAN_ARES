@@ -56,7 +56,7 @@ public static class Tools
         string Absent(JsonElement e) => e.Str("app") is { Length: > 0 } n ? $"{n} has no open window. Call app_open first, then try again." : "No window is open.";
         async Task<string> PressIt(Target t, string app, CancellationToken c)
         {
-            run.Presses++; run.On(t.Window); var r = await Act("input.act", new { app, press = t.Name }, $"Press “{(t.Name.Length > 60 ? t.Name[..58] + "…" : t.Name)}” in {app}", x => k.Hands.Press(t, x), c, named: Asked(t.Name, t.Kind)); await Task.Delay(250, c); return Desk.Working() is { } w && !r.StartsWith("Waiting") ? $"{r} The window now shows “{w.Title}”. Call screen_look to see what it shows before the next step." : r;
+            run.Presses++; run.On(t.Window); var r = await Act("input.act", new { app, press = t.Name, kind = t.Kind }, $"Press “{(t.Name.Length > 60 ? t.Name[..58] + "…" : t.Name)}” in {app}", x => k.Hands.Press(t, x), c, named: Asked(t.Name, t.Kind)); await Task.Delay(250, c); return Desk.Working() is { } w && !r.StartsWith("Waiting") ? $"{r} The window now shows “{w.Title}”. Call screen_look to see what it shows before the next step." : r;
         }
         var list = new List<Tool>
         {

@@ -40,7 +40,7 @@ public sealed partial class Assistant
     {
         // Their own order is the approval, unless what was found is weighty and only roughly what they said.
         var sure = !Onscreen.Risky(t.Name, t.Kind) || t.Score >= .9; k.Core("step", $"Pressing “{Trim(t.Name, 46)}”");
-        return await Act("input.act", new { app, press = t.Name }, $"Press “{Trim(t.Name)}” in {app}", text, x => k.Hands.Press(t, x), g, sure ? Origin.Owner : Origin.Model, c: c);
+        return await Act("input.act", new { app, press = t.Name, kind = t.Kind }, $"Press “{Trim(t.Name)}” in {app}", text, x => k.Hands.Press(t, x), g, sure ? Origin.Owner : Origin.Model, c: c);
     }
 
     async Task<Reply> Look(string g, CancellationToken c)

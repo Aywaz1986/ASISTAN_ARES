@@ -22,7 +22,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 4.4 Shell (`Itachi.Shell`, eski arayüz). Murat test etti, main'e alındı (2026-12-25).
 - [x] 4.5 Kurulum (`Itachi.Setup`). Türkçe varsayılan, `/EN` İngilizce. `package.ps1` PowerShell 5.1 hatası düzeltildi. Murat test etti, main'e alındı (2026-12-25).
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
-- [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
+- [ ] 1.3 Kalıcı izin olsa da riskli butonda sor. `dilim/1.3-riskli-sor` dalında kodlandı; CI ve Murat'ın testi bekleniyor. Açık kalan: klavye tuşu (Enter ile gönderme) kalıcı izinle hâlâ sorulmuyor.
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
 - [ ] 2.2 Gizlilik ayarı, sesli — `Service/Voice/Conversation.cs`
 - [ ] 3.1 tr-TR i/İ ı/I ve arama
