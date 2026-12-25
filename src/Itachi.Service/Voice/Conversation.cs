@@ -21,6 +21,7 @@ public sealed class Conversation : IVoice, IDisposable
     Ears? _ears; LiveSession? _live; readonly BlockingCollection<float[]> _frames = new(400); CancellationTokenSource _turn = new(); CancellationTokenSource _say = new(); readonly SemaphoreSlim _mouth = new(1), _door = new(1); readonly Timer _tick;
     DateTime _again; int _tries; DateTime _until, _rest, _wokeAt, _speechAt, _heardAt; string _said = "", _heard = "", _why = ""; volatile bool _wake, _wokenNow, _named, _replying, _busy, _gone; float _echo; Run _run = new(); readonly Continuity _thread = new(); readonly Queue<(string Stage, double Ms)> _lat = new(); long _levelAt;
     public Talk State { get; private set; } = Talk.Off; public string Provider => _live?.Open == true ? "gemini-live" : "local";
+    public bool Online => _live?.Open == true;
 
     public Conversation(Kernel kernel, IMic? mic = null, ISpeaker? speaker = null, string? endpoint = null)
     {
@@ -247,9 +248,9 @@ public sealed class Conversation : IVoice, IDisposable
         {
             var l = new LiveSession(k.Secrets, k.Settings, k.Usage, model, _thread, _endpoint); _run = new(); string? ask = null; var tools = Tools.For(k, k.Assistant, "spoken request", "en", _run, (id, s) => { ask = id; k.Show(s); }, s => k.Show(s));
             // Known commands take the same fast path as typing. It is offered to the model as one tool so nothing is duplicated.
-            tools.Insert(0, new("itachi", "Runs one of ITACHI's own abilities from a plain sentence: today's plan, next video, what is blocking, sponsors, payments, capacity, finding recordings, pausing media, opening things, pointing at buttons, undo, quiet mode. Pass the owner's sentence unchanged.", new { type = "object", properties = new { sentence = new { type = "string" } }, required = new[] { "sentence" } }, async (a, c) => Relay(a.Str("sentence") ?? "") ? (await k.Assistant.Ask(a.Str("sentence")!, "voice", false, c)).Text is { Length: > 0 } x ? x : "Done." : Own(a.Str("sentence") ?? "") is { } mine ? (await k.Assistant.Ask(mine, "voice", false, c)).Text is { Length: > 0 } y ? y : "Done." : "Use the other tools for that."));
+            tools.Insert(0, new("itachi", "Runs one of ITACHI's own abilities from a plain sentence: today's plan, next video, what is blocking, sponsors, payments, capacity, finding recordings, pausing media, opening things, pointing at buttons, undo, quiet mode. Pass the owner's sentence unchanged.", new { type = "object", properties = new { sentence = new { type = "string" } }, required = new[] { "sentence" } }, async (a, c) => Relay(a.Str("sentence") ?? "") ? Told(await k.Assistant.Ask(a.Str("sentence")!, "voice", false, c)) : Own(a.Str("sentence") ?? "") is { } mine ? Told(await k.Assistant.Ask(mine, "voice", false, c)) : "Use the other tools for that."));
             // The written version of what they said can arrive a moment after the request, and a press is judged by it.
-            var byName = tools.ToDictionary(t => t.Name); l.Run = async (n, a, c) => { _calling = true; if (_eye) return "ITACHI has already done this itself. Say nothing."; if (!byName.TryGetValue(n, out var t)) return "There is no such tool."; if (Tools.Acts(n) || n == "itachi") for (int i = 0; i < 12 && _heard.Length == 0 && _asked && _run.Recent.Length < 4; i++) await Task.Delay(100, c); Agreed(); if (_yes is { } done && Tools.Acts(n)) return $"The owner said yes and ITACHI has already carried it out, so do not do it again: {(await done).Text} Tell them briefly."; k.Core("open", Tools.Doing(n)); try { return await t.Run(a, c); } finally { k.Core("close"); } };
+            var byName = tools.ToDictionary(t => t.Name); l.Run = async (n, a, c) => { _calling = true; if (_eye) return "ITACHI has already done this itself. Say nothing."; if (!byName.TryGetValue(n, out var t)) return "There is no such tool."; if (Tools.Kept(n) && !k.Settings.Flag("cloud.private")) return Withheld; if (Tools.Acts(n) || n == "itachi") for (int i = 0; i < 12 && _heard.Length == 0 && _asked && _run.Recent.Length < 4; i++) await Task.Delay(100, c); Agreed(); if (_yes is { } done && Tools.Acts(n)) return $"The owner said yes and ITACHI has already carried it out, so do not do it again: {(await done).Text} Tell them briefly."; k.Core("open", Tools.Doing(n)); try { return await t.Run(a, c); } finally { k.Core("close"); } };
             l.Audio += s => { Settle(); if (_eye) return; if (_replying == false) { _replying = true; if (_heardAt != default) Took("first-sound", (DateTime.UtcNow - _heardAt).TotalMilliseconds); Set(Talk.Speaking); Reached(_out.Queued); } _out.Play(s); };
             l.Interrupted += () => { Pause(); _out.Cut(); _replying = false; _said = ""; Set(Talk.Listening); };
             l.Heard += t => { if (_heard.Length == 0) { if (_tour != null && !_calling && t.Trim().Length > 1) Pause();  _yes = null; _run.Foreign = false; _run.Presses = 0; _acts = _run.Verified + _run.Failed; ask = null; _checked = false; } _heardAt = DateTime.UtcNow; _heard += t; _run.Words = _heard; _run.Seen(t); var n = ++_piece; _ = Task.Delay(450).ContinueWith(_ => { if (n == _piece) Settle(); }); k.Pipe.Broadcast("caption", new { who = "owner", text = _heard, more = false }); };
@@ -267,6 +268,19 @@ public sealed class Conversation : IVoice, IDisposable
             catch (LiveClosed e) { Log.Info($"{model}: {e.Message}"); _why = e.Message; l.Dispose(); if (e.Quota) _rest = DateTime.UtcNow.AddMinutes(30); }
         }
         _rest = _rest > DateTime.UtcNow ? _rest : DateTime.UtcNow.AddMinutes(2); // carry on locally and try again later
+    }
+
+    // Gemini Live is always an online service, so without the owner's permission it is never given mail, memory or earlier chats.
+    const string Withheld = "NOT DONE. Nothing was read. The owner keeps mail, memory and earlier chats from the online AI. Tell them you can't see these, and that they can allow it in settings with “Let the online AI see private things”.";
+    /// <summary>What goes back to the model after ITACHI ran a sentence itself. A private answer is shown on screen instead.</summary>
+    string Told(Reply r)
+    {
+        if (r.Private && !k.Settings.Flag("cloud.private"))
+        {
+            if (r.Scene == null && r.Text.Length > 0) k.Show(new("notice", [new Notice(r.Text)], null, 14));
+            return "The answer is on the owner's screen. It is private and is not given to you. Only tell them it is on screen.";
+        }
+        return r.Text.Length > 0 ? r.Text : "Done.";
     }
 
     /// <summary>What the model may relay. Anything that decides or grants comes from the owner's own transcript below, never from the model.</summary>

@@ -75,4 +75,4 @@ public sealed record Scene(string Mode, Part[] Parts, string? Source = null, int
     }
 }
 
-public sealed record Reply(string Text, Scene? Scene = null, string Lang = "en", string Intent = "", bool Deep = false, string? Approval = null, double Ms = 0, bool Ok = true);
+public sealed record Reply(string Text, Scene? Scene = null, string Lang = "en", string Intent = "", bool Deep = false, string? Approval = null, double Ms = 0, bool Ok = true, bool Private = false);

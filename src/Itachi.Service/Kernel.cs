@@ -16,6 +16,8 @@ public interface IVoice
     void Hush();
     Task Listen();
     object Status();
+    /// <summary>Whether what is said aloud now goes through an online service.</summary>
+    bool Online => false;
     /// <summary>Talks through the open explainer window, from one place to the end, pointing as it goes.</summary>
     Task Tour((int Tab, int Card) from, string lang) => Task.CompletedTask;
     /// <summary>Lets go of the offline voice and hearing, so their files can be changed.</summary>

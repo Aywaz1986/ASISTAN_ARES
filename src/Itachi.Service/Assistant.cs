@@ -48,20 +48,24 @@ public sealed partial class Assistant(Kernel k)
         await _turn.WaitAsync(outer);
         try
         {
-            _via = via;
+            _via = via; _private = false;
             _run = CancellationTokenSource.CreateLinkedTokenSource(outer, k.Guardian.Stop); k.Mood("thinking"); k.TalkingUntil = k.Clock.Now.AddMinutes(10);
             try { r = many != null ? await Steps(null, many, 0, lang, _run.Token) : i != null ? await Fast(i, text, _run.Token) : await Deep(text, lang, _run.Token); }
             catch (OperationCanceledException) { if (i == null && many == null) _cut = text; r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang); }
             catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or ArgumentException or UnauthorizedAccessException or IOException) { Log.Error("ask", e); r = new(Plainly(e, lang), Note(Plainly(e, lang), "warn"), lang); k.Sound("error"); }
-            r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep") };
+            r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private };
             if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'itachi',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
             if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
             k.Mood("idle"); k.TalkingUntil = k.Clock.Now.AddSeconds(Math.Max(45, (r.Scene?.Seconds ?? 8) + 10));
         }
         finally { _turn.Release(); }
-        if (speak && via != "voice" && r.Text.Length > 0 && k.Voice != null && k.Attention.Mode(k.Presence).Mode is Quiet.None or Quiet.Break) _ = k.Voice!.Say(r.Text, lang);
+        if (speak && via != "voice" && r.Text.Length > 0 && k.Voice != null && k.Attention.Mode(k.Presence).Mode is Quiet.None or Quiet.Break
+            && !(r.Private && k.Voice.Online && !k.Settings.Flag("cloud.private"))) _ = k.Voice!.Say(r.Text, lang); // a private answer stays on screen
         return r;
     }
+
+    /// <summary>Whether the answer being worked out holds mail, memory or earlier chats. Guarded by the turn.</summary>
+    bool _private;
 
     static string Plainly(Exception e, string lang) => e switch
     {
@@ -185,6 +189,7 @@ public sealed partial class Assistant(Kernel k)
             }
             case "replies":
             {
+                _private = true;
                 var d = k.Work.Deals().Where(x => x.LastInbound is { } a && (x.LastOutbound == null || x.LastOutbound < a)).OrderBy(x => x.LastInbound).ToList(); if (d.Count == 0) return Say("No sponsor is waiting on you, as far as my records show.", "Mere record mein koi sponsor wait nahi kar raha.", "मेरे रिकॉर्ड में कोई स्पॉन्सर इंतज़ार नहीं कर रहा।");
                 return new($"{Phrase.List(d.Select(x => $"{Brand(x)} ({Phrase.Ago(x.LastInbound!.Value, now)})"))}. I can draft the replies.", new("notice", [new Agenda([.. d.Take(5).Select(x => new AgendaItem(Brand(x), Phrase.Ago(x.LastInbound!.Value, now), x.Deliverables.Length > 0 ? Phrase.List(x.Deliverables) : null))], "Waiting for your reply")], null, 14));
             }
@@ -218,11 +223,13 @@ public sealed partial class Assistant(Kernel k)
             }
             case "deals":
             {
+                _private = true;
                 var d = k.Work.Deals(); if (d.Count == 0) return Say("No sponsorships are recorded yet.", "Abhi koi sponsorship record nahi hai.", "अभी कोई स्पॉन्सरशिप दर्ज नहीं है।");
                 return new($"{d.Count} active. {Phrase.List(d.Take(3).Select(x => $"{Brand(x)} is {(x.Certainty == Certainty.Confirmed ? x.Status : "unconfirmed")}{(x.Deadline is { } l ? $", due {Phrase.Day(l, now)}" : "")}"))}.", new("notice", [new Agenda([.. d.Take(5).Select(x => new AgendaItem(Brand(x), x.Deadline is { } l ? Phrase.Day(l, now) : null, (x.Certainty == Certainty.Confirmed ? "" : "Unconfirmed. ") + string.Join(", ", x.Deliverables), x.Deadline < now ? "warn" : "normal"))], "Sponsorships")], null, 16));
             }
             case "payments":
             {
+                _private = true;
                 var p = k.Work.Payments(); if (p.Count == 0) return Say("No payments are outstanding in my records.", "Mere record mein koi payment pending nahi hai.", "मेरे रिकॉर्ड में कोई भुगतान बाकी नहीं है।"); string Who(Payment x) => Brand(k.Work.Deals(false).First(d => d.Id == x.Deal));
                 return new($"{Phrase.List(p.Take(3).Select(x => $"{Phrase.Money(x.Amount, x.Currency)} from {Who(x)}{(x.Due < now ? ", overdue" : "")}"))}. I only call a payment received when there's proof.", new("notice", [new Agenda([.. p.Take(5).Select(x => new AgendaItem($"{Who(x)}: {Phrase.Money(x.Amount, x.Currency)}", x.Due is { } d ? Phrase.Day(d, now) : null, x.Status, x.Due < now ? "warn" : "normal"))], "Expected payments")], null, 14));
             }
@@ -329,6 +336,7 @@ public sealed partial class Assistant(Kernel k)
     Reply Recall(string topic, string g)
     {
         var now = k.Clock.Now; var e = topic.Length == 0 ? null : k.Memory.Find(Regex.Replace(topic, @"^(my|me|mera|meri)$", "Owner", RegexOptions.IgnoreCase)); var f = e != null ? k.Memory.About(e.Id).Select(x => (Entity: e, Fact: x)).ToList() : k.Memory.Search(topic);
+        _private |= f.Count > 0;
         if (f.Count == 0) return new(L(g, topic.Length == 0 ? "About what?" : $"I have nothing saved about {topic}.", $"{topic} ke baare mein mere paas kuch saved nahi hai.", $"{topic} के बारे में मेरे पास कुछ नहीं है।"));
         string V((Entity Entity, Fact Fact) x) => x.Fact.Key.StartsWith("note") ? x.Fact.Value : $"{x.Fact.Key}: {x.Fact.Value}"; var sure = f[0].Fact.Certainty == Certainty.Confirmed ? "" : " I haven't confirmed that.";
         return new($"{string.Join(". ", f.Take(3).Select(V))}.{sure}", new("knowledge", [new Headline(e?.Name == "Owner" ? "What I know about you" : e?.Name ?? topic), new Facts([.. f.Take(6).Select(x => new FactItem(x.Fact.Key.StartsWith("note") ? "Note" : x.Fact.Key, x.Fact.Value))])], $"From memory: {f[0].Fact.Source}, {Phrase.Ago(f[0].Fact.Updated, now)}", 18), g);
@@ -418,10 +426,10 @@ public sealed partial class Assistant(Kernel k)
         if (!k.Cortex.Available()) return new(L(lang, "That needs my thinking model, and none is available right now. You can set one up in settings, under AI. Direct commands still work.", "Iske liye thinking model chahiye, jo abhi available nahi hai. Seedhe commands chalenge.", "इसके लिए सोचने वाला मॉडल चाहिए, जो अभी उपलब्ध नहीं है।"), null, lang);
         if (Regex.IsMatch(text, @"\b(research|deep dive|investigate)\b", RegexOptions.IgnoreCase) && NeedsDepth(text + " research")) return await Research.Topic(k, text, lang, c);
         var deep = Mangekyo || NeedsDepth(text); var run = new Run { Words = text }; run.Seen(text); if (deep) k.Core("deep", "Thinking it through"); var opened = deep; string? ask = null; Scene? shown = null;
-        var did = new List<string>(); var head = Title(text.Length > 64 ? text[..62].TrimEnd() + "…" : text); var tools = Tools.For(k, this, text, lang, run, (id, s) => { ask = id; shown = s; }, s => shown = s); var talk = Talk(); talk.Add(("user", Context(text, lang) + text));
+        var did = new List<string>(); var head = Title(text.Length > 64 ? text[..62].TrimEnd() + "…" : text); var tools = Tools.For(k, this, text, lang, run, (id, s) => { ask = id; shown = s; }, s => shown = s); var talk = Talk(); var notes = Context(text, lang); talk.Add(("user", notes + text)); _private |= notes.Contains(" From memory: ");
         Task<Thought> Think(bool must = false) => k.Cortex.Think(Persona(lang, deep), talk, must ? [.. tools, None] : tools, deep, run.Private, n =>
         {
-            var d = Tools.Doing(n); if (!opened) { opened = true; k.Core("open", d); } else k.Core("step", d); if (did.Count == 0 || did[^1] != d) did.Add(d); if (did.Count > 1) k.Steps(head, did, did.Count - 1);
+            _private |= Tools.Kept(n); var d = Tools.Doing(n); if (!opened) { opened = true; k.Core("open", d); } else k.Core("step", d); if (did.Count == 0 || did[^1] != d) did.Add(d); if (did.Count > 1) k.Steps(head, did, did.Count - 1);
         }, c, taints: Tools.Outside, must: must, kept: Tools.Kept);
         var thought = await Think();
         // "I'll remind you at 6:34" with no reminder behind it is worse than no answer. Nothing was done, so asking once more can't do anything twice.

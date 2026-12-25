@@ -99,6 +99,17 @@ public class LiveVoiceTests : IDisposable
         await Until(() => R("1") != null && R("2") != null && R("3") != null, "three answers"); Assert.Contains("Added", R("1")); Assert.Contains("approval", R("2")); Assert.Contains("other tools", R("3")); Assert.Single(k.Guardian.Pending()); var waiting = k.Guardian.Pending()[0].Id; await Until(() => cards.Any(c => c.Contains(waiting)), "the question on screen"); Assert.Contains(k.Guardian.History(), h => h.Capability == "task.write" && h.Origin == Origin.Model);
     }
 
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task Memory_reaches_the_online_voice_only_when_the_owner_said_so(bool allowed)
+    {
+        if (allowed) k.Settings.Set("cloud.private", "true", Origin.Owner);
+        await k.Assistant.Ask("remember my cat's name is Zeytin", "cli", false);
+        g.Script = async (w, _) => await FakeGemini.Send(w, new { toolCall = new { functionCalls = new object[] { new { id = "1", name = "memory_search", args = new { query = "cat" } }, new { id = "2", name = "itachi", args = new { sentence = "what do you know about my cat" } } } } });
+        await v.Listen(); string? R(string id) { lock (g.Got) return g.Got.Where(m => m.TryGetProperty("toolResponse", out _)).SelectMany(m => m.GetProperty("toolResponse").GetProperty("functionResponses").EnumerateArray()).Where(r => r.Str("id") == id).Select(r => r.GetProperty("response").Str("result")).FirstOrDefault(); }
+        await Until(() => R("1") != null && R("2") != null, "two answers");
+        foreach (var id in new[] { "1", "2" }) if (allowed) Assert.Contains("Zeytin", R(id)); else Assert.DoesNotContain("Zeytin", R(id));
+    }
+
     [Fact] public async Task The_owners_own_words_can_decline_and_stop()
     {
         var ask = new TaskCompletionSource(); g.Script = async (w, _) => { await FakeGemini.Send(w, new { toolCall = new { functionCalls = new[] { new { id = "2", name = "press", args = new { name = "Publish" } } } } }); await ask.Task; await FakeGemini.Send(w, new { serverContent = new { inputTranscription = new { text = "decline" } } }); await FakeGemini.Send(w, new { serverContent = new { turnComplete = true } }); };
