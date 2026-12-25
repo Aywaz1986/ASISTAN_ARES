@@ -12,8 +12,8 @@ static class Daily
     // "Off" also belongs to switches, which are not windows.
     const string Thing = @"(?:(?:turn|switch) |mode|wi-?fi|bluetooth|mic|microphone|camera|sound|volume|awaa?z|screen|display|pc|computer|laptop|system|lights?|night|dark|मोड|वाई-?फाई|ब्लूटूथ|माइक|कैमरा|आवाज़?|साउंड|स्क्रीन|पीसी|कंप्यूटर|कम्प्यूटर|लैपटॉप|सिस्टम|लाइट)|.*(?:mode|मोड|[sS]haringan|शेरिंगन|शारिंगन)";
     const string End = @"( please| na| ज़रा)?[.!?।]*$";
-    const string Rel = $@"(?<!\w)(?:in|after) (?:about )?{N} {Unit}(?!\w)|(?<!\w){N} {Unit} (?:baad|mein|me|later|from now|में|बाद)(?!\w)";
-    const string Clock = @"(?<!\w)\d{1,2}(?::\d\d)? ?(?:am|pm|a\.m\.|p\.m\.|baje|बजे|o'?clock)|(?<!\w)at \d{1,2}(?::\d\d)?(?!\w)";
+    const string Rel = $@"(?<!\w)(?:in|after) (?:about )?{N} {Unit}(?!\w)|(?<!\w){N} {Unit} (?:baad|mein|me|later|from now|में|बाद)(?!\w)|(?<!\w)(?:\d+|yar[ıi]m|[çc]eyrek) (?:dakika|dk|saat) sonra(?!\w)";
+    const string Clock = @"(?<!\w)\d{1,2}(?::\d\d)? ?(?:am|pm|a\.m\.|p\.m\.|baje|बजे|o'?clock)|(?<!\w)at \d{1,2}(?::\d\d)?(?!\w)|(?<!\w)saat \d{1,2}(?!\d)|(?<!\w)(?:sabah|[öo][ğg]len|[öo][ğg]leden sonra|ak[şs]am|gece) \d{1,2}(?!\d)|(?<!\w)\d{1,2} bu[çc]ukta(?!\w)";
     const string Kind = @"file|document|folder|pdf|photo|picture|image|spreadsheet|sheet|presentation|doc";
 
     /// <summary>Checked before everything else. Each pattern covers a whole sentence, so none can swallow a longer request.</summary>

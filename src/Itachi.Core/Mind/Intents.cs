@@ -8,7 +8,7 @@ public sealed record Intent(string Name, string Lang, Dictionary<string, string>
     public string? this[string slot] => Slots.GetValueOrDefault(slot);
 }
 
-/// <summary>Reads dates the way they are spoken in English, Hindi and Hinglish.</summary>
+/// <summary>Reads dates the way they are spoken in Turkish, English, Hindi and Hinglish.</summary>
 public static partial class When
 {
     static readonly (string[] Words, DayOfWeek Day)[] Week =
@@ -40,7 +40,9 @@ public static partial class When
             else if (half is "baje" or "बजे" && h < 9) h += 12; // "5 baje" in this owner's day means the afternoon
             if (h < 24 && min < 60) { time = new(h, min); Cut(c); }
         }
-        if (Iso().Match(rest) is { Success: true } i) { day = new(int.Parse(i.Groups[1].Value), int.Parse(i.Groups[2].Value), int.Parse(i.Groups[3].Value)); Cut(i); }
+        Turkish(ref rest, now, ref day, ref time, ref exact);
+        if (day != null || exact != null) { } // the Turkish words already named the day
+        else if (Iso().Match(rest) is { Success: true } i) { day = new(int.Parse(i.Groups[1].Value), int.Parse(i.Groups[2].Value), int.Parse(i.Groups[3].Value)); Cut(i); }
         else if (Date().Match(rest) is { Success: true } d)
         {
             var dd = int.Parse(d.Groups[1].Success ? d.Groups[1].Value : d.Groups[4].Value); var mm = Array.IndexOf(Months, (d.Groups[2].Success ? d.Groups[2].Value : d.Groups[3].Value).ToLowerInvariant()[..3]) + 1;
