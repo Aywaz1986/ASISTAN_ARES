@@ -13,13 +13,13 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 4.2 `dilim/4.2-ayarlar` dalında kodlandı; CI ve Murat'ın testi bekleniyor.
+- Sıradaki: 4.5 (`dilim/4.5-kurulum`, main'den).
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
-- [ ] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`)
-- [ ] 4.3 Ana ekran (`Itachi.Spatial`; `Start ITACHI.cmd` bunu açar). `dilim/4.3-ana-ekran` dalında (4.2'nin üstünde) kodlandı; CI ve Murat'ın testi bekleniyor. Örnek/önizleme içerikleri İngilizce kaldı.
-- [ ] 4.4 Shell (`Itachi.Shell`, eski arayüz; `Start ITACHI.cmd` açmaz). `dilim/4.4-shell` dalında (4.3'ün üstünde) kodlandı; CI ve Murat'ın testi bekleniyor.
+- [x] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`). Murat test etti, main'e alındı (2026-12-25).
+- [x] 4.3 Ana ekran (`Itachi.Spatial`). Örnek/önizleme içerikleri İngilizce kaldı. Murat test etti, main'e alındı (2026-12-25).
+- [x] 4.4 Shell (`Itachi.Shell`, eski arayüz). Murat test etti, main'e alındı (2026-12-25).
 - [ ] 4.5 Kurulum (`Itachi.Setup`)
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
