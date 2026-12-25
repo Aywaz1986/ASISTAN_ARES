@@ -59,7 +59,7 @@ public static partial class Onscreen
     [GeneratedRegex(@"(?<!\w)(?:sak[ıI]n|[iİ]stem[iİ]yorum|(?:aç|kapat|kapa|ç[ıI]k|sonland[ıI]r|t[ıI]kla|bas|başlat|çal(?!ma l[iİ]st)|durdur|dur|bul|yaz|atla|kald[ıI]r|kur|koy|oynat(?!ma l[iİ]st))ma(?:y[ıIiİ]n(?:[ıIiİ]z)?|s[ıIiİ]n|sana)?|(?:seç|göster|g[iİ]r|geç|get[iİ]r|[iİ]zle(?!me l[iİ]st)|g[iİ]t|devam et|s[iİ]l|gönder|[iİ]nd[iİ]r(?!me klasör)|yükle(?!me))me(?:y[iİ]n(?:[iİ]z)?|s[iİ]n|sene)?)(?!\w)(?! (?:tuş|buton|düğme))", RegexOptions.IgnoreCase)] private static partial Regex TrNever();
     [GeneratedRegex(@"(?<!\w)(?:don'?t|do not|never|mat|मत)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex Never();
 
-    static string[] Words(string s) { var b = new StringBuilder(); foreach (var ch in s.Normalize().ToLowerInvariant()) b.Append(char.IsLetterOrDigit(ch) || char.GetUnicodeCategory(ch) is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark ? ch : ' '); return b.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries); }
+    static string[] Words(string s) { var b = new StringBuilder(); foreach (var ch in Letters.Lower(s.Normalize())) b.Append(char.IsLetterOrDigit(ch) || char.GetUnicodeCategory(ch) is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark ? ch : ' '); return b.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries); }
 
     /// <summary>How well a description fits a title, from 0 to 1. The words may come in any order, and in the other script: "स्काईडाइव वाला वीडियो" fits "OPEN Skydive".</summary>
     public static double Fits(string said, string label)

@@ -26,7 +26,7 @@ public static partial class Described
     static List<string> Tokens(string s, bool said)
     {
         var l = new List<string>(); var wasNumber = false;
-        foreach (Match m in Piece().Matches(Regex.Replace(s.Normalize(), @"(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant()))
+        foreach (Match m in Piece().Matches(Letters.Lower(Regex.Replace(s.Normalize(), @"(?<=[a-z])(?=[A-Z])", " "))))
         {
             var w = m.Value; var number = char.IsDigit(w[0]); if (wasNumber && w is "st" or "nd" or "rd" or "th" or "वीं" or "वी") { wasNumber = false; continue; } wasNumber = number; if (number) w = w.TrimStart('0') is { Length: > 0 } x ? x : "0";
             if (said && Filler.Contains(w)) continue; l.Add(Same.GetValueOrDefault(w, w));

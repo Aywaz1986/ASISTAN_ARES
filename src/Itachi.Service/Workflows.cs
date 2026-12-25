@@ -22,7 +22,7 @@ public sealed partial class Workflows(Kernel k)
     [GeneratedRegex(@"^(?:show |list |what are )?(?:my |the )?(?:saved )?(?:workflows|routines)[?.!]*$", RegexOptions.IgnoreCase)] private static partial Regex Show();
     [GeneratedRegex(@"\s*[,;،]\s*(?:and then |then |and |phir |aur |फिर |और )?|\s+(?:and then|then|phir|uske baad|और फिर|फिर|उसके बाद)\s+", RegexOptions.IgnoreCase)] private static partial Regex Split();
 
-    static string Norm(string s) => Regex.Replace(s.Trim().TrimEnd('.', '!', '?', '।').ToLowerInvariant(), @"\s+", " ");
+    static string Norm(string s) => Regex.Replace(Letters.Lower(s.Trim().TrimEnd('.', '!', '?', '।')), @"\s+", " ");
 
     /// <summary>Recognises teaching, running, listing and forgetting. Anything else stays with the ordinary commands.</summary>
     public Intent? Read(string text)

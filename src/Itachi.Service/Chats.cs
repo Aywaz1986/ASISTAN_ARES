@@ -86,7 +86,7 @@ public sealed class Chats(Kernel k)
 
     public List<(string Id, string Source, string Title, DateTimeOffset At, string Piece)> Search(string q, int limit = 6)
     {
-        var terms = Memory.Norm(q).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(t => t.Length > 2).Take(10).Select(t => $"\"{t}\"*").ToArray(); if (terms.Length == 0) return [];
+        var terms = Memory.Norm(q).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(t => t.Length > 2).Take(10).SelectMany(Letters.Spellings).Select(t => $"\"{t}\"*").ToArray(); if (terms.Length == 0) return [];
         return k.Db.Query("SELECT c.id,c.source,c.title,c.at,snippet(chats_fts,2,'','',' … ',48) piece FROM chats_fts JOIN chats c ON c.id=chats_fts.id WHERE chats_fts MATCH $q ORDER BY bm25(chats_fts,0,4,1) LIMIT $limit", new { q = string.Join(" OR ", terms), limit }, r => (r.Str("id"), r.Str("source"), r.Str("title"), r.Time("at"), r.Str("piece")));
     }
     public string? Open(string id) => k.Db.Scalar("SELECT text FROM chats WHERE id=$id", new { id }) as string;

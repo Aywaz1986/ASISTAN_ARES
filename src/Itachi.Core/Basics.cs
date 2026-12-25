@@ -6,6 +6,23 @@ using System.Text.Json.Serialization;
 
 namespace Itachi.Core;
 
+/// <summary>
+/// Turkish has two i's, dotted and dotless, and the usual lower-casing keeps İ and ı apart from I and i. For finding things
+/// all four count as one letter, so "IŞIK", "ışık" and "isik" typed with any of them meet. Nothing shown or stored as written changes.
+/// </summary>
+public static class Letters
+{
+    public static string Lower(string s) => s.Replace("I\u0307", "i").Replace("i\u0307", "i").Replace('İ', 'i').Replace('ı', 'i').ToLowerInvariant();
+
+    /// <summary>Every way of writing the i's of an already lowered word, for an index that keeps text as it was written.</summary>
+    public static List<string> Spellings(string word)
+    {
+        List<string> all = [""]; var open = 0;
+        foreach (var c in word) all = c == 'i' && open++ < 4 ? [.. all.SelectMany(a => new[] { a + "i", a + "ı", a + "İ" })] : [.. all.Select(a => a + c)];
+        return all;
+    }
+}
+
 public interface IClock { DateTimeOffset Now { get; } }
 public sealed class SystemClock : IClock { public DateTimeOffset Now => DateTimeOffset.Now; }
 public sealed class FakeClock(DateTimeOffset start) : IClock

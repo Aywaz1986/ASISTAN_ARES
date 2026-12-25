@@ -150,5 +150,11 @@ static class Schema
         CREATE TABLE reminders(id TEXT PRIMARY KEY, at INTEGER NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL, lang TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE INDEX ix_reminders_state ON reminders(state, at);
         """,
+        // Names kept for finding things now fold Turkish İ and ı into i (see Letters), so those saved earlier are folded too.
+        """
+        UPDATE OR IGNORE entities SET norm=replace(replace(norm,'ı','i'),'İ','i');
+        UPDATE facts SET key=replace(replace(key,'ı','i'),'İ','i');
+        UPDATE OR IGNORE workflows SET name=replace(replace(name,'ı','i'),'İ','i');
+        """,
     ];
 }

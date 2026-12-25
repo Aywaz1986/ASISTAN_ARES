@@ -153,7 +153,7 @@ public static class Desk
 /// <summary>Compares what was said with what something is called.</summary>
 public static class Match
 {
-    public static string Norm(string s) { var b = new StringBuilder(); foreach (var ch in s.ToLowerInvariant()) b.Append(char.IsLetterOrDigit(ch) || ch is '+' or '#' || char.GetUnicodeCategory(ch) is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark ? ch : ' '); return string.Join(' ', b.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)); }
+    public static string Norm(string s) { var b = new StringBuilder(); foreach (var ch in Itachi.Core.Letters.Lower(s)) b.Append(char.IsLetterOrDigit(ch) || ch is '+' or '#' || char.GetUnicodeCategory(ch) is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark ? ch : ' '); return string.Join(' ', b.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)); }
 
     public static double Score(string said, string name)
     {
