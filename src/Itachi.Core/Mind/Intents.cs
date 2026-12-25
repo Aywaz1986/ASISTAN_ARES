@@ -186,6 +186,8 @@ public static class Router
     {
         if (Sharingan.Asked(t) is { } eye) return new("sharingan", lang, new() { ["on"] = eye ? "1" : "0" });
         if (Sums.Read(t) is { } sum) return new("sum", lang, new() { ["shown"] = sum.Shown, ["value"] = sum.Value.ToString("R", CultureInfo.InvariantCulture) });
+        // Turkish commands give English slot values; the replies stay English until Turkish answers are written.
+        if (TurkishCommands.Read(t) is { } tr) return tr.Name is "app.open" or "click" or "window" && tr.Slots.Values.Any(v => Regex.IsMatch(v, @"(?<!\w)ve(?!\w)")) ? null : new(tr.Name, "en", tr.Slots);
         foreach (var (name, rx) in Rules)
         {
             var m = rx.Match(t);

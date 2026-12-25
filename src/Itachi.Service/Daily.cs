@@ -177,7 +177,7 @@ public sealed partial class Assistant
             var hits = found.Select(h => h.File).ToList(); double S(int n) => found.Count > n ? found[n].Score : 0; var sure = hits.Count == 1 || S(0) >= .97 && S(1) < .97 || S(0) - S(1) > .1; // two equally good answers mean asking, not guessing
             if (!sure) return Found(found, cut, name, text, g); Offer(hits.Select(h => new Choice(h.Name, x => OpenPath(h.FullName, text, g, x)))); return await OpenPath(hits[0].FullName, text, g, c);
         }
-        var thing = i["thing"]?.ToLowerInvariant() ?? "recording"; var today = k.Clock.Now.LocalDateTime.Date; DateTime? day = Regex.IsMatch(text, @"yesterday|\bkal\b|कल", RegexOptions.IgnoreCase) ? today.AddDays(-1) : Regex.IsMatch(text, @"\btoday|\baaj\b|आज", RegexOptions.IgnoreCase) ? today : null;
+        var thing = i["thing"]?.ToLowerInvariant() ?? "recording"; var today = k.Clock.Now.LocalDateTime.Date; DateTime? day = Regex.IsMatch(text, @"yesterday|\bkal\b|कल|(?<!\w)d[üu]nk[üu]", RegexOptions.IgnoreCase) ? today.AddDays(-1) : Regex.IsMatch(text, @"\btoday|\baaj\b|आज", RegexOptions.IgnoreCase) ? today : null;
         var opt = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true };
         var f = await Task.Run(() => thing switch
         {
@@ -247,19 +247,37 @@ public sealed partial class Assistant
 
     static string Named(Reminder r) => r.Text.Length > 0 ? r.Text : r.Kind == "wake" ? "Wake up" : "Timer";
 
+    static DateTimeOffset Next(DateTimeOffset now, int hour, int minute, bool evening)
+    {
+        var d = now.LocalDateTime.Date.AddHours(hour).AddMinutes(minute); if (evening && hour < 12 && d < now.LocalDateTime) d = d.AddHours(12); if (d < now.LocalDateTime) d = d.AddDays(1); return new(d, TimeZoneInfo.Local.GetUtcOffset(d));
+    }
+
     /// <summary>When it is for, and what it is about, from the way it was said.</summary>
     public static (DateTimeOffset At, string What, bool Relative)? When_(string text, string kind, DateTimeOffset now)
     {
         const RegexOptions O = RegexOptions.IgnoreCase; var t = Router.Strip(text); var span = Spans.Find(t); DateTimeOffset at; string rest;
-        if (span is { } s) (at, rest) = (now + s.Span, s.Left);
-        else if (When.Parse(t, now) is { At: { } w, HasTime: true } p) (at, rest) = (w, p.Text);
-        else if (Regex.Match(t, @"\bat (\d{1,2})(?::(\d\d))?(?!\d)", O) is { Success: true } m && int.Parse(m.Groups[1].Value) is var h and < 24)
-        {   // "at 7" means the next seven o'clock
-            var d = now.LocalDateTime.Date.AddHours(h).AddMinutes(m.Groups[2].Success ? int.Parse(m.Groups[2].Value) : 0); if (kind != "wake" && h < 12 && d < now.LocalDateTime) d = d.AddHours(12); if (d < now.LocalDateTime) d = d.AddDays(1); (at, rest) = (new(d, TimeZoneInfo.Local.GetUtcOffset(d)), t.Remove(m.Index, m.Length));
+        var turkish = Regex.IsMatch(t, @"hat[ıiİI]rlat|uyand[ıi]r|zamanlay[ıi]c[ıi]|saya[çc]|geri say[ıi]m|alarm (kur|ayarla)", O);
+        // "10 dakikalık sayaç" is a length; "saat 7'de beni uyandır" is the next seven o'clock, never this evening by assumption.
+        if (kind == "timer" && Regex.Match(t, @"(?<!\w)(?<n>\d+|yar[ıi]m) (?<u>saniye|dakika|dk|saat)(l[ıi]k)?(?!\w)( sonra)?", O) is { Success: true } d)
+        {
+            var n = char.IsDigit(d.Groups["n"].Value[0]) ? double.Parse(d.Groups["n"].Value, CultureInfo.InvariantCulture) : .5; var unit = d.Groups["u"].Value.ToLowerInvariant();
+            var length = TimeSpan.FromSeconds(n * (unit == "saniye" ? 1 : unit == "saat" ? 3600 : 60)); (span, at, rest) = ((length, ""), now + length, t.Remove(d.Index, d.Length));
         }
+        else if (kind == "wake" && turkish && !Regex.IsMatch(t, @"yar[ıi]n|bug[üu]n|sabah|ak[şs]am|gece|ö[ğg]le", O) && Regex.Match(t, @"(?<![\w.:])(saat )?(?<h>\d{1,2})(?:[:.](?<m>\d\d))?(?:'?(?:de|da|te|ta|ye|ya))?(?!\w)", O) is { Success: true } u && int.Parse(u.Groups["h"].Value) < 24)
+            (at, rest) = (Next(now, int.Parse(u.Groups["h"].Value), u.Groups["m"].Success ? int.Parse(u.Groups["m"].Value) : 0, false), t.Remove(u.Index, u.Length));
+        else if (span is { } s) (at, rest) = (now + s.Span, s.Left);
+        else if (When.Parse(t, now) is { At: { } w, HasTime: true } p) (at, rest) = (w, p.Text);
+        else if (Regex.Match(t, @"\bat (?<h>\d{1,2})(?::(?<m>\d\d))?(?!\d)|(?<![\w.:])(?<h>\d{1,2})(?::(?<m>\d\d))?'(?:de|da|te|ta)(?!\w)", O) is { Success: true } m && int.Parse(m.Groups["h"].Value) is var h and < 24)
+            (at, rest) = (Next(now, h, m.Groups["m"].Success ? int.Parse(m.Groups["m"].Value) : 0, kind != "wake"), t.Remove(m.Index, m.Length));   // "at 7" means the next seven o'clock
         else return null;
         rest = Regex.Replace(rest, @"^(please )?((set|start|put) )?((a|an|the|my) )?(remind me|wake me( up)?|timer|alarm|mujhe yaad dila\w*|yaad dila\w*|मुझे याद दिला\S*|याद दिला\S*)(?!\w)", "", O); rest = Regex.Replace(rest, @"(?<!\w)(mujhe |मुझे )?(yaad dila\w*|याद दिला\S*)( (dena|do|देना|दो))?(?!\w)|(?<!\w)(timer|alarm|टाइमर|अलार्म)(?!\w)|(?<!\w)(lagao|laga do|set karo|start karo|लगाओ|लगा दो)(?!\w)", " ", O);
         rest = Regex.Replace(rest, @"\s{2,}", " ").Trim(' ', ',', '.', '!', '?'); for (var was = ""; was != rest;) { was = rest; rest = Regex.Replace(rest, @"^(to|that|about|for|at|in|ki|ka|of|कि|का)(\s+|$)|\s+(for|at|in|ka|का)$", "", O).Trim(); }
+        if (turkish)
+        {
+            rest = Regex.Replace(rest, @"(?<!\w)(bana|beni|lütfen|hat[ıiİI]rlat(ır mısın|ın|sana)?|uyand[ıi]r(ın)?|zamanlay[ıi]c[ıi]|saya[çc]|geri say[ıi]m|alarm|kur|ba[şs]lat|ayarla|sonra|bir)(?!\w)", " ", O);
+            rest = Regex.Replace(rest, @"\s{2,}", " ").Trim(' ', ',', '.', '!', '?', ':');
+            if (rest.Length > 0) rest = char.ToUpper(rest[0], CultureInfo.GetCultureInfo("tr-TR")) + rest[1..]; // "ilacı" begins with İ
+        }
         if (rest.Length < 2) rest = ""; if (rest.Length > 160) rest = rest[..160]; return (at, Title(rest), span != null);
     }
 
@@ -282,7 +300,7 @@ public sealed partial class Assistant
         var now = k.Clock.Now; var w = k.Reminders.Waiting(); if (w.Count == 0) return new(L(g, "No timers or reminders are set.", "Koi timer ya reminder set nahi hai.", "कोई टाइमर या रिमाइंडर सेट नहीं है।"), null, g);
         string Left(Reminder r) => r.At - now < TimeSpan.FromHours(1) ? Phrase.Length(Math.Max(1, (r.At - now).TotalMinutes)) + " left" : Phrase.Clock(r.At) + (r.At.LocalDateTime.Date == now.LocalDateTime.Date ? "" : " " + Phrase.Day(r.At, now));
         if (i["cancel"] == null) return new(w.Count == 1 ? $"{Named(w[0])}: {Left(w[0])}." : L(g, $"{w.Count} are set. The next is {Named(w[0])}, {Left(w[0])}.", $"{w.Count} set hain. Agla: {Named(w[0])}, {Left(w[0])}.", $"{w.Count} सेट हैं। अगला: {Named(w[0])}।"), new("notice", [new Agenda([.. w.Take(6).Select(r => new AgendaItem(Named(r), Left(r), null))], "Timers and reminders")], null, 14), g);
-        var timer = Regex.IsMatch(text, "timer|टाइमर", RegexOptions.IgnoreCase); var go = i["all"] != null ? w : [w.Where(r => r.Kind == "timer" == timer).DefaultIfEmpty(w[0]).First()];
+        var timer = Regex.IsMatch(text, "timer|टाइमर|zamanlay|saya[çc]", RegexOptions.IgnoreCase); var go = i["all"] != null ? w : [w.Where(r => r.Kind == "timer" == timer).DefaultIfEmpty(w[0]).First()];
         return await Act("task.write", new { cancel = go.Select(r => r.Id).ToArray() }, go.Count == 1 ? $"Cancel {Named(go[0])}" : $"Cancel {go.Count} reminders", text, _ => { var n = go.Count(r => k.Reminders.Cancel(r.Id)); return Task.FromResult(new Outcome(n > 0, go.Count == 1 ? L(g, $"Cancelled: {Named(go[0])}.", "Cancel kar diya.", "रद्द कर दिया।") : $"Cancelled {n}.", n == go.Count)); }, g,
             undo: () => { foreach (var r in go) k.Reminders.Add(r.At, r.Text, r.Kind, r.Lang); return Task.FromResult(new Outcome(true, "")); }, c: c);
     }

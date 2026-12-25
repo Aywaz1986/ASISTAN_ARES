@@ -13,7 +13,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 3.3 (dal `dilim/3.3-turkce-komut`).
+- Sıradaki: 3.3 Murat'ın testinde; onaylanınca main'e, sonra 3.4.
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
@@ -27,7 +27,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 2.2 Gizlilik ayarı, sesli. Ayar kapalıyken Gemini Live mail, hafıza ve eski sohbet araçlarını çalıştıramaz; özel yerel yanıtlar (hafıza, sponsor, ödeme) yalnız ekranda gösterilir (`Voice/Conversation.cs`, `Reply.Private`). Murat onayladı, main'e alındı (2026-12-25). Kapsam dışı: ekran, plan/görevler, takvim, Drive, dosya adları.
 - [x] 3.1 tr-TR i/İ ı/I ve arama. Arama için dört harf tek sayılır (`Core/Basics.cs` `Letters`); servis kültürü sabitlendi. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 3.2 Türkçe tarih ve saat (`Core/Mind/TurkishWhen.cs`, dal `dilim/3.2-turkce-tarih`, 3.1'in üstünde). Murat onayladı, main'e alındı (2026-12-25). Komutlar henüz İngilizce ("remind me …"); Türkçe komut 3.3'te. Saat kuralları: "saat 1–6" öğleden sonra; 7–11 bugün geçmişse akşam; gün söylenip saat söylenmezse 21:00.
-- [ ] 3.3 Temel Türkçe yerel komutlar — `Core/Mind/Intents.cs`
+- [ ] 3.3 Temel Türkçe yerel komutlar (`Core/Mind/TurkishCommands.cs`, dal `dilim/3.3-turkce-komut`). Murat'ın testi bekleniyor. Yanıtlar 3.4'e kadar İngilizce.
 - [ ] 3.4–3.6 Türkçe yanıtlar — `Service/Assistant.cs` ve diğerleri
 - [ ] 5–8 Ses, site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
@@ -45,4 +45,4 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Bulgu (2026-12-25): `setup.ps1` var olan derlemeyi yeniden derlemiyordu; 24 Aralık güncellemeleri Murat'ın bilgisayarında çalışmadı. Düzeltildi; tüm testler yeni derlemeyle tekrarlanacak.
 - Hata (2026-12-24, günlük): "The local speech recogniser isn't installed". Çevrimiçi (Gemini) ses bağlantısı yokken sesli komut kayboluyor; yeni derlemeden sonra tekrar bakılacak.
 - Bulgu (2026-12-25): `assets/fonts/Anek.ttf` ğ, ş, İ içermiyor. Ana ekranda Türkçede Segoe UI kullanılıyor (4.3); ayarlar penceresinde harfler farklı görünüyorsa aynı düzeltme yapılacak.
-- Bulgu (2026-12-25, 3.2 sırasında): hatırlatıcı ve görev başlığının ilk harfi `ToUpperInvariant` ile büyütülüyor; "ilacı al" → "Ilacı al" olur (İ olmalı). Henüz düzeltilmedi.
+- Bulgu (2026-12-25, 3.2 sırasında): hatırlatıcı ve görev başlığının ilk harfi `ToUpperInvariant` ile büyütülüyor; "ilacı al" → "Ilacı al" olur (İ olmalı). Henüz düzeltilmedi. 3.3'te Türkçe hatırlatıcılarda düzeltildi; İngilizce komutla yazılanlarda sürüyor.

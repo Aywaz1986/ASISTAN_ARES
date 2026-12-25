@@ -1,0 +1,143 @@
+using System.Text.RegularExpressions;
+
+namespace Itachi.Core.Mind;
+
+/// <summary>
+/// Everyday commands in Turkish. They become the same intents, with the same slot values, as the English ones, so the same
+/// code runs them and the same permission checks apply. Matching runs on a copy without Turkish letters; names, searches
+/// and titles are taken from the sentence as it was written. Every pattern covers a whole sentence.
+/// </summary>
+static class TurkishCommands
+{
+    const string Start = @"^(?:lutfen )?(?:bana )?";
+    const string End = @"(?: lutfen)?[.!?]*$";
+    const string Open = @"(?:ac|acin|acsana|acar misin|acabilir misin)";
+    const string Close = @"(?:kapat|kapatin|kapatsana|kapatir misin|kapatabilir misin)";
+    const string Show = $@"(?:goster|gosterir misin|listele|{Open})";
+    const string Find = @"(?:bul|bulun|bulsana|bulur musun|bulabilir misin)";
+    const string Play = @"(?:cal|calar misin|oynat|oynatir misin|ac|acar misin|baslat)";
+    const string Num = @"\d{1,3}";
+    // Words that are switches or parts of the PC, never the name of a program to open or close.
+    const string NotAnApp = @"(?!(?:sesi?|isik\w*|wi-?fi\w*|bluetooth\w*|mikrofon\w*|kamera\w*|bilgisayar\w*|ekran\w*|muzigi?|videoyu?|sarkiyi?|bunu|sunu|onu|bu|su|o|her ?seyi|hepsini|tum\w*|butun\w*|bir|dosyayi?|klasoru?|sayfayi?|karnim)(?![\w-]))(?![^']*(?:sharingan|mod(?:u|unu)?(?!\w)))";
+    const string App = $@"(?<app>{NotAnApp}[\w+.#&-]+?(?: [\w+.#&-]+?){{0,2}}?)(?:'[a-z]{{1,3}}|(?<=ri|si)ni| uygulamasini| programini)?";
+
+    static readonly (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Rules =
+    [
+        R("stop", @"(?:dur|durdur|yeter|her ?seyi (?:durdur|iptal et)|hepsini (?:durdur|iptal et))"),
+        R("rest", @"(?:dinlemeyi (?:birak|kes|durdur)|uyu|uykuya gec|bu kadar)"),
+        R("resume", @"(?:calismaya devam et|tekrar calismaya basla)"),
+        R("continue", @"(?:devam et|devam|kaldigin yerden devam et)"),
+        R("undo", @"(?:geri al|onu geri al|bunu geri al)"),
+        R("quiet.on", @"(?:sessiz ol|sus|sessiz moda gec|sessiz modu ac|rahatsiz etme)"),
+        R("quiet.off", @"(?:konusabilirsin|sessiz modu kapat|sesini ac)"),
+        R("settings.open", $@"(?:itachi )?ayarlar(?:i|ini)? {Show}"),
+        R("time", @"(?:saat kac(?: oldu)?|bugun (?:gunlerden ne|ayin kaci|hangi gun)|bugunun tarihi(?: ne)?|tarih ne)"),
+        R("agenda", @"(?:bugun (?:ne yapmaliyim|ne yapacagim|neler yapmaliyim|ne is var|planim ne)|bugunku (?:planim|islerim|gorevlerim)(?: (?:ne|neler|goster))?|gunun plani)"),
+        R("status", @"(?:nasilsin|durum ne|sistem durumu|orada misin|calisiyor musun)"),
+        R("help", @"(?:yardim|neler yapabilirsin|ne yapabilirsin|komutlar)"),
+        R("hide", @"(?:tesekkurler|tesekkur ederim|sag ?ol|gizlen)"),
+        R("panels", @"(?:(?:tum |butun )?(?:pencereleri|panelleri)|her ?seyi|hepsini) kapat", ("all", "1")),
+
+        R("volume", @"(?:sesi|ses seviyesini) (?:biraz )?(?:yukselt|artir|arttir|yukseltir misin|artirir misin)(?: biraz)?", ("dir", "up")),
+        R("volume", @"(?:sesi|ses seviyesini) (?:biraz )?(?:kis|azalt|dusur|kisar misin|azaltir misin)(?: biraz)?", ("dir", "down")),
+        R("volume", $@"(?:sesi {Close}|sesi kes|sessize al)", ("dir", "mute")),
+        R("volume", $@"sesi {Open}", ("dir", "unmute")),
+        R("volume", $@"(?:sesi|ses seviyesini) (?:yuzde )?(?<set>{Num})(?:'[a-z]{{1,3}})? (?:yap|olsun|ayarla|getir|cikar|indir)"),
+        R("volume", @"(?:ses (?:seviyesi )?(?:kac|ne kadar))"),
+
+        R("media.pause", @"(?:(?:videoyu|muzigi|sarkiyi) (?:durdur|duraklat|beklet)|duraklat)", ("hold", "1")),
+        R("media.pause", @"(?:(?:videoyu|muzigi|sarkiyi) (?:oynat|baslat|devam ettir|cal)|oynat)", ("play", "1")),
+        R("media.skip", @"(?:sonraki|siradaki)(?: (?:sarki|parca|video))?(?:ya|yi|ye)?(?: gec)?", ("next", "1")),
+        R("media.skip", @"onceki(?: (?:sarki|parca|video))?(?:ya|yi|ye)?(?: (?:gec|don))?", ("prev", "1")),
+        R("media.skip", $@"(?<n>{Num}) saniye ileri(?: (?:sar|al|git))?", ("unit", "seconds"), ("fwd", "1")),
+        R("media.skip", $@"(?<n>{Num}) saniye geri(?: (?:sar|al|git))?", ("unit", "seconds"), ("back", "1")),
+        R("media.skip", $@"(?<n>{Num}) dakika ileri(?: (?:sar|al|git))?", ("unit", "minutes"), ("fwd", "1")),
+        R("media.skip", $@"(?<n>{Num}) dakika geri(?: (?:sar|al|git))?", ("unit", "minutes"), ("back", "1")),
+
+        R("screenshot", @"(?:ekran goruntusu|ekran resmi) (?:al|alir misin|cek|kaydet)"),
+        R("scroll", @"(?:(?:sayfayi )?(?:biraz )?asagi(?: dogru)? (?:kaydir|in))", ("dir", "down")),
+        R("scroll", @"(?:(?:sayfayi )?(?:biraz )?yukari(?: dogru)? (?:kaydir|cik))", ("dir", "up")),
+        R("keys", $@"yeni (?:bir )?sekme {Open}", ("act", "new tab")),
+        R("keys", $@"(?:bu )?sekmeyi {Close}", ("act", "close")),
+        R("keys", @"sonraki sekme(?:ye gec)?", ("act", "next tab")),
+        R("keys", @"onceki sekme(?:ye gec)?", ("act", "previous tab")),
+        R("keys", @"(?:geri git|onceki sayfaya don)", ("act", "go back")),
+        R("keys", @"sayfayi yenile", ("act", "page")),
+        R("keys", @"tam ekran(?: yap| ac)?", ("act", "full screen")),
+
+        R("power", $@"(?:bilgisayari|pc'yi) {Close}", ("op", "shut down")),
+        R("power", @"(?:bilgisayari|pc'yi) yeniden baslat", ("op", "restart")),
+        R("power", @"(?:bilgisayari (?:uyut|uyku(?: modu)?na al))", ("op", "sleep")),
+        R("power", @"(?:bilgisayari|ekrani) kilitle", ("op", "lock")),
+        R("power", @"(?:kapatmayi|yeniden baslatmayi) (?:iptal et|durdur)", ("op", "cancel")),
+
+        R("window", @"(?:masaustunu goster|masaustune don|(?:her ?seyi|tum pencereleri) (?:kucult|asagi al))", ("op", "show")),
+
+        R("file.open", $@"(?:indirilenler|indirilenleri|indirilenler klasorunu) {Open}", ("folder", "downloads")),
+        R("file.open", $@"(?:belgeler|belgelerim|belgeleri|belgelerimi|belgeler klasorunu) {Open}", ("folder", "documents")),
+        R("file.open", $@"masaustu klasorunu {Open}", ("folder", "desktop")),
+        R("file.open", $@"(?:resimler|resimlerim|resimlerimi|resimler klasorunu|fotograflarimi) {Open}", ("folder", "pictures")),
+        R("file.open", $@"(?:ekran goruntuleri(?:ni| klasorunu)?) {Open}", ("folder", "screenshots")),
+        R("file.open", $@"(?:son|en son|en yeni) ekran goruntusunu {Show}", ("thing", "screenshot"), ("latest", "1")),
+        R("file.open", $@"(?:son|en son|en yeni) (?:indirileni|indirdigim dosyayi|indirilen dosyayi) {Open}", ("thing", "download"), ("latest", "1")),
+        R("file.open", $@"(?:son|en son|en yeni) (?:kaydi|kaydimi|videoyu cekimi) {Open}", ("thing", "recording"), ("latest", "1")),
+        R("file.open", $@"dunku kaydi {Open}", ("thing", "recording"), ("when", "yesterday")),
+        R("file.find", $@"(?<name>.{{2,}}?) (?:dosyasini|belgesini|klasorunu|pdf'?ini) {Find}"),
+        R("file.open", $@"(?<name>.{{2,}}?) (?:dosyasini|belgesini|pdf'?ini) {Open}"),
+
+        R("search", @"(?<where>google|youtube)(?:'?d[ae])? (?<q>.+?) (?:ara|arat|aratir misin)"),
+        R("search", @"internette (?<q>.+?) (?:ara|arat|aratir misin)"),
+        R("youtube", $@"youtube'?d[ae]n? (?<q>.+?) {Play}"),
+
+        R("window", $@"{App} {Close}", ("op", "close")),
+        R("window", $@"{App} (?:kucult|simge durumuna kucult|asagi al)", ("op", "minimize")),
+        R("window", $@"{App} (?:buyut|ekrani kapla|tam ekran yap)", ("op", "maximize")),
+        R("window", $@"(?<app>{NotAnApp}[\w+.#& -]{{2,30}}?)(?:'y?[ae]) gec", ("op", "switch to")),
+
+        R("url.open", $@"(?<site>(?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/[^\s']*)?)(?:'[a-z]{{1,3}})? {Open}"),
+        R("app.open", $@"{App} {Open}"),
+        R("click", @"(?<label>.+?)(?:'?y?[ae])? (?:dugmesine|butonuna|sekmesine|baglantisina|linkine) (?:tikla|bas)(?:r misin)?"),
+        R("click", @"(?<label>.+?)'y?[ae] (?:tikla|bas)(?:r misin)?"),
+
+        R("weather", @"(?:(?:bugun|yarin) )?hava (?:nasil|durumu(?: ne| nasil)?|kac derece)(?: olacak)?"),
+        R("weather", @"(?:(?:bugun|yarin) )?(?<place>[a-z][a-z ]{1,30}?)(?:'[dt][ae]| icin) (?:(?:bugun|yarin) )?hava(?: durumu)?(?: nasil| ne)?(?: olacak)?"),
+        R("city", @"(?:sehrim|yasadigim sehir) (?<place>[a-z][a-z .-]{1,38}?)"),
+        R("remember", @"(?:unutma|aklinda tut|hafizana (?:al|kaydet)|not al)(?: ki)?[ :,]+(?<fact>.+?)"),
+
+        R("remind.list", $@"(?:(?:aktif|bekleyen) )?(?:hatirlaticilar|hatirlaticilari|hatirlaticilarim|hatirlaticilarimi|zamanlayicilar|zamanlayicilari|alarmlar|alarmlari) (?:{Show}|neler)"),
+        R("remind.list", @"(?:(?<all>tum|butun) )?(?:hatirlatici|zamanlayici|sayac|alarm)(?:lar|lari|yi|i|ciyi)? (?:iptal et|sil|kapat|durdur)", ("cancel", "1")),
+        R("remind", @"(?:(?:\d+|yarim) (?:saniye|dakika|dk|saat)(?:lik)? )?(?:bir )?(?:zamanlayici|sayac|geri sayim) (?:kur|baslat|ayarla)", ("timer", "1")),
+        R("remind", @".+? (?:zamanlayici|sayac|geri sayim) (?:kur|baslat|ayarla)", ("timer", "1")),
+        R("remind", @".*?(?:beni .*uyandir(?:in)?|uyandir beni|alarm (?:kur|ayarla))", ("wake", "1")),
+        R("task.add", @"(?:yeni )?(?:gorev|is|yapilacak) ekle[ :,]+(?<title>.+?)"),
+        R("task.add", @"(?<title>.+?)(?: diye)? (?:gorevlere ekle|gorev olarak ekle|yapilacaklara ekle)"),
+    ];
+
+    static (string, Regex, (string, string)[]) R(string name, string pattern, params (string, string)[] slots) => (name, new(Start + pattern + End, RegexOptions.Compiled | RegexOptions.CultureInvariant), slots);
+
+    static readonly Regex Remind = new(@"(?<!\w)hatirlat(?:ir misin|in|sana)?(?!\w)", RegexOptions.Compiled);
+
+    public static (string Name, Dictionary<string, string> Slots)? Read(string t)
+    {
+        var f = When.Fold(t).TrimEnd();
+        // "… hatırlat": a reminder when an hour is named, otherwise something to do.
+        if (Remind.Match(f) is { Success: true } r)
+        {
+            if (When.Parse(t, DateTimeOffset.Now).HasTime || Regex.IsMatch(f, @"(?<![\w.:])\d{1,2}(?::\d\d)?'(?:de|da|te|ta)(?!\w)")) return ("remind", new());
+            var title = Regex.Replace(t.Remove(r.Index, r.Length), @"(?<!\w)(?:[Bb]ana|[Ll]ütfen)(?!\w)", " ");
+            title = Regex.Replace(title, @"\s{2,}", " ").Trim(' ', ',', '.', '!', '?', ':');
+            return title.Length < 2 ? null : ("task.add", new() { ["title"] = title });
+        }
+        foreach (var (name, rx, given) in Rules)
+        {
+            var m = rx.Match(f);
+            if (!m.Success) continue;
+            var slots = new Dictionary<string, string>();
+            foreach (var g in rx.GetGroupNames())
+                if (!char.IsDigit(g[0]) && m.Groups[g] is { Success: true, Length: > 0 } v) slots[g] = g is "where" or "all" ? v.Value : t.Substring(v.Index, v.Length).Trim();
+            foreach (var (slot, value) in given) slots[slot] = value;
+            return (name, slots);
+        }
+        return null;
+    }
+}

@@ -18,7 +18,7 @@ public static partial class When
 
     static readonly string[] TurkishMonths = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"];
 
-    static string Fold(string s) => string.Create(s.Length, s, static (to, from) =>
+    internal static string Fold(string s) => string.Create(s.Length, s, static (to, from) =>
     {
         for (var i = 0; i < from.Length; i++)
             to[i] = from[i] switch { 'İ' or 'I' or 'ı' => 'i', 'Ş' or 'ş' => 's', 'Ç' or 'ç' => 'c', 'Ğ' or 'ğ' => 'g', 'Ü' or 'ü' => 'u', 'Ö' or 'ö' => 'o', 'â' or 'Â' => 'a', '’' => '\'', var c => char.ToLowerInvariant(c) };
