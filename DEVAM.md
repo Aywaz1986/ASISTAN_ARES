@@ -13,7 +13,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 1.3 (`dilim/1.3-riskli-sor`, main'den).
+- Sıradaki: 2.1 (`dilim/2.1-gizlilik-yazili`, main'den).
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
@@ -22,7 +22,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 4.4 Shell (`Itachi.Shell`, eski arayüz). Murat test etti, main'e alındı (2026-12-25).
 - [x] 4.5 Kurulum (`Itachi.Setup`). Türkçe varsayılan, `/EN` İngilizce. `package.ps1` PowerShell 5.1 hatası düzeltildi. Murat test etti, main'e alındı (2026-12-25).
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
-- [ ] 1.3 Kalıcı izin olsa da riskli butonda sor. `dilim/1.3-riskli-sor` dalında kodlandı; CI ve Murat'ın testi bekleniyor. Açık kalan: klavye tuşu (Enter ile gönderme) kalıcı izinle hâlâ sorulmuyor.
+- [x] 1.3 Kalıcı izin olsa da riskli butonda sor. Murat onayladı, main'e alındı (2026-12-25). Açık kalan: klavye tuşu (Enter ile gönderme) kalıcı izinle hâlâ sorulmuyor.
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`
 - [ ] 2.2 Gizlilik ayarı, sesli — `Service/Voice/Conversation.cs`
 - [ ] 3.1 tr-TR i/İ ı/I ve arama
