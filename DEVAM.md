@@ -20,7 +20,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 4.2 Ayarlar: Başlangıç, Siz, Yapay zekâ, Çevrimdışı, Hakkında (`Control/Setup.cs`). Murat test etti, main'e alındı (2026-12-25).
 - [x] 4.3 Ana ekran (`Itachi.Spatial`). Örnek/önizleme içerikleri İngilizce kaldı. Murat test etti, main'e alındı (2026-12-25).
 - [x] 4.4 Shell (`Itachi.Shell`, eski arayüz). Murat test etti, main'e alındı (2026-12-25).
-- [ ] 4.5 Kurulum (`Itachi.Setup`)
+- [ ] 4.5 Kurulum (`Itachi.Setup`). `dilim/4.5-kurulum` dalında kodlandı; CI ve Murat'ın testi bekleniyor. Türkçe varsayılan, `/EN` İngilizce.
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [ ] 1.3 Kalıcı izin olsa da riskli butonda sor — `Core/Guardian/Guardian.cs`, `Service/Tools.cs`, `Service/Sight.cs`
 - [ ] 2.1 Gizlilik ayarı, yazılı — `Service/Brain.cs`

@@ -14,6 +14,12 @@ jobs:
       - name: Build
         shell: bash
         run: for p in src/Itachi.Shell src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
+      # The installer is built with the compiler that is part of Windows (C# 5), as scripts/package.ps1 does. Without a payload it is the uninstaller.
+      - name: Installer compiles
+        shell: pwsh
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "/out:$env:RUNNER_TEMP\Uninstall.exe" src\Itachi.Setup\Setup.cs
+          exit $LASTEXITCODE
       # Eight tests are left out: they need ffmpeg or the voice models, which this runner does not have. Run them on a real PC.
       - name: Test
         shell: pwsh

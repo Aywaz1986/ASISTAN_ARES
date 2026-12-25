@@ -1,4 +1,4 @@
-// The installer and the uninstaller. One file, compiled with the C# compiler that is part of Windows (C# 5, .NET Framework 4.8),
+﻿// The installer and the uninstaller. One file, compiled with the C# compiler that is part of Windows (C# 5, .NET Framework 4.8),
 // so it runs on any Windows 10 or 11 PC without anything else. The installer carries the program as a zip inside itself.
 // It needs no administrator rights: everything goes to the user's own account, and it removes only files it wrote itself.
 using System;
@@ -23,6 +23,39 @@ using Microsoft.Win32;
 
 static class Setup
 {
+    // Turkish comes first; /EN shows English. This file stands alone, so it carries its own words: English sentence to Turkish.
+    static bool _english;
+    static readonly Dictionary<string, string> Turkish = new Dictionary<string, string>
+    {
+        { "This isn't an installed copy of ITACHI.", "Bu, ITACHI'nin kurulu bir kopyası değil." },
+        { "ITACHI needs 64-bit Windows 11, or Windows 10 version 2004 or newer.", "ITACHI için 64 bit Windows 11 veya Windows 10 sürüm 2004 ya da daha yenisi gerekir." },
+        { "That folder already has other files in it. Choose an empty one.", "Bu klasörde başka dosyalar var. Boş bir klasör seçin." },
+        { "There isn't enough room on {0} ITACHI needs about {1} MB.", "{0} sürücüsünde yeterli yer yok. ITACHI yaklaşık {1} MB istiyor." },
+        { "The installer is damaged. Download it again.", "Kurulum dosyası bozuk. Yeniden indirin." },
+        { "Remove ITACHI", "ITACHI'yi kaldır" },
+        { "ITACHI Setup", "ITACHI Kurulumu" },
+        { "Remove it from this PC?", "Bu bilgisayardan kaldırılsın mı?" },
+        { "Version {0}. A personal assistant for Windows.", "Sürüm {0}. Windows için kişisel asistan." },
+        { "Install in", "Kurulacağı yer" },
+        { "Change", "Değiştir" },
+        { "Where should ITACHI be installed?", "ITACHI nereye kurulsun?" },
+        { "Shortcut on the desktop", "Masaüstüne kısayol" },
+        { "Start with Windows", "Windows ile başlat" },
+        { "Open ITACHI when this is done", "Bitince ITACHI'yi aç" },
+        { "Also delete my memory, saved keys and downloaded models", "Hafızamı, kayıtlı anahtarları ve indirilen modelleri de sil" },
+        { "Files you made yourself are never touched.", "Kendi oluşturduğunuz dosyalara dokunulmaz." },
+        { "No administrator rights needed. Nothing is sent anywhere.", "Yönetici izni gerekmez. Hiçbir yere bir şey gönderilmez." },
+        { "Remove", "Kaldır" },
+        { "Install", "Kur" },
+        { "Removing.", "Kaldırılıyor." },
+        { "Installing.", "Kuruluyor." },
+        { "ITACHI and its data are gone.", "ITACHI ve verileri silindi." },
+        { "ITACHI is removed. Your data is still in {0}", "ITACHI kaldırıldı. Verileriniz hâlâ burada: {0}" },
+        { "ITACHI is installed. Find it in the Start menu.", "ITACHI kuruldu. Başlat menüsünde bulabilirsiniz." },
+        { "Close", "Kapat" },
+    };
+    public static string T(string english) { string t; return !_english && Turkish.TryGetValue(english, out t) ? t : english; }
+
     const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ITACHI"; const string List = "installed.txt";
     public static string Version { get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(3); } }
     public static string Home { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Itachi"); } }
@@ -38,10 +71,11 @@ static class Setup
     // ITACHI-Setup.exe                        the normal window
     // ITACHI-Setup.exe /S [/D=folder] [/N]    without a window; /N leaves shortcuts and Windows' list of apps alone
     // Uninstall.exe [/S] [/ALL]               /ALL also deletes the memory, keys and downloaded models
+    // Either one with /EN speaks English instead of Turkish.
     [STAThread] static int Main(string[] a)
     {
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-        var silent = a.Contains("/S"); var plain = a.Contains("/N"); var at = a.Where(x => x.StartsWith("/D=")).Select(x => x.Substring(3)).FirstOrDefault(); bool remove; using (var p = Payload()) remove = p == null;
+        _english = a.Contains("/EN"); var silent = a.Contains("/S"); var plain = a.Contains("/N"); var at = a.Where(x => x.StartsWith("/D=")).Select(x => x.Substring(3)).FirstOrDefault(); bool remove; using (var p = Payload()) remove = p == null;
         try
         {
             if (remove)
@@ -50,13 +84,13 @@ static class Setup
                 // A program can't delete itself while it runs, so a copy in the temporary folder does the work.
                 if (here == null)
                 {
-                    here = Path.GetDirectoryName(Application.ExecutablePath); if (!File.Exists(Path.Combine(here, List))) throw new InvalidOperationException("This isn't an installed copy of ITACHI.");
+                    here = Path.GetDirectoryName(Application.ExecutablePath); if (!File.Exists(Path.Combine(here, List))) throw new InvalidOperationException(Setup.T("This isn't an installed copy of ITACHI."));
                     var copy = Path.Combine(Path.GetTempPath(), "ITACHI-Uninstall-" + Guid.NewGuid().ToString("n").Substring(0, 8) + ".exe"); File.Copy(Application.ExecutablePath, copy);
                     Process.Start(new ProcessStartInfo(copy, "\"/FROM=" + here + "\" " + string.Join(" ", a)) { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() }); return 0; // and this one ends at once, or its own file could not go
                 }
                 if (silent) { Remove(here, a.Contains("/ALL"), plain); return 0; } Application.Run(new Window(true, here)); return 0;
             }
-            if (!Environment.Is64BitOperatingSystem || Build() < 19041) throw new InvalidOperationException("ITACHI needs 64-bit Windows 11, or Windows 10 version 2004 or newer.");
+            if (!Environment.Is64BitOperatingSystem || Build() < 19041) throw new InvalidOperationException(Setup.T("ITACHI needs 64-bit Windows 11, or Windows 10 version 2004 or newer."));
             if (silent) { Install(at ?? Default(), !plain, !plain, false, delegate { }); return 0; } Application.Run(new Window(false, at ?? Default())); return 0;
         }
         catch (Exception e) { if (silent) { Console.Error.WriteLine(e.Message); File.WriteAllText(Path.Combine(Path.GetTempPath(), "ITACHI-setup-error.txt"), e.ToString()); } else MessageBox.Show(e.Message, "ITACHI", MessageBoxButtons.OK, MessageBoxIcon.Warning); return 1; }
@@ -71,7 +105,7 @@ static class Setup
     public static string Proper(string dir)
     {
         dir = Path.GetFullPath(dir.Trim()); if (File.Exists(Path.Combine(dir, List)) || !Directory.Exists(dir) || !Directory.EnumerateFileSystemEntries(dir).Any()) return dir;
-        var own = Path.Combine(dir, "ITACHI"); if (File.Exists(Path.Combine(own, List)) || !Directory.Exists(own) || !Directory.EnumerateFileSystemEntries(own).Any()) return own; throw new InvalidOperationException("That folder already has other files in it. Choose an empty one.");
+        var own = Path.Combine(dir, "ITACHI"); if (File.Exists(Path.Combine(own, List)) || !Directory.Exists(own) || !Directory.EnumerateFileSystemEntries(own).Any()) return own; throw new InvalidOperationException(Setup.T("That folder already has other files in it. Choose an empty one."));
     }
 
     /// <summary>Asks a running copy to close, and only then ends what is left of it. Only programs from this very folder are touched.</summary>
@@ -85,7 +119,7 @@ static class Setup
     public static void Install(string dir, bool menu, bool desktop, bool startup, Action<int> step)
     {
         dir = Proper(dir); var need = 0L; using (var s = Payload()) using (var z = new ZipArchive(s)) need = z.Entries.Sum(e => e.Length);
-        var drive = new DriveInfo(Path.GetPathRoot(dir)); if (drive.AvailableFreeSpace < need + 200000000) throw new InvalidOperationException("There isn't enough room on " + drive.Name + " ITACHI needs about " + (need / 1000000 + 200) + " MB.");
+        var drive = new DriveInfo(Path.GetPathRoot(dir)); if (drive.AvailableFreeSpace < need + 200000000) throw new InvalidOperationException(string.Format(Setup.T("There isn't enough room on {0} ITACHI needs about {1} MB."), drive.Name, need / 1000000 + 200));
         var list = Path.Combine(dir, List); var before = File.Exists(list) ? File.ReadAllLines(list) : new string[0]; if (before.Length > 0) Quit(dir); Directory.CreateDirectory(dir); var root = dir.TrimEnd('\\') + "\\"; var now = new List<string>(); var done = 0L;
         // Written before the files, so that even an interrupted installation can be removed completely.
         using (var s = Payload()) using (var z = new ZipArchive(s))
@@ -93,7 +127,7 @@ static class Setup
             foreach (var e in z.Entries) if (e.Name.Length > 0) now.Add(e.FullName.Replace('/', '\\')); File.WriteAllLines(list, before.Union(now).ToArray());
             foreach (var e in z.Entries)
             {
-                if (e.Name.Length == 0) continue; var to = Path.GetFullPath(Path.Combine(dir, e.FullName.Replace('/', '\\'))); if (!to.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The installer is damaged. Download it again.");
+                if (e.Name.Length == 0) continue; var to = Path.GetFullPath(Path.Combine(dir, e.FullName.Replace('/', '\\'))); if (!to.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(Setup.T("The installer is damaged. Download it again."));
                 Directory.CreateDirectory(Path.GetDirectoryName(to)); e.ExtractToFile(to, true); done += e.Length; step((int)(done * 100 / need));
             }
         }
@@ -125,7 +159,7 @@ static class Setup
 
     public static void Remove(string dir, bool all, bool plain)
     {
-        var list = Path.Combine(dir, List); if (!File.Exists(list)) throw new InvalidOperationException("This isn't an installed copy of ITACHI."); var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\"; Quit(dir);
+        var list = Path.Combine(dir, List); if (!File.Exists(list)) throw new InvalidOperationException(Setup.T("This isn't an installed copy of ITACHI.")); var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\"; Quit(dir);
         foreach (var f in File.ReadAllLines(list).Where(x => x.Length > 0)) Delete(root, f); foreach (var log in new[] { "app\\spatial.log", "app\\shell.log" }) Delete(root, log); Delete(root, List); if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
         if (!plain) { Unlink(Menu, dir); Unlink(Desk, dir); Unlink(Boot, dir); Registry.CurrentUser.DeleteSubKeyTree(Key, false); }
         if (all && !plain) foreach (var d in new[] { "data", "models" }) { var p = Path.Combine(Home, d); if (Directory.Exists(p)) Directory.Delete(p, true); }
@@ -140,17 +174,17 @@ sealed class Window : Form
 
     public Window(bool remove, string dir)
     {
-        _remove = remove; _at = dir; Text = remove ? "Remove ITACHI" : "ITACHI Setup"; AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi; ClientSize = new Size(600, remove ? 300 : 430); BackColor = Ground; ForeColor = Ice; Font = new Font("Segoe UI", 10.5f); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        Say("ITACHI", 40, 26, 24, Ice); Say(remove ? "Remove it from this PC?" : "Version " + Setup.Version + ". A personal assistant for Windows.", 42, 78, 10.5f, Mist);
+        _remove = remove; _at = dir; Text = remove ? Setup.T("Remove ITACHI") : Setup.T("ITACHI Setup"); AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi; ClientSize = new Size(600, remove ? 300 : 430); BackColor = Ground; ForeColor = Ice; Font = new Font("Segoe UI", 10.5f); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Say("ITACHI", 40, 26, 24, Ice); Say(remove ? Setup.T("Remove it from this PC?") : string.Format(Setup.T("Version {0}. A personal assistant for Windows."), Setup.Version), 42, 78, 10.5f, Mist);
         if (!remove)
         {
-            Say("Install in", 42, 124, 10.5f, Mist); _dir = new TextBox { Text = dir, Left = 44, Top = 152, Width = 410, BackColor = Color.FromArgb(22, 28, 36), ForeColor = Ice, BorderStyle = BorderStyle.FixedSingle, AccessibleName = "Install in" }; Controls.Add(_dir);
-            var other = Press("Change", 466, 148, 92, false); other.Click += delegate { using (var d = new FolderBrowserDialog { Description = "Where should ITACHI be installed?" }) if (d.ShowDialog(this) == DialogResult.OK) try { _dir.Text = Setup.Proper(d.SelectedPath); } catch (Exception e) { _say.Text = e.Message; } };
-            _a = Tick("Shortcut on the desktop", 198, true); _b = Tick("Start with Windows", 230, false); _c = Tick("Open ITACHI when this is done", 262, true);
+            Say(Setup.T("Install in"), 42, 124, 10.5f, Mist); _dir = new TextBox { Text = dir, Left = 44, Top = 152, Width = 410, BackColor = Color.FromArgb(22, 28, 36), ForeColor = Ice, BorderStyle = BorderStyle.FixedSingle, AccessibleName = Setup.T("Install in") }; Controls.Add(_dir);
+            var other = Press(Setup.T("Change"), 466, 148, 92, false); other.Click += delegate { using (var d = new FolderBrowserDialog { Description = Setup.T("Where should ITACHI be installed?") }) if (d.ShowDialog(this) == DialogResult.OK) try { _dir.Text = Setup.Proper(d.SelectedPath); } catch (Exception e) { _say.Text = e.Message; } };
+            _a = Tick(Setup.T("Shortcut on the desktop"), 198, true); _b = Tick(Setup.T("Start with Windows"), 230, false); _c = Tick(Setup.T("Open ITACHI when this is done"), 262, true);
         }
-        else { _a = Tick("Also delete my memory, saved keys and downloaded models", 124, false); }
+        else { _a = Tick(Setup.T("Also delete my memory, saved keys and downloaded models"), 124, false); }
         _bar = new Panel { Left = 44, Top = ClientSize.Height - 122, Width = 512, Height = 4, BackColor = Color.FromArgb(30, 38, 48), Visible = false }; _fill = new Panel { Left = 0, Top = 0, Width = 0, Height = 4, BackColor = Blue }; _bar.Controls.Add(_fill); Controls.Add(_bar);
-        _say = Say(remove ? "Files you made yourself are never touched." : "No administrator rights needed. Nothing is sent anywhere.", 42, ClientSize.Height - 104, 10, Mist); _say.AutoSize = false; _say.Size = new Size(516, 44); _go = Press(remove ? "Remove" : "Install", 418, ClientSize.Height - 54, 140, true); _go.Click += async delegate { await Go(); }; AcceptButton = _go;
+        _say = Say(remove ? Setup.T("Files you made yourself are never touched.") : Setup.T("No administrator rights needed. Nothing is sent anywhere."), 42, ClientSize.Height - 104, 10, Mist); _say.AutoSize = false; _say.Size = new Size(516, 44); _go = Press(remove ? Setup.T("Remove") : Setup.T("Install"), 418, ClientSize.Height - 54, 140, true); _go.Click += async delegate { await Go(); }; AcceptButton = _go;
         HandleCreated += delegate { int on = 1, ground = 0x120D0A; DwmSetWindowAttribute(Handle, 20, ref on, 4); DwmSetWindowAttribute(Handle, 35, ref ground, 4); }; FormClosing += (s, e) => { if (_busy) e.Cancel = true; };
     }
     Label Say(string t, int x, int y, float size, Color c) { var l = new Label { Text = t, Left = x, Top = y, AutoSize = true, ForeColor = c, Font = new Font("Segoe UI", size) }; Controls.Add(l); return l; }
@@ -159,16 +193,16 @@ sealed class Window : Form
 
     async Task Go()
     {
-        if (_done) { Close(); return; } _busy = true; foreach (Control c in Controls) if (c is Button || c is CheckBox || c is TextBox) c.Enabled = false; _bar.Visible = !_remove; _say.ForeColor = Mist; _say.Text = _remove ? "Removing." : "Installing."; Exception bad = null;
+        if (_done) { Close(); return; } _busy = true; foreach (Control c in Controls) if (c is Button || c is CheckBox || c is TextBox) c.Enabled = false; _bar.Visible = !_remove; _say.ForeColor = Mist; _say.Text = _remove ? Setup.T("Removing.") : Setup.T("Installing."); Exception bad = null;
         try
         {
-            if (_remove) { var all = _a.Checked; await Task.Run(() => Setup.Remove(_at, all, false)); _say.Text = all ? "ITACHI and its data are gone." : "ITACHI is removed. Your data is still in " + Setup.Home; }
+            if (_remove) { var all = _a.Checked; await Task.Run(() => Setup.Remove(_at, all, false)); _say.Text = all ? Setup.T("ITACHI and its data are gone.") : string.Format(Setup.T("ITACHI is removed. Your data is still in {0}"), Setup.Home); }
             else
             {
                 _at = Setup.Proper(_dir.Text); _dir.Text = _at; bool desk = _a.Checked, boot = _b.Checked; var last = -1; Action<int> step = n => { if (n == last) return; last = n; BeginInvoke((Action)(() => _fill.Width = _bar.Width * n / 100)); };
-                await Task.Run(() => Setup.Install(_at, true, desk, boot, step)); _say.Text = "ITACHI is installed. Find it in the Start menu."; if (_c.Checked) Process.Start(new ProcessStartInfo(Path.Combine(_at, "app", "ItachiSpatial.exe")) { UseShellExecute = false, WorkingDirectory = Path.Combine(_at, "app") });
+                await Task.Run(() => Setup.Install(_at, true, desk, boot, step)); _say.Text = Setup.T("ITACHI is installed. Find it in the Start menu."); if (_c.Checked) Process.Start(new ProcessStartInfo(Path.Combine(_at, "app", "ItachiSpatial.exe")) { UseShellExecute = false, WorkingDirectory = Path.Combine(_at, "app") });
             }
-            _done = true; _go.Text = "Close";
+            _done = true; _go.Text = Setup.T("Close");
         }
         catch (Exception e) { bad = e; }
         if (bad != null) { _say.ForeColor = Color.FromArgb(245, 184, 92); _say.Text = bad.Message; foreach (Control c in Controls) c.Enabled = true; }
