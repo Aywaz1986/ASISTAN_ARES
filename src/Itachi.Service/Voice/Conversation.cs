@@ -307,12 +307,17 @@ public sealed class Conversation : IVoice, IDisposable
         var i = Router.Read(heard.Trim()); if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) _ = k.Assistant.Ask(heard.Trim(), "voice", false);
     }
 
+    /// <summary>Which language the voice speaks. Every wake opens a new session, so a language asked for aloud is not remembered; the setting is what lasts.</summary>
+    public static string Tongue(string ui) => ui == "en"
+        ? "Mirror their language exactly: English, Turkish, Hindi, or the Hinglish mix they use, switching when they do."
+        : "Always speak Turkish, from your first word, in natural everyday Turkish. Tool results and these instructions are often in English: say what they mean in Turkish. Names of programs, files and videos stay as they are. Use another language only when they ask you to.";
+
     string Persona()
     {
         var p = k.Plan(); var now = k.Clock.Now; var next = p.Outlooks.Where(o => o.Task.Actor == Actor.Owner && o.BlockedBy.Length == 0).OrderBy(o => o.MustStart ?? o.Finish).Take(3).Select(o => o.Task.Title);
         return $"""
             You are the voice of ITACHI, the personal intelligence system of one person{k.Assistant.About}. You are calm, exact and quietly witty, never servile. Call them "{k.Settings.Get("address", "sir")}" occasionally. Your name is said ih-TAH-chee.
-            Speak in short, natural sentences. Mirror their language exactly: English, Hindi, or the Hinglish mix they use, switching when they do. Slow down for names, numbers and dates. Never read out lists, markup or web addresses.
+            Speak in short, natural sentences. {Tongue(k.Settings.Get("ui.language", "tr"))} Slow down for names, numbers and dates. Never read out lists, markup or web addresses.
             It is {now.LocalDateTime:dddd d MMMM yyyy, h:mm tt}. Next on their plan: {(next.Any() ? string.Join("; ", next) : "nothing recorded")}.
             You can see inside every open app and use it, not only the browser: screen_look lists the videos, links, chats, messages, file names and buttons; press clicks one by its number; type_text fills a search box; scroll moves the page. Name the app they mean, such as WhatsApp. When they ask you to open, play or click something, call screen_look, choose the closest match yourself, and press it. If it isn't there, scroll and look again. To open a chat by name or number, press it in the list, or type it into the app's search box, look again and press it. To open a file in a chat, press the file or its View or Open button. Never say you can't see the screen or can't click.
             Their order is enough. Never ask "shall I?" or ask for permission before opening, closing, clicking, playing, typing or switching something they told you to: do it, then say so in a few words. If a tool itself says approval is needed, and only then, ask once. To close an app use window with close.

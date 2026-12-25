@@ -29,7 +29,10 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 3.2 Türkçe tarih ve saat (`Core/Mind/TurkishWhen.cs`, dal `dilim/3.2-turkce-tarih`, 3.1'in üstünde). Murat onayladı, main'e alındı (2026-12-25). Komutlar henüz İngilizce ("remind me …"); Türkçe komut 3.3'te. Saat kuralları: "saat 1–6" öğleden sonra; 7–11 bugün geçmişse akşam; gün söylenip saat söylenmezse 21:00.
 - [ ] 3.3 Temel Türkçe yerel komutlar (`Core/Mind/TurkishCommands.cs`, dal `dilim/3.3-turkce-komut`). Murat'ın testi bekleniyor. Yanıtlar 3.4'e kadar İngilizce.
 - [ ] 3.4–3.6 Türkçe yanıtlar — `Service/Assistant.cs` ve diğerleri
-- [ ] 5–8 Ses, site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
+- [ ] 5.1 Gemini Live Türkçe konuşsun (dal `dilim/5.1-turkce-ses`, 3.3'ün üstünde). Dil ayarı Türkçe ise her ses oturumu Türkçe başlar. Murat'ın testi bekleniyor.
+- [ ] 5.2 Çevrimdışı dinleme Türkçe anlasın (`Voice/Speech.cs`: İngilizce/Hintçe dışını Hintçe çözümlüyor)
+- [ ] 5.3 Çevrimdışı Türkçe ses (Kokoro'da Türkçe yok); 3.4–3.6'dan sonra
+- [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
 - Bilgisayarda derleme: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`, sonra `Start ITACHI.cmd`. PC'de testler: 502 başarılı, beklenen 8'i düşüyor.
