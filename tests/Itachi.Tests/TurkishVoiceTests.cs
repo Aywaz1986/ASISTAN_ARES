@@ -1,4 +1,4 @@
-using Itachi.Service.Voice;
+using Itachi.Voice;
 using Xunit;
 
 namespace Itachi.Tests;
