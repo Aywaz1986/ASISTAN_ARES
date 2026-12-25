@@ -13,7 +13,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 2.1 Murat'ın testinde (`dilim/2.1-gizlilik-yazili`). Onaylanınca main'e, sonra 2.2.
+- Sıradaki: 2.2 (`dilim/2.2-gizlilik-sesli`, main'den).
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
@@ -23,7 +23,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 4.5 Kurulum (`Itachi.Setup`). Türkçe varsayılan, `/EN` İngilizce. `package.ps1` PowerShell 5.1 hatası düzeltildi. Murat test etti, main'e alındı (2026-12-25).
 - Not: servisten gelen metinler (yetenek adları, bağlantı ayrıntıları, hata iletileri) İngilizce; 3.4–3.6 ile çevrilecek.
 - [x] 1.3 Kalıcı izin olsa da riskli butonda sor. Murat onayladı, main'e alındı (2026-12-25). Açık kalan: klavye tuşu (Enter ile gönderme) kalıcı izinle hâlâ sorulmuyor.
-- [ ] 2.1 Gizlilik ayarı, yazılı. Ayar kapalıyken mail, hafıza ve eski sohbet araçları online yapay zekâda çalışmaz; bu PC'de model varsa istek ona geçer (`Brain.cs`, `Tools.Kept`). Murat'ın testi bekleniyor. Kapsam dışı kalan: ekran, plan/görevler, takvim, Drive, dosya adları; ayrıca aynı konuşmada önceki yanıtlar (son 7 tur, 20 dk) online yapay zekâya gider.
+- [x] 2.1 Gizlilik ayarı, yazılı. Murat'ın isteğiyle main'e alındı (2026-12-25). Ayar kapalıyken mail, hafıza ve eski sohbet araçları online yapay zekâda çalışmaz; bu PC'de model varsa istek ona geçer (`Brain.cs`, `Tools.Kept`). Kapsam dışı kalan: ekran, plan/görevler, takvim, Drive, dosya adları; ayrıca aynı konuşmada önceki yanıtlar (son 7 tur, 20 dk) online yapay zekâya gider.
 - [ ] 2.2 Gizlilik ayarı, sesli — `Service/Voice/Conversation.cs`
 - [ ] 3.1 tr-TR i/İ ı/I ve arama
 - [ ] 3.2 Türkçe tarih ve saat
