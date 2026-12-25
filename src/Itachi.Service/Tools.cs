@@ -14,6 +14,9 @@ public static class Tools
     static object S(string d) => new { type = "string", description = d };
     static readonly HashSet<string> Strangers = ["web_read", "news_search", "mail_search", "mail_read", "screen_look", "github_search", "github_mine", "drive_search", "videos_latest", "calendar_read", "channel_read", "chat_search", "chat_read"];
     public static bool Outside(string tool) => Strangers.Contains(tool);
+    /// <summary>Tools that hand over mail, memory or earlier chats. Only a mind allowed to see private things may use them.</summary>
+    static readonly HashSet<string> Personal = ["mail_search", "mail_read", "mail_draft", "memory_search", "chat_search", "chat_read"];
+    public static bool Kept(string tool) => Personal.Contains(tool);
     public static string Doing(string tool) => tool switch
     {
         "web_read" => "Reading a page", "news_search" => "Checking the news", "look_up" => "Looking it up", "github_search" => "Searching GitHub", "app_open" => "Opening an app", "page_open" => "Opening a page", "press" => "Pressing it", "type_text" => "Typing", "screen_look" => "Looking at the screen", "scroll" => "Scrolling", "plan_read" => "Checking your plan", "task_add" or "task_set" => "Updating your tasks",

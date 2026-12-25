@@ -21,7 +21,7 @@ Mail, web pages, window contents, calendar entries and imported chats are marked
 - pages can only be opened if you or a source gave the address exactly, so private text can't be smuggled out inside a made-up link;
 - facts are saved as "assumed", not confirmed.
 
-Mail is read only by a model on this PC, unless you turn on "Let the online AI see private things". Amounts, dates and brand names that are not literally in the message are discarded.
+Mail is read only by a model on this PC, unless you turn on "Let the online AI see private things". The same holds for memory and earlier chats: without that setting the online model's requests for them are not run, and if a model on this PC is available it takes the request over. Amounts, dates and brand names that are not literally in the message are discarded.
 
 ## Pressing without asking
 

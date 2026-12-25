@@ -116,7 +116,7 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
     [System.Text.RegularExpressions.GeneratedRegex(@"<\|?/?tool_(call|response)\|?>.*?(<\|?/?tool_(call|response)\|?>|$)|\bcall:\w+\{[^}]*\}", System.Text.RegularExpressions.RegexOptions.Singleline)] private static partial System.Text.RegularExpressions.Regex Leak();
     static string Cut(string s, int n) => s.Length <= n ? s : s[..n] + " …(shortened)";
 
-    public async Task<Thought> Think(string system, IEnumerable<(string Role, string Text)> talk, IReadOnlyList<Tool> tools, bool deep, bool privateOnly, Action<string>? step, CancellationToken c, int maxSteps = 10, Func<string, bool>? taints = null, bool must = false)
+    public async Task<Thought> Think(string system, IEnumerable<(string Role, string Text)> talk, IReadOnlyList<Tool> tools, bool deep, bool privateOnly, Action<string>? step, CancellationToken c, int maxSteps = 10, Func<string, bool>? taints = null, bool must = false, Func<string, bool>? kept = null)
     {
         var w = Stopwatch.StartNew(); Exception? last = null;
         foreach (var m in Order(privateOnly))
@@ -143,6 +143,13 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
                         var tool = tools.FirstOrDefault(t => t.Name == name); var sig = name + raw; seen[sig] = seen.GetValueOrDefault(sig) + 1;
                         if (tool == null) result = "There is no such tool.";
                         else if (seen[sig] > 2) result = "You already did exactly this twice. Use what you have or explain what is missing.";
+                        // Mail, memory and earlier chats never reach a mind the owner hasn't trusted with them. If nothing has been
+                        // done yet and this PC can think for itself, it takes the whole request over.
+                        else if (!m.Private && kept?.Invoke(name) == true)
+                        {
+                            if (!acted && Available(true)) { acted = true; return await Think(system, talk, tools, deep, true, step, c, maxSteps, taints, must, kept); }
+                            result = "NOT DONE. Nothing was read. The owner keeps mail, memory and earlier chats from the online AI. Tell them you can't see these, and that they can allow it in settings with “Let the online AI see private things”.";
+                        }
                         else
                         {
                             step?.Invoke(name); acted = true;

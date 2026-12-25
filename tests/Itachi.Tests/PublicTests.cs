@@ -69,6 +69,25 @@ public sealed class PublicTests : IDisposable
         Set("cloud.url", "https://example.com/v1"); Assert.False(k.Cortex.Available(true)); Assert.True(CloudMind.Away(k.Settings));
     }
 
+    static object Uses(string tool) => new { choices = new[] { new { message = new { role = "assistant", content = "", tool_calls = new[] { new { id = "c1", type = "function", function = new { name = tool, arguments = "{}" } } } } } }, usage = new { prompt_tokens = 5, completion_tokens = 3 } };
+
+    [Theory] [InlineData("mail_read")] [InlineData("memory_search")] [InlineData("chat_read")]
+    public async Task A_private_tool_is_not_run_for_an_online_AI_that_may_not_see_it(string name)
+    {
+        var ran = 0; var tool = new Tool(name, "x", new { type = "object" }, (_, _) => { ran++; return Task.FromResult("PRIVATE-WORDS"); });
+        var away = new Scripted("cloud", false).Use(name, new { }).Say("I can't see that.");
+        var t = await new Cortex([away], k.Settings, k.Usage).Think("s", [("user", "q")], [tool], false, false, null, default, kept: Tools.Kept);
+        Assert.Equal(0, ran); Assert.Equal("I can't see that.", t.Text); Assert.DoesNotContain("PRIVATE-WORDS", away.Saw[^1]); Assert.Contains("Nothing was read", away.Saw[^1]);
+    }
+
+    [Fact] public async Task A_private_request_moves_to_the_model_on_this_PC()
+    {
+        var ran = 0; var tool = new Tool("mail_read", "x", new { type = "object" }, (_, _) => { ran++; return Task.FromResult("PRIVATE-WORDS"); });
+        var away = new Scripted("cloud", false).Use("mail_read", new { }); var here = new Scripted("local").Use("mail_read", new { }).Say("Read here."); k.Settings.Set("mind.prefer", "cloud", Origin.Owner);
+        var t = await new Cortex([here, away], k.Settings, k.Usage).Think("s", [("user", "q")], [tool], false, false, null, default, kept: Tools.Kept);
+        Assert.Equal("local", t.Provider); Assert.Equal(1, ran); Assert.Equal(1, away.Calls); Assert.DoesNotContain("PRIVATE-WORDS", away.Saw[0]);
+    }
+
     [Fact] public async Task A_key_is_never_sent_over_an_open_connection() { Set("cloud.url", "http://example.com/v1"); k.Secrets.Set("ai.custom", "x"); await Assert.ThrowsAsync<ArgumentException>(() => k.Cloud.Try("custom", default)); await Assert.ThrowsAsync<ArgumentException>(() => k.Cloud.Models("custom", default)); }
 
     [Fact] public async Task The_daily_limit_holds() { _answer = (c, _) => Json_(c, Says("ok")); Set("cloud.day", "2"); for (int i = 0; i < 2; i++) await k.Cortex.Think("s", [("user", "q")], [], false, false, null, default); Assert.False(k.Cortex.Available()); }
