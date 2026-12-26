@@ -35,7 +35,7 @@ public sealed class Ears : IDisposable
     }
 
     /// <summary>How readily the name is heard: more boost or a lower threshold wakes more easily, and more often by mistake. Set from the bench in tests/Itachi.VoiceLab.</summary>
-    public static float Boost = 2.0f, Sure = .10f, BareBoost = 1.5f, BareSure = .25f;
+    public static float Boost = 2.0f, Sure = .07f;
 
     public void EnableWake(bool on)
     {
@@ -45,15 +45,12 @@ public sealed class Ears : IDisposable
         var file = Path.Combine(Path.GetTempPath(), $"itachi-names-{Guid.NewGuid():n}.txt"); File.WriteAllText(file, Names(), new UTF8Encoding(false)); c.KeywordsFile = file;
         try { _spot = new(c); _wake = _spot.CreateStream(); } finally { try { File.Delete(file); } catch (IOException) { } }
     }
-    /// <summary>Spellings of "Ares" in the spotter's own word pieces, taken from what this model hears across Turkish and English voices.</summary>
+    /// <summary>Spellings of "Atlas" in the spotter's own word pieces, taken from what this model hears across Turkish and English voices.</summary>
     static string Names()
     {
         var known = File.ReadLines(Where.Kws("tokens.txt")).Select(l => l.Split(' ')[0]).ToHashSet();
-        string[] hey = ["▁HE Y ▁ARE S", "▁HE Y ▁A R R IES", "▁HE Y ▁HA R R IES", "▁HE Y ▁A IR ES", "▁HE Y ▁A R RI S", "▁HE Y ▁A RI S", "▁HE Y ▁A U DI CE", "▁HE Y ▁A R T IST S", "▁HE Y ▁A D DI S", "▁HE Y ▁ Y ARD IS", "▁PA Y ▁A R T IST", "▁HA Y ▁A R R IES", "▁HE ▁A RI S"];
-        // The name on its own is two short syllables, close to "ara sıra" and "areas", so only these two count and they must be heard more surely.
-        string[] bare = ["▁A R R IES", "▁HA R R IES"];
-        bool Known(string s) => s.Split(' ').All(known.Contains);
-        return string.Join('\n', hey.Where(Known).Select(s => s + " @ARES").Concat(bare.Where(Known).Select(s => s + string.Create(System.Globalization.CultureInfo.InvariantCulture, $" :{BareBoost:0.0#} #{BareSure:0.0#} @ARES"))));
+        string[] say = ["▁AT LA S", "▁HE Y ▁AT LA S", "▁HE Y ▁OUT ▁P LU S", "▁HE Y ▁A D LES S", "▁AND ▁PA Y ▁UP ▁THIS", "▁HE ▁A LI CE", "▁HE ▁AT LI CE", "▁HE ▁AT ▁LE S S", "▁AT LA S S"];
+        return string.Join('\n', say.Where(s => s.Split(' ').All(known.Contains)).Select(s => s + " @ATLAS"));
     }
 
     public void Hear(float[] frame)
