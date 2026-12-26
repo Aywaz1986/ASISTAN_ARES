@@ -230,6 +230,23 @@ public static class Phrase
         var h = Math.Round(m / 30.0) / 2;
         return h == 1 ? "an hour" : h == 1.5 ? "an hour and a half" : h % 1 == 0 ? $"{h:0} hours" : $"{Math.Floor(h):0} and a half hours";
     }
+    static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    // The same three, in the language of the reply.
+    public static string Clock(DateTimeOffset t, string lang) => lang == "tr" ? t.LocalDateTime.ToString("HH:mm", C) : Clock(t);
+    public static string Day(DateTimeOffset t, DateTimeOffset now, string lang)
+    {
+        if (lang != "tr") return Day(t, now);
+        var days = (t.LocalDateTime.Date - now.LocalDateTime.Date).Days;
+        return days switch { 0 => "bugün", 1 => "yarın", -1 => "dün", > 1 and < 7 => t.LocalDateTime.ToString("dddd", Tr), _ => t.LocalDateTime.ToString("d MMMM", Tr) };
+    }
+    public static string Length(double minutes, string lang)
+    {
+        if (lang != "tr") return Length(minutes);
+        var m = (int)Math.Round(Math.Max(1, minutes)); if (m < 60) return $"{m} dakika";
+        var h = Math.Round(m / 30.0) / 2;
+        return h == 1.5 ? "bir buçuk saat" : h % 1 == 0 ? $"{h:0} saat" : $"{Math.Floor(h):0} buçuk saat";
+    }
+    public static string List(IEnumerable<string> items, string lang) { var a = items.ToArray(); return lang != "tr" || a.Length < 2 ? List(a) : string.Join(", ", a[..^1]) + " ve " + a[^1]; }
     public static string Ago(DateTimeOffset t, DateTimeOffset now) { var d = now - t; return d.TotalHours < 1 ? "just now" : d.TotalHours < 20 ? $"{d.TotalHours:0} hours ago" : d.TotalDays < 1.8 ? "yesterday" : $"{d.TotalDays:0} days ago"; }
     public static string Money(double a, string? c) => (c?.ToUpperInvariant()) switch { "INR" => "₹" + a.ToString("N0", new System.Globalization.CultureInfo("en-IN")), "USD" => "$" + a.ToString("N0", C), "EUR" => "€" + a.ToString("N0", C), "GBP" => "£" + a.ToString("N0", C), _ => $"{a.ToString("N0", C)} {c}" };
     public static string List(IEnumerable<string> items) { var a = items.ToArray(); return a.Length switch { 0 => "", 1 => a[0], 2 => $"{a[0]} and {a[1]}", _ => string.Join(", ", a[..^1]) + " and " + a[^1] }; }

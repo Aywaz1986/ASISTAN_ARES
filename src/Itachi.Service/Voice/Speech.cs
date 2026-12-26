@@ -191,9 +191,12 @@ public sealed class LocalVoice(Settings settings) : ITalk, IDisposable
 public sealed class WindowsVoice : ITalk
 {
     public string Id => "windows"; public bool Available => true;
+    static bool Of(Windows.Media.SpeechSynthesis.VoiceInformation v, string lang) => v.Language.StartsWith(lang is "hi" or "tr" ? lang : "en", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether Windows has a voice installed for that language.</summary>
+    public bool Speaks(string lang) => Windows.Media.SpeechSynthesis.SpeechSynthesizer.AllVoices.Any(v => Of(v, lang));
     public async IAsyncEnumerable<float[]> Speak(string text, string lang, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken c)
     {
-        using var s = new Windows.Media.SpeechSynthesis.SpeechSynthesizer(); var v = Windows.Media.SpeechSynthesis.SpeechSynthesizer.AllVoices.FirstOrDefault(x => x.Language.StartsWith(lang == "hi" ? "hi" : "en", StringComparison.OrdinalIgnoreCase)); if (v != null) s.Voice = v;
+        using var s = new Windows.Media.SpeechSynthesis.SpeechSynthesizer(); var v = Windows.Media.SpeechSynthesis.SpeechSynthesizer.AllVoices.FirstOrDefault(x => Of(x, lang)); if (v != null) s.Voice = v;
         using var o = await s.SynthesizeTextToStreamAsync(text); using var m = new MemoryStream(); await o.AsStreamForRead().CopyToAsync(m, c); var f = Path.GetTempFileName(); try { await File.WriteAllBytesAsync(f, m.ToArray(), c); var (a, r) = Wav.Read(f); yield return Wav.Resample(a, r, Speaker.Rate); } finally { File.Delete(f); }
     }
 }

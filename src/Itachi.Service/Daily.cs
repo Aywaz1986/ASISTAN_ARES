@@ -246,7 +246,7 @@ public sealed partial class Assistant
 
     // ---------------------------------------------------------------- timers and reminders
 
-    static string Named(Reminder r) => r.Text.Length > 0 ? r.Text : r.Kind == "wake" ? "Wake up" : "Timer";
+    static string Named(Reminder r, string g = "en") => r.Text.Length > 0 ? r.Text : r.Kind == "wake" ? g == "tr" ? "Uyandırma" : "Wake up" : g == "tr" ? "Zamanlayıcı" : "Timer";
 
     static DateTimeOffset Next(DateTimeOffset now, int hour, int minute, bool evening)
     {
@@ -284,25 +284,26 @@ public sealed partial class Assistant
 
     async Task<Reply> Remind(string text, string kind, string g, CancellationToken c)
     {
-        var now = k.Clock.Now; if (When_(text, kind, now) is not { } w) return kind == "note" && Regex.Match(Router.Strip(text), @"^(remind me( to| that| about)?|(mujhe )?yaad dila\w*)\s+(?<t>.+)$", RegexOptions.IgnoreCase) is { Success: true } m ? await Fast(new("task.add", g, new() { ["title"] = m.Groups["t"].Value }), text, c) : new(L(g, "For when?", "Kab ke liye?", "कब के लिए?"), null, g, Ok: false); // without a time it is a thing to do, not an alarm
+        var now = k.Clock.Now; if (When_(text, kind, now) is not { } w) return kind == "note" && Regex.Match(Router.Strip(text), @"^(remind me( to| that| about)?|(mujhe )?yaad dila\w*)\s+(?<t>.+)$", RegexOptions.IgnoreCase) is { Success: true } m ? await Fast(new("task.add", g, new() { ["title"] = m.Groups["t"].Value }), text, c) : new(g == "tr" ? "Ne zaman için?" : L(g, "For when?", "Kab ke liye?", "कब के लिए?"), null, g, Ok: false); // without a time it is a thing to do, not an alarm
         var (at, what, rel) = w; if (kind == "note" && what.Length == 0) kind = "timer";
-        if (at - now > TimeSpan.FromDays(366)) return new(L(g, "That's more than a year away. Give me a nearer time.", "Yeh bahut door hai.", "यह बहुत दूर है।"), null, g, Ok: false);
-        var gap = at - now; var soon = rel && gap < TimeSpan.FromHours(3); var secs = gap.TotalSeconds < 60; var size = secs ? $"{gap.TotalSeconds:0} seconds" : Phrase.Length(gap.TotalMinutes); var clock = Phrase.Clock(at) + (at.LocalDateTime.Date == now.LocalDateTime.Date ? "" : " " + Phrase.Day(at, now));
-        var when = soon ? L(g, "in " + size, size + " mein", secs ? $"{gap.TotalSeconds:0} सेकंड में" : $"{Phrase.Clock(at)} पर") : L(g, "at " + clock, clock + " par", clock + " पर"); Reminder? made = null; WorkTask? task = null;
+        if (at - now > TimeSpan.FromDays(366)) return new(g == "tr" ? "Bu bir yıldan uzak. Daha yakın bir zaman söyleyin." : L(g, "That's more than a year away. Give me a nearer time.", "Yeh bahut door hai.", "यह बहुत दूर है।"), null, g, Ok: false);
+        var gap = at - now; var soon = rel && gap < TimeSpan.FromHours(3); var secs = gap.TotalSeconds < 60; var size = secs ? $"{gap.TotalSeconds:0} {(g == "tr" ? "saniye" : "seconds")}" : Phrase.Length(gap.TotalMinutes, g); var clock = Phrase.Clock(at) + (at.LocalDateTime.Date == now.LocalDateTime.Date ? "" : " " + Phrase.Day(at, now));
+        var when = g == "tr" ? soon ? size + " sonra" : At(at, g) : soon ? L(g, "in " + size, size + " mein", secs ? $"{gap.TotalSeconds:0} सेकंड में" : $"{Phrase.Clock(at)} पर") : L(g, "at " + clock, clock + " par", clock + " पर"); Reminder? made = null; WorkTask? task = null;
         return await Act("task.write", new { at, what, kind }, kind == "timer" ? $"Timer {when}" : $"Remind you {when}", text, _ =>
         {
             made = k.Reminders.Add(at, what, kind, g); if (kind == "note" && !soon) task = k.Work.Add(what, due: at, minutes: 30); // something for later is also work to plan around; "in 20 minutes" is only a nudge
-            return Task.FromResult(new Outcome(true, kind == "timer" ? L(g, $"Timer set, {when}.", $"Timer laga diya, {when}.", $"टाइमर लगा दिया, {when}।") : kind == "wake" ? L(g, $"I'll wake you {when}. The PC has to stay on.", $"{when} utha dunga. PC on rakhna hoga.", $"{when} उठा दूँगा। पीसी चालू रखना होगा।") : L(g, $"I'll remind you {when}: {what}.", $"{when} yaad dila dunga: {what}.", $"{when} याद दिला दूँगा: {what}।"), k.Reminders.Waiting().Any(x => x.Id == made.Id)));
+            var turkish = kind == "timer" ? $"Zamanlayıcı kuruldu: {when}." : kind == "wake" ? $"Sizi uyandıracağım: {when}. Bilgisayar açık kalmalı." : $"Hatırlatacağım ({when}): {what}.";
+            return Task.FromResult(new Outcome(true, g == "tr" ? turkish : kind == "timer" ? L(g, $"Timer set, {when}.", $"Timer laga diya, {when}.", $"टाइमर लगा दिया, {when}।") : kind == "wake" ? L(g, $"I'll wake you {when}. The PC has to stay on.", $"{when} utha dunga. PC on rakhna hoga.", $"{when} उठा दूँगा। पीसी चालू रखना होगा।") : L(g, $"I'll remind you {when}: {what}.", $"{when} yaad dila dunga: {what}.", $"{when} याद दिला दूँगा: {what}।"), k.Reminders.Waiting().Any(x => x.Id == made.Id)));
         }, g, undo: () => { k.Reminders.Cancel(made!.Id); if (task != null) k.Work.Set(task.Id, Status.Dropped); return Task.FromResult(new Outcome(true, "")); }, c: c);
     }
 
     async Task<Reply> Reminders(Intent i, string text, string g, CancellationToken c)
     {
-        var now = k.Clock.Now; var w = k.Reminders.Waiting(); if (w.Count == 0) return new(L(g, "No timers or reminders are set.", "Koi timer ya reminder set nahi hai.", "कोई टाइमर या रिमाइंडर सेट नहीं है।"), null, g);
-        string Left(Reminder r) => r.At - now < TimeSpan.FromHours(1) ? Phrase.Length(Math.Max(1, (r.At - now).TotalMinutes)) + " left" : Phrase.Clock(r.At) + (r.At.LocalDateTime.Date == now.LocalDateTime.Date ? "" : " " + Phrase.Day(r.At, now));
-        if (i["cancel"] == null) return new(w.Count == 1 ? $"{Named(w[0])}: {Left(w[0])}." : L(g, $"{w.Count} are set. The next is {Named(w[0])}, {Left(w[0])}.", $"{w.Count} set hain. Agla: {Named(w[0])}, {Left(w[0])}.", $"{w.Count} सेट हैं। अगला: {Named(w[0])}।"), new("notice", [new Agenda([.. w.Take(6).Select(r => new AgendaItem(Named(r), Left(r), null))], "Timers and reminders")], null, 14), g);
+        var now = k.Clock.Now; var w = k.Reminders.Waiting(); if (w.Count == 0) return new(g == "tr" ? "Kurulu zamanlayıcı veya hatırlatıcı yok." : L(g, "No timers or reminders are set.", "Koi timer ya reminder set nahi hai.", "कोई टाइमर या रिमाइंडर सेट नहीं है।"), null, g);
+        string Left(Reminder r) => r.At - now < TimeSpan.FromHours(1) ? Phrase.Length(Math.Max(1, (r.At - now).TotalMinutes), g) + (g == "tr" ? " kaldı" : " left") : g == "tr" ? At(r.At, g) : Phrase.Clock(r.At) + (r.At.LocalDateTime.Date == now.LocalDateTime.Date ? "" : " " + Phrase.Day(r.At, now));
+        if (i["cancel"] == null) return new(w.Count == 1 ? $"{Named(w[0], g)}: {Left(w[0])}." : g == "tr" ? $"{w.Count} tane kurulu. Sıradaki: {Named(w[0], g)}, {Left(w[0])}." : L(g, $"{w.Count} are set. The next is {Named(w[0])}, {Left(w[0])}.", $"{w.Count} set hain. Agla: {Named(w[0])}, {Left(w[0])}.", $"{w.Count} सेट हैं। अगला: {Named(w[0])}।"), new("notice", [new Agenda([.. w.Take(6).Select(r => new AgendaItem(Named(r, g), Left(r), null))], g == "tr" ? "Zamanlayıcılar ve hatırlatıcılar" : "Timers and reminders")], null, 14), g);
         var timer = Regex.IsMatch(text, "timer|टाइमर|zamanlay|saya[çc]", RegexOptions.IgnoreCase); var go = i["all"] != null ? w : [w.Where(r => r.Kind == "timer" == timer).DefaultIfEmpty(w[0]).First()];
-        return await Act("task.write", new { cancel = go.Select(r => r.Id).ToArray() }, go.Count == 1 ? $"Cancel {Named(go[0])}" : $"Cancel {go.Count} reminders", text, _ => { var n = go.Count(r => k.Reminders.Cancel(r.Id)); return Task.FromResult(new Outcome(n > 0, go.Count == 1 ? L(g, $"Cancelled: {Named(go[0])}.", "Cancel kar diya.", "रद्द कर दिया।") : $"Cancelled {n}.", n == go.Count)); }, g,
+        return await Act("task.write", new { cancel = go.Select(r => r.Id).ToArray() }, go.Count == 1 ? $"Cancel {Named(go[0])}" : $"Cancel {go.Count} reminders", text, _ => { var n = go.Count(r => k.Reminders.Cancel(r.Id)); return Task.FromResult(new Outcome(n > 0, g == "tr" ? go.Count == 1 ? $"İptal edildi: {Named(go[0], g)}." : $"{n} tanesi iptal edildi." : go.Count == 1 ? L(g, $"Cancelled: {Named(go[0])}.", "Cancel kar diya.", "रद्द कर दिया।") : $"Cancelled {n}.", n == go.Count)); }, g,
             undo: () => { foreach (var r in go) k.Reminders.Add(r.At, r.Text, r.Kind, r.Lang); return Task.FromResult(new Outcome(true, "")); }, c: c);
     }
 }

@@ -224,12 +224,14 @@ public sealed class Conversation : IVoice, IDisposable
         await _mouth.WaitAsync(); var c = _say = new(); var started = false; if (State is Talk.Off or Talk.Waiting) _open = false; if (since != null && State == Talk.Listening) Set(Talk.Thinking);
         try
         {
-            foreach (var v in new ITalk[] { _local, _last })
+            // The offline voice knows no Turkish and would mangle it, so Turkish goes to Windows' own Turkish voice; with none installed the reply stays on screen.
+            ITalk[] mouths = lang != "tr" ? [_local, _last] : _last.Speaks("tr") ? [_last] : [];
+            foreach (var v in mouths)
             {
                 if (!v.Available) continue;
                 try
                 {
-                    if (v == _last) { _why = _local.Available ? "The offline voice failed, so this is Windows' basic voice." : "The offline voice isn't downloaded, so this is Windows' basic voice."; k.Events.Publish("voice.emergency", new { }); }
+                    if (v == _last && lang != "tr") { _why = _local.Available ? "The offline voice failed, so this is Windows' basic voice." : "The offline voice isn't downloaded, so this is Windows' basic voice."; k.Events.Publish("voice.emergency", new { }); }
                     await foreach (var s in v.Speak(text, lang, c.Token)) { if (!started) { started = true; if (since != null) Took("first-sound", since.Elapsed.TotalMilliseconds); Set(Talk.Speaking); } _out.Play(s); }
                     if (started) break;
                 }

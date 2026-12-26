@@ -37,7 +37,9 @@ public sealed partial class Assistant(Kernel k)
     }
 
     internal List<Reminder> Reminding(List<WorkTask> tasks) => [.. k.Reminders.Waiting().Where(r => tasks.Any(t => Memory.Norm(t.Title) == Memory.Norm(r.Text)))];
-    Scene TaskCard(List<WorkTask> open) => new("notice", [new Agenda([.. open.Take(8).Select(x => new AgendaItem(x.Title, x.Due is { } d ? Phrase.Clock(d) + " " + Phrase.Day(d, k.Clock.Now) : null, null))], "Tasks")], null, 20);
+    Scene TaskCard(List<WorkTask> open, string g = "en") => new("notice", [new Agenda([.. open.Take(8).Select(x => new AgendaItem(x.Title, x.Due is { } d ? At(d, g) : null, null))], g == "tr" ? "Görevler" : "Tasks")], null, 20);
+    /// <summary>A day and an hour, in the order that language says them.</summary>
+    string At(DateTimeOffset d, string g) => g == "tr" ? $"{Phrase.Day(d, k.Clock.Now, g)} {Phrase.Clock(d, g)}" : Phrase.Clock(d) + " " + Phrase.Day(d, k.Clock.Now);
 
     public static string? Answering(string text)
     {
@@ -165,8 +167,8 @@ public sealed partial class Assistant(Kernel k)
         {
             case "resume": k.Guardian.Resume(Origin.Owner); return Say("I'm working again.", "Main wapas kaam par hoon.", "मैं फिर से काम पर हूँ।");
             case "undo":
-                if (!_undo.TryPop(out var u)) return Say("There's nothing to undo.", "Undo karne ko kuch nahi hai.", "वापस करने के लिए कुछ नहीं है।");
-                var uo = await u.Do(); return new(uo.Ok ? L(g, $"Undone: {u.What}.", $"Wapas kar diya: {u.What}.", $"वापस कर दिया: {u.What}।") : uo.Message);
+                if (!_undo.TryPop(out var u)) return g == "tr" ? new("Geri alınacak bir şey yok.", null, g) : Say("There's nothing to undo.", "Undo karne ko kuch nahi hai.", "वापस करने के लिए कुछ नहीं है।");
+                var uo = await u.Do(); return new(uo.Ok ? g == "tr" ? "Geri aldım." : L(g, $"Undone: {u.What}.", $"Wapas kar diya: {u.What}.", $"वापस कर दिया: {u.What}।") : uo.Message);
             case "approve" or "decline":
             {
                 var p = k.Guardian.Pending(); if (p.Count == 0) return Say("There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।");
@@ -237,28 +239,28 @@ public sealed partial class Assistant(Kernel k)
             }
             case "task.add":
             {
-                var d = Date(i["title"]!); var t = Regex.Replace(d.Text, @"^(ki|that|to|about|कि)\s+", "", RegexOptions.IgnoreCase); if (t.Length < 2) return Say("What should I remember to do?", "Kya yaad dilana hai?", "क्या याद दिलाना है?"); t = char.ToUpperInvariant(t[0]) + t[1..]; WorkTask? made = null;
-                return await Act("task.write", new { title = t, due = d.At }, $"Add “{t}”", text, _ => { made = k.Work.Add(t, due: d.At, minutes: 30); return Task.FromResult(new Outcome(true, L(g, $"Added: {t}{(d.At is { } a ? $", {(d.HasTime ? Phrase.Clock(a) + " " : "")}{Phrase.Day(a, now)}" : "")}.", $"Add kar diya: {t}.", $"जोड़ दिया: {t}।"), k.Work.Get(made.Id) != null)); }, g, undo: () => { k.Work.Set(made!.Id, Status.Dropped); return Task.FromResult(new Outcome(true, "")); }, c: c);
+                var d = Date(i["title"]!); var t = Regex.Replace(d.Text, @"^(ki|that|to|about|कि)\s+", "", RegexOptions.IgnoreCase); if (t.Length < 2) return g == "tr" ? new("Neyi hatırlatayım?", null, g) : Say("What should I remember to do?", "Kya yaad dilana hai?", "क्या याद दिलाना है?"); t = (g == "tr" ? char.ToUpper(t[0], System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) : char.ToUpperInvariant(t[0])) + t[1..]; WorkTask? made = null;
+                return await Act("task.write", new { title = t, due = d.At }, $"Add “{t}”", text, _ => { made = k.Work.Add(t, due: d.At, minutes: 30); return Task.FromResult(new Outcome(true, g == "tr" ? $"Eklendi: {t}{(d.At is { } w ? $", {Phrase.Day(w, now, g)}{(d.HasTime ? " " + Phrase.Clock(w, g) : "")}" : "")}." : L(g, $"Added: {t}{(d.At is { } a ? $", {(d.HasTime ? Phrase.Clock(a) + " " : "")}{Phrase.Day(a, now)}" : "")}.", $"Add kar diya: {t}.", $"जोड़ दिया: {t}।"), k.Work.Get(made.Id) != null)); }, g, undo: () => { k.Work.Set(made!.Id, Status.Dropped); return Task.FromResult(new Outcome(true, "")); }, c: c);
             }
             case "task.list":
             {
-                var open = k.Work.All(); if (open.Count == 0) return Say("You have no open tasks.", "Koi task baaki nahi hai.", "कोई काम बाकी नहीं है।");
+                var open = k.Work.All(); if (open.Count == 0) return g == "tr" ? new("Açık göreviniz yok.", null, g) : Say("You have no open tasks.", "Koi task baaki nahi hai.", "कोई काम बाकी नहीं है।");
                 k.Pipe.Broadcast("panels", new { op = "open.tasks" });
-                return new($"{open.Count} open. {Phrase.List(open.Take(3).Select(x => x.Title))}.", TaskCard(open), g);
+                return new(g == "tr" ? $"{open.Count} açık görev var: {Phrase.List(open.Take(3).Select(x => x.Title), g)}." : $"{open.Count} open. {Phrase.List(open.Take(3).Select(x => x.Title))}.", TaskCard(open, g), g);
             }
             case "task.done" or "task.drop" or "task.start" or "task.move":
             {
                 var all = i["all"] != null; var asked = i["task"];
                 // With no name, it is the only thing there is; with several, the owner says which.
                 var found = all ? k.Work.All() : asked != null ? k.Work.Named(asked) : k.Work.All().GroupBy(x => Memory.Norm(x.Title)).ToList() is [var only] ? [.. only] : [];
-                if (found.Count == 0 && asked == null && k.Work.All() is { Count: > 0 } several) return new("Which one? Say the task's name.", TaskCard(several), g);
-                if (found.Count == 0) return new(L(g, $"I don't have a task like “{asked}”.", $"“{asked}” jaisa koi task nahi mila.", $"“{asked}” जैसा कोई काम नहीं मिला।"));
-                var t = found[0]; var name = all ? $"{found.Count} tasks" : $"“{t.Title}”";
-                if (i.Name == "task.start") { var was = t.Status; return await Act("task.write", new { t.Id, to = Status.Doing }, $"Start {name}", text, _ => { var n = k.Work.Set(t.Id, Status.Doing); return Task.FromResult(new Outcome(true, L(g, $"Started: {t.Title}.", $"Shuru: {t.Title}.", $"शुरू: {t.Title}।"), n.Status == Status.Doing)); }, g, undo: () => { k.Work.Set(t.Id, was); return Task.FromResult(new Outcome(true, "")); }, c: c); }
+                if (found.Count == 0 && asked == null && k.Work.All() is { Count: > 0 } several) return new(g == "tr" ? "Hangisi? Görevin adını söyleyin." : "Which one? Say the task's name.", TaskCard(several, g), g);
+                if (found.Count == 0) return new(g == "tr" ? $"“{asked}” diye bir görev bulamadım." : L(g, $"I don't have a task like “{asked}”.", $"“{asked}” jaisa koi task nahi mila.", $"“{asked}” जैसा कोई काम नहीं मिला।"));
+                var t = found[0]; var name = all ? g == "tr" ? $"{found.Count} görev" : $"{found.Count} tasks" : $"“{t.Title}”";
+                if (i.Name == "task.start") { var was = t.Status; return await Act("task.write", new { t.Id, to = Status.Doing }, $"Start {name}", text, _ => { var n = k.Work.Set(t.Id, Status.Doing); return Task.FromResult(new Outcome(true, g == "tr" ? $"Başlatıldı: {t.Title}." : L(g, $"Started: {t.Title}.", $"Shuru: {t.Title}.", $"शुरू: {t.Title}।"), n.Status == Status.Doing)); }, g, undo: () => { k.Work.Set(t.Id, was); return Task.FromResult(new Outcome(true, "")); }, c: c); }
                 if (i.Name == "task.move")
                 {
-                    var d = Date(i["when"]!); if (d.At is not { } to) return new($"When should I move {name} to?", null, g);
-                    return await Move(found, to, Reminding(found), $"Moved {name} to {(d.HasTime ? Phrase.Clock(to) + " " : "")}{Phrase.Day(to, now)}.", text, g, c);
+                    var d = Date(i["when"]!); if (d.At is not { } to) return new(g == "tr" ? $"{name} ne zamana ertelensin?" : $"When should I move {name} to?", null, g);
+                    return await Move(found, to, Reminding(found), g == "tr" ? $"{name} ertelendi: {Phrase.Day(to, now, g)}{(d.HasTime ? " " + Phrase.Clock(to, g) : "")}." : $"Moved {name} to {(d.HasTime ? Phrase.Clock(to) + " " : "")}{Phrase.Day(to, now)}.", text, g, c);
                 }
                 return await Finish(found, i.Name == "task.done" ? Status.Done : Status.Dropped, all ? k.Reminders.Waiting().Where(r => r.Kind == "note").ToList() : Reminding(found), all ? name : t.Title, text, g, c);
             }

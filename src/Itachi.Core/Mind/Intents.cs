@@ -163,6 +163,8 @@ public static class Router
         return words.Count(HinglishWords.Contains) >= (words.Length <= 4 ? 1 : 2) ? "hinglish" : "en";
     }
 
+    /// <summary>The commands whose replies are written in Turkish so far; the rest still answer in English.</summary>
+    static readonly HashSet<string> AnsweredInTurkish = ["task.add", "task.list", "task.done", "task.drop", "task.move", "remind", "remind.list", "undo"];
     public static string Strip(string text) => Wake.Replace(text.Normalize(), "").Trim();
     /// <summary>The separate commands in one request, when every part is clearly a command; otherwise null.</summary>
     public static string[]? Several(string text) => Daily.Split(text);
@@ -198,7 +200,7 @@ public static class Router
         // Ends ITACHI altogether, the core too: closing the overlay alone leaves it running.
         if (Quit.IsMatch(t)) return new("app.quit", "en", []);
         // Turkish commands give English slot values; the replies stay English until Turkish answers are written.
-        if (TurkishCommands.Read(t) is { } tr) return tr.Name is "app.open" or "click" or "window" && tr.Slots.Values.Any(v => Regex.IsMatch(v, @"(?<!\w)ve(?!\w)")) ? null : new(tr.Name, "en", tr.Slots);
+        if (TurkishCommands.Read(t) is { } tr) return tr.Name is "app.open" or "click" or "window" && tr.Slots.Values.Any(v => Regex.IsMatch(v, @"(?<!\w)ve(?!\w)")) ? null : new(tr.Name, AnsweredInTurkish.Contains(tr.Name) ? "tr" : "en", tr.Slots);
         foreach (var (name, rx) in Rules)
         {
             var m = rx.Match(t);

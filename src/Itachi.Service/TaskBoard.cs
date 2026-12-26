@@ -67,7 +67,7 @@ public sealed partial class Assistant
             foreach (var x in found) k.Work.Set(x.Id, end);
             // Its reminders go with it, or they would keep ringing for something that is finished.
             foreach (var r in ringing) k.Reminders.Cancel(r.Id);
-            return Task.FromResult(new Outcome(true, $"{(end == Status.Done ? "Done" : "Deleted")}: {said}.", found.All(x => k.Work.Get(x.Id)?.Open == false)));
+            return Task.FromResult(new Outcome(true, $"{(g == "tr" ? end == Status.Done ? "Tamamlandı" : "Silindi" : end == Status.Done ? "Done" : "Deleted")}: {said}.", found.All(x => k.Work.Get(x.Id)?.Open == false)));
         }, g, undo: () => { foreach (var x in found) k.Work.Set(x.Id, x.Status); foreach (var r in ringing) k.Reminders.Add(r.At, r.Text, r.Kind, r.Lang); return Task.FromResult(new Outcome(true, "")); }, c: c);
 
     Task<Reply> Move(List<WorkTask> found, DateTimeOffset to, List<Reminder> old, string said, string text, string g, CancellationToken c = default)
