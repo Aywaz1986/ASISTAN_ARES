@@ -144,7 +144,13 @@ public static class Router
     }).Select(r => (r.Item1, new Regex(r.Item2.Normalize(), O))).ToArray();
 
     static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(atlas|एटलस|jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?![\w'’])[ ,.!:।]*)+", O);
-    static readonly Regex Quit = new(@"^(please )?((close|quit|exit|shut ?down) (the )?(atlas|itachi)( app| assistant)?|atlas['’]?[iıİ] (tamamen )?kapat|kendini kapat)[.!?]*$", O);
+    // The ways its own name comes back from speech: heard as written, run into "at last", or with a Turkish ending.
+    const string Me = @"(?:atlas+|at ?last?|atlus|etlas|itachi|एटलस)";
+    const string Kind = @"(?:app|application|program|assistant|uygulama\w*|program\w*|asistan\w*)";
+    static readonly Regex Quit = new($@"^(?:(?:hey|ok|okay)[ ,]+{Me}[ ,.!:]+)?(?:please |lütfen )?(?:(?:close|quit|exit|shut ?down|turn off|switch off) (?:the )?{Me}(?: {Kind})?|{Me}(?:['’]?(?:y?[iİıuü]|n[iİı]))?(?:[ ,]+{Kind})? (?:tamamen )?kapat(?:[iİı]n|s[ae]na)?|kendini kapat)(?: please)?[.!?]*$", O);
+    static readonly Regex Self = new($@"^(?:the )?{Me}(?:['’]?(?:y?[iİıuü]))?(?: {Kind})?$", O);
+    /// <summary>Whether a program named in a request to close is this assistant itself. It has no window to look for.</summary>
+    public static bool IsSelf(string? app) => app != null && Self.IsMatch(app.Normalize().Trim().TrimEnd('.', '!', '?'));
     static readonly Regex Chain = new(@"(?<!\w)(and then|then|after that|aur phir|uske baad|और फिर|उसके बाद)(?!\w)", O);
     static readonly Regex Join = new(@"(?<!\w)(and|aur|और)(?!\w)", O);
     static readonly HashSet<string> HinglishWords = ["hai", "karo", "kar", "kya", "mujhe", "mera", "meri", "kholo", "khol", "ka", "ki", "ke", "ko", "aaj", "kal", "batao", "nahi", "haan", "aur", "mein", "yaad", "kaun", "kahan", "kitna", "raha", "gaya", "gayi", "abhi", "tum", "bhai", "dikhao", "wala", "wali", "chahiye", "dena", "lagao", "band", "ruko", "ruk", "jao", "bas", "chup", "raho"];
@@ -161,7 +167,9 @@ public static class Router
     /// <summary>The separate commands in one request, when every part is clearly a command; otherwise null.</summary>
     public static string[]? Several(string text) => Daily.Split(text);
 
-    public static Intent? Read(string text) => One(Strip(text)) is { Name: not ("knowledge" or "app.open" or "search" or "pick" or "file.open" or "youtube") } i ? i : Visual(Strip(text)) is { } t ? new("explain", Language(text), new() { ["topic"] = t }) : One(Strip(text));
+    public static Intent? Read(string text) => Quit.IsMatch(text.Normalize().Trim()) ? new("app.quit", "en", []) : Spoken(text); // asked before the name is stripped: "Atlas programını kapat" names what to close
+
+    static Intent? Spoken(string text) => One(Strip(text)) is { Name: not ("knowledge" or "app.open" or "search" or "pick" or "file.open" or "youtube") } i ? i : Visual(Strip(text)) is { } t ? new("explain", Language(text), new() { ["topic"] = t }) : One(Strip(text));
 
     static readonly Regex Looks = new(@"(?<![\w\p{M}])(?:(?:in|with) )?(?:a |an )?(?:visual(?:ly|s|ise|ize)?|विज़?ुअल\S*|विज़?ुली|विजुअली)(?:[ -]?(?:style|way|form|format|mode|manner|view|स्टाइल|तरीके|तरीक़े|फॉर्म|फॉर्मेट|मोड|व्यू))?(?: (?:mein|me|main|se|में|मे|से))?(?![\w\p{M}])".Normalize(), O);
     static readonly Regex Front = new(@"^(?:(?:can|could|will) you |please |mujhe |मुझे |प्लीज़? )*(?:(?:give|show|tell|teach|explain|open|make|get)(?: me| us)? )?(?:(?:the|some|all|full|more|complete) )*(?:(?:information|info|details?|facts|knowledge|everything) )?(?:(?:about|on|of|regarding|for) )?(?:the |an? )?".Normalize(), O);

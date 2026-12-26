@@ -27,6 +27,15 @@ public sealed partial class Assistant(Kernel k)
     public void Interrupt() { _run.Cancel(); k.Voice?.Hush(); k.Core("cut"); }
 
     /// <returns>"approve" or "decline" when the whole sentence is a bare answer, else null. It counts only while a question is waiting.</returns>
+    int _closing;
+    /// <summary>Ends both programs, after giving the goodbye time to be heard. Asking twice closes once.</summary>
+    public void Quit(string via)
+    {
+        if (Interlocked.Exchange(ref _closing, 1) != 0) return;
+        k.Show(Note("ATLAS is closing."));
+        _ = Task.Delay(via == "voice" ? 3500 : 1200).ContinueWith(_ => k.Events.Publish("app.quit", new { via }, Origin.Owner, "assistant"));
+    }
+
     public static string? Answering(string text)
     {
         var t = text.Trim().TrimEnd('.', '!', '।').ToLowerInvariant();
@@ -44,7 +53,7 @@ public sealed partial class Assistant(Kernel k)
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
         if (i == null && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
         // Closing needs no turn and no AI. The answer goes out first, then both programs end.
-        if (i?.Name == "app.quit") { Interrupt(); _ = Task.Delay(via == "voice" ? 3500 : 1200).ContinueWith(_ => k.Events.Publish("app.quit", new { via }, Origin.Owner, "assistant")); k.Show(Note("ATLAS is closing.")); return new("Closing.", null, lang, "app.quit", Ms: w.Elapsed.TotalMilliseconds); }
+        if (i?.Name == "app.quit") { Interrupt(); Quit(via); return new("Closing.", null, lang, "app.quit", Ms: w.Elapsed.TotalMilliseconds); }
         // Stopping must never wait its turn.
         if (i?.Name == "stop") { Interrupt(); k.Pipe.Broadcast("clear"); r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang, "stop", Ms: w.Elapsed.TotalMilliseconds); k.Mood("idle"); return r; }
         await _turn.WaitAsync(outer);

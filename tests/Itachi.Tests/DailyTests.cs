@@ -28,7 +28,23 @@ public class DailyTests : IDisposable
     }
 
     [Theory] [InlineData("CLOSE THE ATLAS")] [InlineData("close the Atlas.")] [InlineData("Hey Atlas, close the Atlas")] [InlineData("Atlas'ı kapat")] [InlineData("kendini kapat")]
+    [InlineData("Atlas programını kapat")] [InlineData("Atlas uygulamasını kapat")] [InlineData("Hey Atlas, Atlas programını kapat")] [InlineData("close Atlas program")] [InlineData("close the Atlas application")] [InlineData("Close The at last")] [InlineData("Atlası kapat.")]
     public void Closing_Atlas_is_its_own_command(string said) => Assert.Equal("app.quit", Itachi.Core.Mind.Router.Read(said)?.Name);
+
+    [Theory] [InlineData("close Chrome")] [InlineData("close the program")] [InlineData("Atlas, close Chrome")] [InlineData("Chrome programını kapat")] [InlineData("Atlas, not defterini kapat")]
+    public void Closing_something_else_does_not_end_Atlas(string said) => Assert.NotEqual("app.quit", Itachi.Core.Mind.Router.Read(said)?.Name);
+
+    // The live voice can name the assistant to its window tool instead of passing the sentence on.
+    [Theory] [InlineData("Atlas", true)] [InlineData("the Atlas app", true)] [InlineData("ATLAS programı", true)] [InlineData("ITACHI", true)] [InlineData("Chrome", false)] [InlineData("program", false)] [InlineData(null, false)]
+    public void It_knows_its_own_name_among_programs(string? app, bool self) => Assert.Equal(self, Itachi.Core.Mind.Router.IsSelf(app));
+
+    [Fact] public async Task The_window_tool_closes_Atlas_itself_instead_of_looking_for_its_window()
+    {
+        var asked = new TaskCompletionSource(); using var s = k.Events.Subscribe("app.quit", _ => { asked.TrySetResult(); return Task.CompletedTask; });
+        var t = Tools.For(k, k.Assistant, "x", "en", new Run(), (_, _) => { }, _ => { }).First(x => x.Name == "window");
+        var said = await t.Run(System.Text.Json.JsonDocument.Parse("""{"app":"Atlas","do":"close"}""").RootElement, default);
+        Assert.Contains("closing", said); await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
 
     [Fact] public async Task Closing_Atlas_asks_the_host_to_end_without_an_AI()
     {

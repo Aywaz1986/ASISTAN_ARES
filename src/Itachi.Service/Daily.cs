@@ -206,6 +206,7 @@ public sealed partial class Assistant
     async Task<Reply> Window(Intent i, string text, string g, CancellationToken c)
     {
         var op = i["op"]!.ToLowerInvariant();
+        if (op == "close" && Router.IsSelf(i["app"])) { Quit(_via); return new("Closing.", null, g); }
         if (op == "show" || i["app"] == null) return await Act("window.manage", new { desktop = true }, "Show the desktop", text, async _ => new(await Arrange.Desktop(true), L(g, "Here's your desktop.", "Desktop.", "डेस्कटॉप।"), true), g, undo: async () => new(await Arrange.Desktop(false), ""), c: c);
         var what = i["app"]!; var here = Regex.IsMatch(what, @"^(this|it|that|app|program|application|window|this one|current( one)?|ye|yeh|ise)$", RegexOptions.IgnoreCase); var w = here ? Desk.Front() : Desk.Find(what); if (w != null && Desk.Own.Contains(w.Pid)) w = null;
         if (w == null)
