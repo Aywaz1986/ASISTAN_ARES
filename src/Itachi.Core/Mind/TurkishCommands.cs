@@ -48,6 +48,7 @@ static class TurkishCommands
         R("help", @"(?:yardim|neler yapabilirsin|ne yapabilirsin|komutlar)"),
         R("hide", @"(?:tesekkurler|tesekkur ederim|sag ?ol|gizlen)"),
         R("panels", @"(?:(?:tum |butun )?(?:pencereleri|panelleri)|her ?seyi|hepsini) kapat", ("all", "1")),
+        R("remind.list", @"(?:(?<all>tum|butun) )?(?:(?:kurdugum|kurdugun|kurulu|aktif|bekleyen|son|su|bu) )?(?:(?:\d+|yarim) (?:saniye|dakika|dk|saat)(?:lik)? )?(?:hatirlatici|zamanlayici|sayac|alarm|geri sayim)(?:lar)?(?:imi|ini|yi|mi|i|ciyi)? (?:iptal et|iptal edin|iptal eder misin|iptal edebilir misin|sil|kapat|durdur|kaldir)", ("cancel", "1")),
 
         R("volume", @"(?:sesi|ses seviyesini) (?:biraz )?(?:yukselt|artir|arttir|yukseltir misin|artirir misin)(?: biraz)?", ("dir", "up")),
         R("volume", @"(?:sesi|ses seviyesini) (?:biraz )?(?:kis|azalt|dusur|kisar misin|azaltir misin)(?: biraz)?", ("dir", "down")),
@@ -116,7 +117,6 @@ static class TurkishCommands
         R("remember", @"(?:unutma|aklinda tut|hafizana (?:al|kaydet)|not al)(?: ki)?[ :,]+(?<fact>.+?)"),
 
         R("remind.list", $@"(?:(?:aktif|bekleyen) )?(?:hatirlaticilar|hatirlaticilari|hatirlaticilarim|hatirlaticilarimi|zamanlayicilar|zamanlayicilari|alarmlar|alarmlari) (?:{Show}|neler)"),
-        R("remind.list", @"(?:(?<all>tum|butun) )?(?:(?:kurdugum|kurdugun|kurulu|aktif|bekleyen|son|su|bu) )?(?:(?:\d+|yarim) (?:saniye|dakika|dk|saat)(?:lik)? )?(?:hatirlatici|zamanlayici|sayac|alarm|geri sayim)(?:lar)?(?:imi|ini|yi|mi|i|ciyi)? (?:iptal et|iptal edin|iptal eder misin|iptal edebilir misin|sil|kapat|durdur|kaldir)", ("cancel", "1")),
         R("remind", @"(?:(?:\d+|yarim) (?:saniye|dakika|dk|saat)(?:lik)? )?(?:bir )?(?:zamanlayici|sayac|geri sayim) (?:kur|baslat|ayarla)", ("timer", "1")),
         R("remind", @".+? (?:zamanlayici|sayac|geri sayim) (?:kur|baslat|ayarla)", ("timer", "1")),
         R("remind", @".*?(?:beni .*uyandir(?:in)?|uyandir beni|alarm (?:kur|ayarla))", ("wake", "1")),
