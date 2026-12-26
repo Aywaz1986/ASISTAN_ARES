@@ -162,7 +162,7 @@ public sealed partial class Assistant(Kernel k)
     {
         var r = await Run(i, text, c); if (i.Lang != "tr") return r;
         // The answer, and the card that shows it, go out in the language of the command.
-        var scene = r.Scene is { } s ? s with { Parts = [.. s.Parts.Select(p => p is Notice n ? n with { Text = Itachi.Core.Replies.Turkish(n.Text) } : p is Agenda { Title: "Found" } a ? a with { Title = "Bulunanlar" } : p)] } : null;
+        var scene = r.Scene is { } s ? s with { Parts = [.. s.Parts.Select(p => p is Notice n ? n with { Text = Itachi.Core.Replies.Turkish(n.Text) } : p is Agenda { Heading: "Found" } a ? a with { Heading = "Bulunanlar" } : p)] } : null;
         return r with { Text = Itachi.Core.Replies.Turkish(r.Text), Scene = scene };
     }
 
