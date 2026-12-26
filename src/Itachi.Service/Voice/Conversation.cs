@@ -94,11 +94,14 @@ public sealed class Conversation : IVoice, IDisposable
         var w = Stopwatch.StartNew(); Hush(); Took("interrupt", w.Elapsed.TotalMilliseconds); Set(Talk.Listening); _until = DateTime.UtcNow.AddSeconds(9);
     }
     /// <summary>Starts recognising at the first short gap. If the sentence goes on, the guess is thrown away; if not, the wait was free.</summary>
-    void Guess(float[] s) { if (_live?.Open == true || State != Talk.Listening) return; var c = new CancellationTokenSource(); _early = (c, _asr.Read(s, c.Token)); _ = _early.Value.Text.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
+    void Guess(float[] s) { if (_live?.Open == true || _connecting || State != Talk.Listening) return; var c = new CancellationTokenSource(); _early = (c, _asr.Read(s, c.Token)); _ = _early.Value.Text.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
     (CancellationTokenSource Cts, Task<Heard> Text)? _early;
+    volatile bool _connecting; float[]? _pending;
 
     void Ended(float[] s)
     {
+        // While the live voice is still connecting, what is said is held for it. It is kept here too, in case there is no connection after all.
+        if (_connecting) { _early = null; _pending = s; return; }
         if (_live?.Open == true || State is not (Talk.Listening or Talk.Thinking)) { _early = null; return; } var g = _early; _early = null; _ = Task.Run(() => Turn(s, g?.Text));
     }
 
@@ -114,7 +117,9 @@ public sealed class Conversation : IVoice, IDisposable
             try { Mic_(true); } catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { k.Show(new("notice", [new Notice(e.Message, "warn")], null, 8)); return; }
             _open = true; _sleepBy = null; Set(Talk.Listening); _until = DateTime.UtcNow.AddSeconds(9); _said = _heard = "";
             _held ??= [];
+            _pending = null;
             if (_live?.Open != true && Cloud && DateTime.UtcNow > _rest) await Live();
+            if (_live?.Open != true && Whisper.Installed && Interlocked.Exchange(ref _pending, null) is { } said) _ = Task.Run(() => Turn(said, null));
             if (_live?.Open != true) _held = null;
             if (_live?.Open != true) { k.Local.Warm(); _ = Task.Run(async () => { try { await Task.WhenAll(_asr.Ready(), _local.Available ? Rehearse() : Task.CompletedTask); } catch (Exception e) { Log.Error("voice start", e); } }); }
         }
@@ -245,6 +250,12 @@ public sealed class Conversation : IVoice, IDisposable
 
     async Task Live()
     {
+        _connecting = true;
+        try { await Connect(); }
+        finally { _connecting = false; }
+    }
+    async Task Connect()
+    {
         foreach (var model in new[] { k.Settings.Get("voice.model", "gemini-4-live"), k.Settings.Get("voice.model2", "gemini-live-1") })
         {
             var l = new LiveSession(k.Secrets, k.Settings, k.Usage, model, _thread, _endpoint); _run = new(); string? ask = null; var tools = Tools.For(k, k.Assistant, "spoken request", "en", _run, (id, s) => { ask = id; k.Show(s); }, s => k.Show(s));
@@ -267,6 +278,8 @@ public sealed class Conversation : IVoice, IDisposable
             };
             l.Closed += e => { _why = e.Message; Log.Info("live voice ended: " + e.Message); if (e.Quota) _rest = DateTime.UtcNow.AddHours(1); _replying = false; if (_live == l) _live = null; if (State is Talk.Listening or Talk.Speaking or Talk.Thinking) { if (!e.Quota && l.CanResume) _ = Task.Run(Live); else { Set(Talk.Listening); _ = Task.Run(() => _asr.Ready()); } } };
             try { await l.Connect(Persona(), tools, default); _live = l; _why = ""; return; }
+            // An old session that Gemini has forgotten is no reason to lose this call: start a fresh one at once.
+            catch (LiveClosed e) when (_thread.For(model) != null && e.Message.Contains("session not found", StringComparison.OrdinalIgnoreCase)) { Log.Info($"{model}: {e.Message}; starting afresh"); l.Dispose(); _thread.Handle = null; await Connect(); return; }
             catch (LiveClosed e) { Log.Info($"{model}: {e.Message}"); _why = e.Message; l.Dispose(); if (e.Quota) _rest = DateTime.UtcNow.AddMinutes(30); }
         }
         _rest = _rest > DateTime.UtcNow ? _rest : DateTime.UtcNow.AddMinutes(2); // carry on locally and try again later

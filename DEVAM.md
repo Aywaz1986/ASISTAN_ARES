@@ -36,6 +36,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 5.5 "Close the Ares" komutu çekirdek dahil her şeyi kapatır (dal `dilim/5.5-ares-kapat`, 5.4'ün üstünde). Murat'ın testi bekleniyor.
 - [ ] 5.6 Ad "Atlas" (dal `dilim/5.6-atlas`, 5.5'in üstünde): 5.4 ve 5.5'teki "Ares"in yerine geçer. Murat'ın testi bekleniyor.
 - [ ] 5.7 Sesli "Close the Atlas" kapatmıyordu ("açık değil" diyordu): canlı ses isteği pencere aracına veriyordu. Atlas'ın kendi adı artık her yoldan iki programı da kapatır (aynı dal, 5.6). Murat'ın testi bekleniyor.
+- [ ] 5.9 Uyanınca ilk cümle kayboluyordu (canlı ses bağlanırken PC'deki tanıyıcıya gidiyordu; günlükte "speech recogniser isn't installed"). Unutulmuş oturumda hemen yenisi açılıyor. Kısık ses için uyandırma eşiği .03 ve yeni yazılışlar (sentetik seslerle ölçüldü; yanlış uyanma biraz artabilir). Aynı dal. Murat'ın testi bekleniyor.
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar

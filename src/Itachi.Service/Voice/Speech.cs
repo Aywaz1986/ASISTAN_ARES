@@ -35,7 +35,7 @@ public sealed class Ears : IDisposable
     }
 
     /// <summary>How readily the name is heard: more boost or a lower threshold wakes more easily, and more often by mistake. Set from the bench in tests/Itachi.VoiceLab.</summary>
-    public static float Boost = 2.0f, Sure = .07f;
+    public static float Boost = 2.0f, Sure = .03f;
 
     public void EnableWake(bool on)
     {
@@ -49,7 +49,7 @@ public sealed class Ears : IDisposable
     static string Names()
     {
         var known = File.ReadLines(Where.Kws("tokens.txt")).Select(l => l.Split(' ')[0]).ToHashSet();
-        string[] say = ["▁AT LA S", "▁HE Y ▁AT LA S", "▁HE Y ▁OUT ▁P LU S", "▁HE Y ▁A D LES S", "▁AND ▁PA Y ▁UP ▁THIS", "▁HE ▁A LI CE", "▁HE ▁AT LI CE", "▁HE ▁AT ▁LE S S", "▁AT LA S S"];
+        string[] say = ["▁AT LA S", "▁HE Y ▁AT LA S", "▁HE Y ▁OUT ▁P LU S", "▁HE Y ▁A D LES S", "▁AND ▁PA Y ▁UP ▁THIS", "▁HE ▁A LI CE", "▁HE ▁AT LI CE", "▁HE ▁AT ▁LE S S", "▁AT LA S S", "▁AT ▁LE S S", "▁WHAT ▁LE S S", "▁HE ▁O UGH T ▁US", "▁WHAT ▁LO S S", "▁THEY ▁O C C US"];
         return string.Join('\n', say.Where(s => s.Split(' ').All(known.Contains)).Select(s => s + " @ATLAS"));
     }
 
