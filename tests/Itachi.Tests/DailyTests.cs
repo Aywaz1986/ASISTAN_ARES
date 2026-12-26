@@ -27,13 +27,13 @@ public class DailyTests : IDisposable
         var w = Assistant.When_(said, kind, _clock.Now)!.Value; Assert.Equal((h, m, day), (w.At.LocalDateTime.Hour, w.At.LocalDateTime.Minute, w.At.LocalDateTime.Day)); Assert.Equal(what, w.What);
     }
 
-    [Theory] [InlineData("CLOSE THE ARES")] [InlineData("close the Ares.")] [InlineData("Hey Ares, close the Ares")] [InlineData("Ares'i kapat")] [InlineData("kendini kapat")] [InlineData("Close The Aras")] [InlineData("Aras'ı kapat")] [InlineData("Hey Aras, close the Aras")]
-    public void Closing_Ares_is_its_own_command(string said) => Assert.Equal("app.quit", Itachi.Core.Mind.Router.Read(said)?.Name);
+    [Theory] [InlineData("CLOSE THE ATLAS")] [InlineData("close the Atlas.")] [InlineData("Hey Atlas, close the Atlas")] [InlineData("Atlas'ı kapat")] [InlineData("kendini kapat")]
+    public void Closing_Atlas_is_its_own_command(string said) => Assert.Equal("app.quit", Itachi.Core.Mind.Router.Read(said)?.Name);
 
-    [Fact] public async Task Closing_Ares_asks_the_host_to_end_without_an_AI()
+    [Fact] public async Task Closing_Atlas_asks_the_host_to_end_without_an_AI()
     {
         var asked = new TaskCompletionSource(); using var s = k.Events.Subscribe("app.quit", _ => { asked.TrySetResult(); return Task.CompletedTask; });
-        var r = await Ask("close the ares"); Assert.Equal("app.quit", r.Intent); await asked.Task.WaitAsync(TimeSpan.FromSeconds(10)); Assert.Equal(0, _mind.Calls);
+        var r = await Ask("close the atlas"); Assert.Equal("app.quit", r.Intent); await asked.Task.WaitAsync(TimeSpan.FromSeconds(10)); Assert.Equal(0, _mind.Calls);
     }
 
     [Fact] public async Task A_timer_rings_once_and_can_be_listed_cancelled_and_undone()
