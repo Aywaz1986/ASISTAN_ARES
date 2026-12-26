@@ -62,8 +62,29 @@ public static class Files
     public static IEnumerable<string> Roots(Kernel k) => (k.Settings.Get("files.folders") is { Length: > 0 } s ? s.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [Known(Environment.SpecialFolder.DesktopDirectory), Known(Environment.SpecialFolder.MyDocuments), Downloads, Known(Environment.SpecialFolder.MyVideos), Known(Environment.SpecialFolder.MyPictures), Known(Environment.SpecialFolder.MyMusic)]).Concat(Media.Folders(k)).Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase);
     public static string? Folder(Kernel k, string name) => name.ToLowerInvariant().TrimEnd('s') switch { "download" => Downloads, "document" => Known(Environment.SpecialFolder.MyDocuments), "desktop" => Known(Environment.SpecialFolder.DesktopDirectory), "screenshot" => Shots, "picture" or "photo" => Known(Environment.SpecialFolder.MyPictures), "video" => Known(Environment.SpecialFolder.MyVideos), "music" => Known(Environment.SpecialFolder.MyMusic), "recording" => Media.Folders(k).FirstOrDefault(), _ => null } is { } p && Directory.Exists(p) ? p : null;
 
-    static readonly EnumerationOptions Deep = new() { RecurseSubdirectories = true, MaxRecursionDepth = 6, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System };
-    static bool Noise(string p) => p.Contains(@"\node_modules\") || p.Contains(@"\.git\") || p.Contains(@"\bin\") || p.Contains(@"\obj\") || p.Contains(@"\__pycache__\");
+    static readonly EnumerationOptions Level = new() { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System };
+    static bool Noise(string name) => name is "node_modules" or ".git" or "bin" or "obj" or "__pycache__";
+
+    /// <summary>
+    /// Everything under these folders, one level at a time across all of them: what sits near the top, which is what people
+    /// usually mean, is seen before any one deep tree can use up the time.
+    /// </summary>
+    static IEnumerable<FileSystemInfo> Walk(IEnumerable<string> roots, int depth = 6)
+    {
+        var next = new Queue<(DirectoryInfo Dir, int Depth)>(roots.Select(r => (new DirectoryInfo(r), 0)));
+        while (next.TryDequeue(out var at))
+        {
+            IEnumerator<FileSystemInfo> all;
+            try { all = at.Dir.EnumerateFileSystemInfos("*", Level).GetEnumerator(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+            using (all)
+                while (true)
+                {
+                    try { if (!all.MoveNext()) break; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { break; }
+                    var f = all.Current; if (f is DirectoryInfo d) { if (Noise(d.Name)) continue; if (at.Depth < depth) next.Enqueue((d, at.Depth + 1)); }
+                    yield return f;
+                }
+        }
+    }
     /// <param name="Page">Its name said little, but the words are on its first page.</param>
     public sealed record Hit(FileSystemInfo File, double Score, bool Page = false);
 
@@ -72,20 +93,16 @@ public static class Files
     /// page of the newest few is read on this PC, because a file saved from a chat is often called only "DOC-2026…".
     /// Nothing read is kept or sent. It stops after a few seconds rather than keep someone waiting.
     /// </summary>
-    public static async Task<(List<Hit> Hits, bool Cut)> Find(Kernel k, string said, string? kind = null, string? folder = null, CancellationToken c = default, int seconds = 5)
+    public static async Task<(List<Hit> Hits, bool Cut)> Find(Kernel k, string said, string? kind = null, string? folder = null, CancellationToken c = default, int seconds = 8)
     {
         var w = System.Diagnostics.Stopwatch.StartNew(); var cut = false; var types = Described.Kind(kind ?? "") ?? Described.Kind(said); var named = folder ?? Described.Folder(said); var only = named == null ? null : Folder(k, named); var roots = only != null ? [only] : Roots(k).ToList();
         var hits = new List<Hit>(); var pdfs = new List<FileInfo>();
         await Task.Run(() =>
         {
-            foreach (var r in roots)
+            foreach (var f in Walk(roots))
             {
-                foreach (var f in new DirectoryInfo(r).EnumerateFileSystemInfos("*", Deep))
-                {
-                    if (w.Elapsed.TotalSeconds > seconds || c.IsCancellationRequested) { cut = true; break; } if (types != null && (f is DirectoryInfo || !types.Contains(f.Extension.ToLowerInvariant())) || Noise(f.FullName)) continue; var stem = Path.GetFileNameWithoutExtension(f.Name);
-                    var s = Math.Max(Math.Max(Match.Score(said, stem), Match.Score(said, f.Name)) is var m && m >= .74 ? m : 0, Described.Fits(said, stem) is var d && d >= .6 ? .60 + .36 * (d - .6) / .4 : 0); if (s > 0) hits.Add(new(f, s)); if (f is FileInfo p && p.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)) pdfs.Add(p);
-                }
-                if (cut) break;
+                if (w.Elapsed.TotalSeconds > seconds || c.IsCancellationRequested) { cut = true; break; } if (types != null && (f is DirectoryInfo || !types.Contains(f.Extension.ToLowerInvariant()))) continue; var stem = Path.GetFileNameWithoutExtension(f.Name);
+                var s = Math.Max(Math.Max(Match.Score(said, stem), Match.Score(said, f.Name)) is var m && m >= .74 ? m : 0, Described.Fits(said, stem) is var d && d >= .6 ? .60 + .36 * (d - .6) / .4 : 0); if (s > 0) hits.Add(new(f, s)); if (f is FileInfo p && p.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)) pdfs.Add(p);
             }
         }, c);
         if (hits.All(h => h.Score < .74) && (types == null ? pdfs.Count > 0 && Regex.IsMatch(said, @"paper|exam|invoice|bill|notes?|पेपर|बिल", RegexOptions.IgnoreCase) : types[0] == ".pdf"))

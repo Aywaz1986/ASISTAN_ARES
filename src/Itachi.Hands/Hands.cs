@@ -261,12 +261,25 @@ public sealed partial class HandsService(IPointer? pointer = null)
         if (hits.Count == 0) return new(false, $"I can't find an app called {app}.");
         var pick = hits[0].a; var was = Desk.All().Select(w => w.Handle).ToHashSet();
         Process.Start(new ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{pick.Id}") { UseShellExecute = false })?.Dispose();
-        for (var w = Stopwatch.StartNew(); w.Elapsed < TimeSpan.FromSeconds(12);)
+        for (var w = Stopwatch.StartNew(); w.Elapsed < TimeSpan.FromSeconds(15);)
         {
             await Task.Delay(120, c);
-            if (Desk.All().FirstOrDefault(x => !was.Contains(x.Handle) && !Desk.Own.Contains(x.Pid)) is { } n) return new(true, $"{pick.Name} is open.", true, new { n.Title, n.App, ms = w.ElapsedMilliseconds });
+            // Only its own window counts: a notification or another program's popup appearing meanwhile proves nothing. An app
+            // that was already running may bring its old window forward instead of making a new one.
+            var front = Desk.Front()?.Handle;
+            if (Desk.All().FirstOrDefault(x => (!was.Contains(x.Handle) || x.Handle == front) && !Desk.Own.Contains(x.Pid) && Belongs(pick.Name, Desk.Name(x), x.App, x.Title)) is { } n) return new(true, $"{pick.Name} is open.", true, new { n.Title, n.App, ms = w.ElapsedMilliseconds });
         }
-        return new(true, $"I started {pick.Name}, but no window has appeared yet.", false, new { pick.Id });
+        return new(true, $"I started {pick.Name}, but I can't see its window, so I can't say it is open.", false, new { pick.Id });
+    }
+
+    /// <summary>Whether a window is that app's: by its program's name, or by the app's name standing in its title.</summary>
+    public static bool Belongs(string app, string program, string exe, string title)
+    {
+        if (Match.Score(app, program) >= .74 || Match.Score(program, app) >= .74 || Match.Score(app, exe) >= .74) return true;
+        var want = Match.Norm(app).Split(' ', StringSplitOptions.RemoveEmptyEntries); var have = Match.Norm(title).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        // "Belge1 - Word" belongs to Microsoft Word: the maker's name and a year are often left out of a title.
+        var telling = want.Where(x => x is not ("microsoft" or "google" or "adobe" or "windows") && !x.All(char.IsDigit)).ToArray();
+        return telling.Length > 0 && telling.All(have.Contains);
     }
 
     public async Task<Outcome> Browse(string url, CancellationToken c = default)
