@@ -24,7 +24,7 @@ static class TurkishCommands
     static readonly (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Rules =
     [
         R("stop", @"(?:dur|durdur|yeter|her ?seyi (?:durdur|iptal et)|hepsini (?:durdur|iptal et))"),
-        R("rest", @"(?:dinlemeyi (?:birak|kes|durdur)|uyu|uykuya gec|bu kadar)"),
+        R("rest", @"(?:(?:artik|simdi|tamam) )?(?:dinlemeyi (?:birak(?:abilirsin)?|kes|durdur)|uyu(?:yabilirsin)?|uyku(?:ya| moduna) (?:gec(?:ebilirsin|in|sene)?|don)|bekleme moduna gec|beni dinleme|bu kadar)(?: artik)?"),
         R("resume", @"(?:calismaya devam et|tekrar calismaya basla)"),
         R("continue", @"(?:devam et|devam|kaldigin yerden devam et)"),
         R("undo", @"(?:geri al|onu geri al|bunu geri al)"),

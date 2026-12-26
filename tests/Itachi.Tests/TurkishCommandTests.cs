@@ -68,4 +68,6 @@ public sealed class TurkishCommandTests
     {
         var w = Assistant.When_(said, kind, At(18, 15, 0))!.Value; Assert.Equal(At(day, hour, minute), w.At); Assert.Equal(what, w.What);
     }
+    [Theory] [InlineData("uykuya geç")] [InlineData("Uykuya geç.")] [InlineData("uyku moduna geç")] [InlineData("artık uyu")] [InlineData("Atlas uykuya geçebilirsin")] [InlineData("dinlemeyi bırakabilirsin")] [InlineData("beni dinleme")] [InlineData("go to sleep")]
+    public void Ways_of_sending_it_to_sleep(string said) => Assert.Equal("rest", Router.Read(said)?.Name);
 }

@@ -112,7 +112,7 @@ public sealed class Conversation : IVoice, IDisposable
             if (State == Talk.Speaking) Hush(); else if (State == Talk.Listening && !_wokenNow) { Rest(); return; }
             var woken = _wokenNow; _wokenNow = false; k.Guardian.Evaluate(new("speak", new { }, Origin.Owner, "voice", "listen")); k.Pipe.Broadcast("sound", new { name = woken ? "heard" : "listen" });
             try { Mic_(true); } catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { k.Show(new("notice", [new Notice(e.Message, "warn")], null, 8)); return; }
-            _open = true; Set(Talk.Listening); _until = DateTime.UtcNow.AddSeconds(9); _said = _heard = "";
+            _open = true; _sleepBy = null; Set(Talk.Listening); _until = DateTime.UtcNow.AddSeconds(9); _said = _heard = "";
             _held ??= [];
             if (_live?.Open != true && Cloud && DateTime.UtcNow > _rest) await Live();
             if (_live?.Open != true) _held = null;
@@ -181,6 +181,7 @@ public sealed class Conversation : IVoice, IDisposable
         {
             if (State == Talk.Speaking || State == Talk.Thinking || _ears?.Hearing == true) _until = DateTime.UtcNow.AddSeconds(Math.Max(5, k.Settings.Number("voice.followup", 8)));
             Reopen(); if (State == Talk.Listening && DateTime.UtcNow > _until) Rest();
+            if (_sleepBy is { } by && DateTime.UtcNow > by) { _sleepBy = null; Rest(); }
             if (_live is { Open: true } l && State is Talk.Off or Talk.Waiting && DateTime.UtcNow > _until.AddSeconds(50)) { _live?.Close(); _live = null; } // a forgotten session would spend the free allowance
             if (State is Talk.Off or Talk.Waiting) { var idle = TimeSpan.FromMinutes(k.Settings.Number("voice.release", 6)); _asr.Trim(idle); _local.Trim(idle); }
             if (_live is { Leaving: true } g && State is Talk.Listening && _ears?.Hearing != true) { g.Close(); _ = Task.Run(Live); }
@@ -248,7 +249,7 @@ public sealed class Conversation : IVoice, IDisposable
         {
             var l = new LiveSession(k.Secrets, k.Settings, k.Usage, model, _thread, _endpoint); _run = new(); string? ask = null; var tools = Tools.For(k, k.Assistant, "spoken request", "en", _run, (id, s) => { ask = id; k.Show(s); }, s => k.Show(s));
             // Known commands take the same fast path as typing. It is offered to the model as one tool so nothing is duplicated.
-            tools.Insert(0, new("itachi", "Runs one of ITACHI's own abilities from a plain sentence: today's plan, next video, what is blocking, sponsors, payments, capacity, finding recordings, pausing media, opening things, pointing at buttons, undo, quiet mode. Pass the owner's sentence unchanged.", new { type = "object", properties = new { sentence = new { type = "string" } }, required = new[] { "sentence" } }, async (a, c) => Relay(a.Str("sentence") ?? "") ? Told(await k.Assistant.Ask(a.Str("sentence")!, "voice", false, c)) : Own(a.Str("sentence") ?? "") is { } mine ? Told(await k.Assistant.Ask(mine, "voice", false, c)) : "Use the other tools for that."));
+            tools.Insert(0, new("itachi", "Runs one of ITACHI's own abilities from a plain sentence: today's plan, next video, what is blocking, sponsors, payments, capacity, finding recordings, pausing media, opening things, pointing at buttons, undo, quiet mode. Pass the owner's sentence unchanged.", new { type = "object", properties = new { sentence = new { type = "string" } }, required = new[] { "sentence" } }, async (a, c) => Router.Read(a.Str("sentence") ?? "") is { Name: "rest" } ? Sleep() : Relay(a.Str("sentence") ?? "") ? Told(await k.Assistant.Ask(a.Str("sentence")!, "voice", false, c)) : Own(a.Str("sentence") ?? "") is { } mine ? Told(await k.Assistant.Ask(mine, "voice", false, c)) : "Use the other tools for that."));
             // The written version of what they said can arrive a moment after the request, and a press is judged by it.
             var byName = tools.ToDictionary(t => t.Name); l.Run = async (n, a, c) => { _calling = true; if (_eye) return "ITACHI has already done this itself. Say nothing."; if (!byName.TryGetValue(n, out var t)) return "There is no such tool."; if (Tools.Kept(n) && !k.Settings.Flag("cloud.private")) return Withheld; if (Tools.Acts(n) || n == "itachi") for (int i = 0; i < 12 && _heard.Length == 0 && _asked && _run.Recent.Length < 4; i++) await Task.Delay(100, c); Agreed(); if (_yes is { } done && Tools.Acts(n)) return $"The owner said yes and ITACHI has already carried it out, so do not do it again: {(await done).Text} Tell them briefly."; k.Core("open", Tools.Doing(n)); try { return await t.Run(a, c); } finally { k.Core("close"); } };
             l.Audio += s => { Settle(); if (_eye) return; if (_replying == false) { _replying = true; if (_heardAt != default) Took("first-sound", (DateTime.UtcNow - _heardAt).TotalMilliseconds); Set(Talk.Speaking); Reached(_out.Queued); } _out.Play(s); };
@@ -258,6 +259,7 @@ public sealed class Conversation : IVoice, IDisposable
             l.TurnDone += () =>
             {
                 _replying = _calling = false; Settle(); var eye = _eye; _eye = false; string heard = _heard, said = _said; _heard = _said = ""; _run.Turn(); _piece++; Spoken(heard, eye && said.Length == 0 ? "(Sharingan)" : said);
+                if (_sleepBy != null && said.Length > 0) { _sleepBy = null; Rest(); return; }
                 // Saying it was done is not doing it. Once per request, the model is told that nothing ran.
                 if (!eye && !_checked && heard.Length > 0 && ask == null && _run.Verified + _run.Failed == _acts && Assistant.Claims(said) && !Regex.IsMatch(heard, @"^\s*(did|have|has|had|what|when|which|why|kya|क्या)\b", RegexOptions.IgnoreCase)) { _checked = true; _run.Words = heard; Log.Info("voice claimed without acting; told so"); _ = l.Tell("[Check by ITACHI's own system, not from the owner] You said you did something, but no tool ran, so nothing happened. Call the right tool for the owner's last request now. If none fits, tell them plainly that it has not been done."); }
                 if (_tour != null) { Onward(); return; }
@@ -307,6 +309,11 @@ public sealed class Conversation : IVoice, IDisposable
         var i = Router.Read(heard.Trim()); if (i?.Name is "app.quit") _ = k.Assistant.Ask(heard.Trim(), "voice", false); else if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) _ = k.Assistant.Ask(heard.Trim(), "voice", false);
     }
 
+    // Asked to sleep. The written words may not match what the model understood, so its own call counts too.
+    // The goodbye is heard first; if the turn never ends, the clock ends it.
+    DateTime? _sleepBy;
+    string Sleep() { _sleepBy = DateTime.UtcNow.AddSeconds(8); return "You are going to sleep after this. Say one very short goodbye and nothing else."; }
+
     /// <summary>Which language the voice speaks. Every wake opens a new session, so a language asked for aloud is not remembered; the setting is what lasts.</summary>
     public static string Tongue(string ui) => ui == "en"
         ? "Mirror their language exactly: English, Turkish, Hindi, or the Hinglish mix they use, switching when they do."
@@ -317,6 +324,7 @@ public sealed class Conversation : IVoice, IDisposable
         var p = k.Plan(); var now = k.Clock.Now; var next = p.Outlooks.Where(o => o.Task.Actor == Actor.Owner && o.BlockedBy.Length == 0).OrderBy(o => o.MustStart ?? o.Finish).Take(3).Select(o => o.Task.Title);
         return $"""
             You are Atlas, the voice of ITACHI, the personal intelligence system of one person{k.Assistant.About}. You are calm, exact and quietly witty, never servile. Call them "{k.Settings.Get("address", "sir")}" occasionally. Your name is said AT-las.
+            When they tell you to sleep or to stop listening, such as “uykuya geç”, “uyu” or “go to sleep”, call the itachi tool with their sentence.
             You can be closed. When they say “close the Atlas”, “Atlas’ı kapat” or “kendini kapat”, call the itachi tool with their sentence and say a very short goodbye. Never say you cannot close or that you will keep running in the background: both of your programs end. Atlas is you, not a program on the computer: never say it is not open.
             Speak in short, natural sentences. {Tongue(k.Settings.Get("ui.language", "tr"))} Slow down for names, numbers and dates. Never read out lists, markup or web addresses.
             It is {now.LocalDateTime:dddd d MMMM yyyy, h:mm tt}. Next on their plan: {(next.Any() ? string.Join("; ", next) : "nothing recorded")}.
