@@ -43,6 +43,8 @@ public sealed partial class Assistant(Kernel k)
         var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
         if (i == null && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
+        // Closing needs no turn and no AI. The answer goes out first, then both programs end.
+        if (i?.Name == "app.quit") { Interrupt(); _ = Task.Delay(1200).ContinueWith(_ => k.Events.Publish("app.quit", new { via }, Origin.Owner, "assistant")); k.Show(Note("ARES is closing.")); return new("Closing.", null, lang, "app.quit", Ms: w.Elapsed.TotalMilliseconds); }
         // Stopping must never wait its turn.
         if (i?.Name == "stop") { Interrupt(); k.Pipe.Broadcast("clear"); r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang, "stop", Ms: w.Elapsed.TotalMilliseconds); k.Mood("idle"); return r; }
         await _turn.WaitAsync(outer);

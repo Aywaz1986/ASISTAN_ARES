@@ -284,7 +284,7 @@ public sealed class Conversation : IVoice, IDisposable
     }
 
     /// <summary>What the model may relay. Anything that decides or grants comes from the owner's own transcript below, never from the model.</summary>
-    static bool Relay(string s) => Router.Read(s) is { } i && i.Name is not ("approve" or "decline" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
+    static bool Relay(string s) => Router.Read(s) is { } i && i.Name is not ("app.quit" or "approve" or "decline" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
     /// <summary>A click, key or typing order is run from the owner's own transcript, and only when the model passes on that same order.</summary>
     string? Own(string relayed) { var h = _heard.Trim(); return Router.Read(h) is { Name: "click" or "pick" or "type" or "keys" or "window" or "scroll" or "look" } i && Router.Read(relayed)?.Name == i.Name ? h : null; }
     /// <summary>The Sharingan answers to the owner's own words at once. Whatever the model was about to say is dropped: their recording speaks instead.</summary>
@@ -304,7 +304,7 @@ public sealed class Conversation : IVoice, IDisposable
     void Spoken(string heard, string said)
     {
         if (heard.Trim().Length == 0) return; k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$heard,'','voice'),($now,'itachi',$said,'','voice')", new { now = k.Clock.Now, heard = heard.Trim(), said = said.Trim() });
-        var i = Router.Read(heard.Trim()); if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) _ = k.Assistant.Ask(heard.Trim(), "voice", false);
+        var i = Router.Read(heard.Trim()); if (i?.Name is "app.quit") _ = k.Assistant.Ask(heard.Trim(), "voice", false); else if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) _ = k.Assistant.Ask(heard.Trim(), "voice", false);
     }
 
     /// <summary>Which language the voice speaks. Every wake opens a new session, so a language asked for aloud is not remembered; the setting is what lasts.</summary>

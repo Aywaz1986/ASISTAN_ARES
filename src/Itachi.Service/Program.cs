@@ -45,6 +45,7 @@ public sealed class Host : IDisposable
         k.On("sharingan", a => { k.Assistant.Eye(a.Bool("on") != false); return Done; });
         k.On("stop", _ => { Emergency("a command"); return Done; }); k.On("resume", _ => { k.Guardian.Resume(Origin.Owner); return Done; });
         k.On("quit", a => { k.Pipe.Broadcast("quit"); _ = Task.Delay(250).ContinueWith(t => _quit.TrySetResult()); return Done; });
+        k.Events.Subscribe("app.quit", _ => { k.Pipe.Broadcast("quit"); return Task.Delay(250).ContinueWith(t => { _quit.TrySetResult(); }); });
         k.On("brief", _ => { var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); k.Show(b.Scene); return Task.FromResult<object?>(b.Spoken); });
 
         // What the settings window may read and change. Changes are the owner's; models can't reach these.

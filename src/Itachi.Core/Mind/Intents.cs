@@ -143,7 +143,8 @@ public static class Router
         ("knowledge", @"^(tell me about|who (is|was|are)|what (is|are|was)( an?| the)?|explain|define)\s+(?<topic>.+?)[?.!]*$|^(?<topic>.+?) (kaun (hai|the|tha|thi)|kya (hai|hota hai|hoti hai)|ke baare mein batao|ke bare me batao|कौन (है|थे|था|थी)|क्या (है|होता है|होती है)|के बारे में बताओ)[?.!।]*$"),
     }).Select(r => (r.Item1, new Regex(r.Item2.Normalize(), O))).ToArray();
 
-    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(ares|अरेस|jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
+    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(ares|अरेस|jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?![\w'’])[ ,.!:।]*)+", O);
+    static readonly Regex Quit = new(@"^(please )?((close|quit|exit|shut ?down) (the )?(ares|aris|arries|itachi)( app| assistant)?|(ares|aris)['’]?[iıİ] (tamamen )?kapat|kendini kapat)[.!?]*$", O);
     static readonly Regex Chain = new(@"(?<!\w)(and then|then|after that|aur phir|uske baad|और फिर|उसके बाद)(?!\w)", O);
     static readonly Regex Join = new(@"(?<!\w)(and|aur|और)(?!\w)", O);
     static readonly HashSet<string> HinglishWords = ["hai", "karo", "kar", "kya", "mujhe", "mera", "meri", "kholo", "khol", "ka", "ki", "ke", "ko", "aaj", "kal", "batao", "nahi", "haan", "aur", "mein", "yaad", "kaun", "kahan", "kitna", "raha", "gaya", "gayi", "abhi", "tum", "bhai", "dikhao", "wala", "wali", "chahiye", "dena", "lagao", "band", "ruko", "ruk", "jao", "bas", "chup", "raho"];
@@ -186,6 +187,8 @@ public static class Router
     {
         if (Sharingan.Asked(t) is { } eye) return new("sharingan", lang, new() { ["on"] = eye ? "1" : "0" });
         if (Sums.Read(t) is { } sum) return new("sum", lang, new() { ["shown"] = sum.Shown, ["value"] = sum.Value.ToString("R", CultureInfo.InvariantCulture) });
+        // Ends ITACHI altogether, the core too: closing the overlay alone leaves it running.
+        if (Quit.IsMatch(t)) return new("app.quit", "en", []);
         // Turkish commands give English slot values; the replies stay English until Turkish answers are written.
         if (TurkishCommands.Read(t) is { } tr) return tr.Name is "app.open" or "click" or "window" && tr.Slots.Values.Any(v => Regex.IsMatch(v, @"(?<!\w)ve(?!\w)")) ? null : new(tr.Name, "en", tr.Slots);
         foreach (var (name, rx) in Rules)

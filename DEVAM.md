@@ -33,6 +33,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 5.2 Çevrimdışı dinleme Türkçe anlasın (`Voice/Speech.cs`: İngilizce/Hintçe dışını Hintçe çözümlüyor)
 - [ ] 5.3 Çevrimdışı Türkçe ses (Kokoro'da Türkçe yok); 3.4–3.6'dan sonra
 - [ ] 5.4 Uyandırma adı "Ares" (dal `dilim/5.4-ares`, 5.1'in üstünde). "Hey Ares" güvenilir; tek başına "Ares" zayıf. Jarvis/Itachi artık uyandırmaz. Uygulamanın görünen adı hâlâ ITACHI. Murat'ın testi bekleniyor.
+- [ ] 5.5 "Close the Ares" komutu çekirdek dahil her şeyi kapatır (dal `dilim/5.5-ares-kapat`, 5.4'ün üstünde). Murat'ın testi bekleniyor.
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
