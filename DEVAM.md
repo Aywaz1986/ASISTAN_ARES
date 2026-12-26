@@ -38,6 +38,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 5.7 Sesli "Close the Atlas" kapatmıyordu ("açık değil" diyordu): canlı ses isteği pencere aracına veriyordu. Atlas'ın kendi adı artık her yoldan iki programı da kapatır (aynı dal, 5.6). Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.9 Uyanınca ilk cümle kayboluyordu (canlı ses bağlanırken PC'deki tanıyıcıya gidiyordu; günlükte "speech recogniser isn't installed"). Unutulmuş oturumda hemen yenisi açılıyor. Kısık ses için uyandırma eşiği .03 ve yeni yazılışlar (sentetik seslerle ölçüldü; yanlış uyanma biraz artabilir). Aynı dal. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.8 Sesli "uykuya geç" ve yeni söyleyişler; 5.10 görevleri Türkçe listele, kapat, sil, ertele. Murat'ın isteğiyle main'e alındı (2026-12-26).
+- [ ] 5.11 Görevler penceresi: alt menüde Görevler düğmesi; tamamla, ertele, sil, adını değiştir, ekle (dal `dilim/5.11-gorev-karti`). Ekran çizimi CI'da yalnız derlenir; Murat'ın testi bekleniyor.
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar

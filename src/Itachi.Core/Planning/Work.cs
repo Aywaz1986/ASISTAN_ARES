@@ -91,6 +91,7 @@ public sealed class Work(Db db, EventLog events, Memory memory, IClock clock)
     }
 
     public void Move(string id, DateTimeOffset? due) { db.Exec("UPDATE tasks SET due=$due, updated=$now WHERE id=$id", new { id, due, now = clock.Now }); events.Publish("task.moved", new { id, due }, Origin.System, "work"); }
+    public void Rename(string id, string title) { db.Exec("UPDATE tasks SET title=$title, updated=$now WHERE id=$id", new { id, title, now = clock.Now }); events.Publish("task.renamed", new { id, title }, Origin.System, "work"); }
     public void Estimate(string id, int minutes) => db.Exec("UPDATE tasks SET estimate=$minutes, updated=$now WHERE id=$id", new { id, minutes, now = clock.Now });
 
     /// <summary>Learned duration: the owner's median for this kind of work, blended with the default until there is enough evidence.</summary>

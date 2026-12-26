@@ -97,8 +97,8 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
 public sealed class Dock(Engine e, Words w, Func<string, bool> on) : Panel(e, w)
 {
     public override string Id => "dock"; protected override bool AlwaysClose => false; float _hot; int _over = -1;
-    static readonly (string Id, string Icon, string Name)[] Items = [("talk", "\uE720", "Talk"), ("type", "\uE765", "Type"), ("show.today", "\uE787", "Today"), ("show.vitals", "\uE9D9", "System"), ("show.drives", "\uEDA2", "Storage"), ("show.links", "\uE71B", "Accounts"), ("deep", "\uE7B3", "Sharingan"), ("review", "\uE713", "Controls"), ("hud", "\uE711", "Close")];
-    public override void Build() { W = 792; H = 92; Framed = false; } protected override (float X, float Y) CloseAt => (-900, -900);
+    static readonly (string Id, string Icon, string Name)[] Items = [("talk", "\uE720", "Talk"), ("type", "\uE765", "Type"), ("show.today", "\uE787", "Today"), ("show.tasks", "\uE9D5", "Tasks"), ("show.vitals", "\uE9D9", "System"), ("show.drives", "\uEDA2", "Storage"), ("show.links", "\uE71B", "Accounts"), ("deep", "\uE7B3", "Sharingan"), ("review", "\uE713", "Controls"), ("hud", "\uE711", "Close")];
+    public override void Build() { W = 876; H = 92; Framed = false; } protected override (float X, float Y) CloseAt => (-900, -900);
     protected override bool Live => _hot > .001f && _hot < .999f;
     protected override void Paint()
     {
@@ -212,8 +212,8 @@ public sealed partial class App
     bool Lit(string id) => id switch { "deep" => _eye.Deep, "type" => _typing, "talk" => _mic || _eye.State == State.Listening && !_preview, "review" => Of("review") is { Leaving: < 0 }, "hud" => false, _ when id.StartsWith("show.") => Of(id[5..]) is { Leaving: < 0 }, _ => false };
     bool Widget(string id)
     {
-        Panel? p = id switch { "vitals" => new VitalsPanel(_e, _t, _read), "cores" => new CoresPanel(_e, _t, _read), "drives" => new DrivesPanel(_e, _t, _read), "voice" => new VoicePanel(_e, _t), "links" => new LinksPanel(_e, _t) { Items = _links }, _ => null };
-        if (p == null) return false; Open(p); if (id == "links") _ = Links(); return true;
+        Panel? p = id switch { "vitals" => new VitalsPanel(_e, _t, _read), "cores" => new CoresPanel(_e, _t, _read), "drives" => new DrivesPanel(_e, _t, _read), "voice" => new VoicePanel(_e, _t), "links" => new LinksPanel(_e, _t) { Items = _links }, "tasks" => new TasksPanel(_e, _t) { Room = Bottom - 300 }, _ => null };
+        if (p == null) return false; Open(p); if (id == "links") _ = Links(); if (p is TasksPanel t) _ = WatchTasks(t); return true;
     }
     async Task Links()
     {

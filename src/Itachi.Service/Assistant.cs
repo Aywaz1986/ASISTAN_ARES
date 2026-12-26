@@ -233,6 +233,7 @@ public sealed partial class Assistant(Kernel k)
             case "task.list":
             {
                 var open = k.Work.All(); if (open.Count == 0) return Say("You have no open tasks.", "Koi task baaki nahi hai.", "कोई काम बाकी नहीं है।");
+                k.Pipe.Broadcast("panels", new { op = "open.tasks" });
                 return new($"{open.Count} open. {Phrase.List(open.Take(3).Select(x => x.Title))}.", TaskCard(open), g);
             }
             case "task.done" or "task.drop" or "task.start" or "task.move":
@@ -247,24 +248,9 @@ public sealed partial class Assistant(Kernel k)
                 if (i.Name == "task.move")
                 {
                     var d = Date(i["when"]!); if (d.At is not { } to) return new($"When should I move {name} to?", null, g);
-                    var old = Reminding(found);
-                    return await Act("task.write", new { ids = found.Select(x => x.Id).ToArray(), due = to }, $"Move {name}", text, _ =>
-                    {
-                        foreach (var x in found) k.Work.Move(x.Id, to);
-                        foreach (var r in old) k.Reminders.Cancel(r.Id);
-                        var moved = old.Count > 0 ? k.Reminders.Add(to, old[0].Text, old[0].Kind, old[0].Lang) : null;
-                        return Task.FromResult(new Outcome(true, $"Moved {name} to {(d.HasTime ? Phrase.Clock(to) + " " : "")}{Phrase.Day(to, now)}.", k.Work.Get(t.Id)?.Due == to));
-                    }, g, c: c);
+                    return await Move(found, to, Reminding(found), $"Moved {name} to {(d.HasTime ? Phrase.Clock(to) + " " : "")}{Phrase.Day(to, now)}.", text, g, c);
                 }
-                var end = i.Name == "task.done" ? Status.Done : Status.Dropped;
-                // Its reminders go with it, or they would keep ringing for something that is finished.
-                var ringing = all ? k.Reminders.Waiting().Where(r => r.Kind == "note").ToList() : Reminding(found);
-                return await Act("task.write", new { ids = found.Select(x => x.Id).ToArray(), to = end }, end == Status.Done ? $"Mark {name} done" : $"Delete {name}", text, _ =>
-                {
-                    foreach (var x in found) k.Work.Set(x.Id, end);
-                    foreach (var r in ringing) k.Reminders.Cancel(r.Id);
-                    return Task.FromResult(new Outcome(true, L(g, $"{(end == Status.Done ? "Done" : "Deleted")}: {(all ? name : t.Title)}.", $"Ho gaya: {t.Title}.", $"हो गया: {t.Title}।"), found.All(x => k.Work.Get(x.Id)?.Open == false)));
-                }, g, undo: () => { foreach (var x in found) k.Work.Set(x.Id, x.Status); foreach (var r in ringing) k.Reminders.Add(r.At, r.Text, r.Kind, r.Lang); return Task.FromResult(new Outcome(true, "")); }, c: c);
+                return await Finish(found, i.Name == "task.done" ? Status.Done : Status.Dropped, all ? k.Reminders.Waiting().Where(r => r.Kind == "note").ToList() : Reminding(found), all ? name : t.Title, text, g, c);
             }
             case "deals":
             {

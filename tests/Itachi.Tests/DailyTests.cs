@@ -24,6 +24,22 @@ public class DailyTests : IDisposable
         Assert.Equal(new[] { end, end }, k.Work.All(false).Select(t => t.Status)); Assert.Empty(k.Reminders.Waiting()); Assert.Empty(k.Work.All()); Assert.Contains("Ali'yi ara", r.Text);
     }
 
+    [Fact] public async Task The_tasks_window_lists_twins_once_and_changes_them_together()
+    {
+        foreach (var _ in new[] { 1, 2 }) { k.Work.Add("Ali'yi ara", due: _clock.Now.AddHours(-1)); k.Reminders.Add(_clock.Now.AddHours(1), "Ali'yi ara", "note", "en"); }
+        var row = Assert.Single(k.Assistant.Board()); Assert.Equal(2, row.Count); Assert.True(row.Late);
+        await k.Assistant.Manage("rename", row.Id, "Veli'yi ara"); Assert.All(k.Work.All(), t => Assert.Equal("Veli'yi ara", t.Title)); Assert.All(k.Reminders.Waiting(), r => Assert.Equal("Veli'yi ara", r.Text));
+        await k.Assistant.Manage("tomorrow", row.Id, null); Assert.All(k.Work.All(), t => Assert.Equal(_clock.Now.LocalDateTime.Date.AddDays(1), t.Due!.Value.LocalDateTime.Date));
+        await k.Assistant.Manage("delete", row.Id, null); Assert.DoesNotContain(k.Work.All(false), t => t.Open); Assert.Equal(0, k.Reminders.Waiting().Count);
+    }
+
+    [Fact] public async Task A_task_added_on_screen_with_a_time_will_ring()
+    {
+        await k.Assistant.Manage("add", null, "rapor gönder yarın saat 15'te");
+        Assert.Single(k.Work.All()); Assert.Equal(15, Assert.Single(k.Reminders.Waiting()).At.LocalDateTime.Hour);
+        await k.Assistant.Manage("done", k.Work.All()[0].Id, null); Assert.Equal(0, k.Work.All().Count); Assert.Equal(0, k.Reminders.Waiting().Count);
+    }
+
     [Fact] public async Task With_several_tasks_an_unnamed_close_asks_which()
     {
         k.Work.Add("Ali'yi ara"); k.Work.Add("Raporu gönder");
