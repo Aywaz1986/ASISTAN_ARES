@@ -43,6 +43,18 @@ public sealed class Work(Db db, EventLog events, Memory memory, IClock clock)
         return scored.Count == 0 || scored.Count > 1 && scored[0].s == scored[1].s ? null : scored[0].t;
     }
 
+    /// <summary>The task meant by these words, together with every other open task of the very same name. A reminder
+    /// given twice leaves two, and asking "which one?" between identical names would leave no way to close either.</summary>
+    public List<WorkTask> Named(string words)
+    {
+        var want = Memory.Norm(words).Split(' ').Where(w => w.Length > 2).ToHashSet(); if (want.Count == 0) return [];
+        var open = All(); var exact = open.Where(t => Memory.Norm(t.Title) == Memory.Norm(words)).ToList(); if (exact.Count > 0) return exact;
+        var scored = open.Select(t => (t, s: Memory.Norm(t.Title + " " + memory.ById(t.Project)?.Name).Split(' ').ToHashSet().Count(want.Contains))).Where(x => x.s > 0).OrderByDescending(x => x.s).ToList();
+        if (scored.Count == 0) return [];
+        var best = scored.Where(x => x.s == scored[0].s).Select(x => x.t).ToList();
+        return best.Select(t => Memory.Norm(t.Title)).Distinct().Count() == 1 ? best : [];
+    }
+
     public WorkTask Add(string title, string stage = "general", string? project = null, int? minutes = null, DateTimeOffset? due = null, bool hard = false, int weight = 2, Actor actor = Actor.Owner,
         Certainty certainty = Certainty.Confirmed, string source = "owner", string? waitingOn = null, params string[] needs)
     {

@@ -15,6 +15,29 @@ public class DailyTests : IDisposable
     Task<Reply> Ask(string t, string via = "cli") => k.Assistant.Ask(t, via, false);
     public void Dispose() { k.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
 
+    // The same reminder given twice left two tasks of one name, and neither could be closed.
+    [Theory] [InlineData("Ali'yi ara görevini kapat", Status.Done)] [InlineData("Ali'yi ara görevini sil", Status.Dropped)] [InlineData("görevi kapat", Status.Done)]
+    public async Task Closing_a_task_closes_its_twin_and_its_reminders(string said, Status end)
+    {
+        foreach (var _ in new[] { 1, 2 }) { k.Work.Add("Ali'yi ara", due: _clock.Now.AddHours(1)); k.Reminders.Add(_clock.Now.AddHours(1), "Ali'yi ara", "note", "en"); }
+        var r = await Ask(said);
+        Assert.Equal(new[] { end, end }, k.Work.All(false).Select(t => t.Status)); Assert.Empty(k.Reminders.Waiting()); Assert.Empty(k.Work.All()); Assert.Contains("Ali'yi ara", r.Text);
+    }
+
+    [Fact] public async Task With_several_tasks_an_unnamed_close_asks_which()
+    {
+        k.Work.Add("Ali'yi ara"); k.Work.Add("Raporu gönder");
+        await Ask("görevi kapat"); Assert.Equal(2, k.Work.All().Count);
+    }
+
+    [Fact] public async Task A_task_can_be_moved_to_tomorrow_with_its_reminder()
+    {
+        k.Work.Add("Ali'yi ara", due: _clock.Now.AddHours(1)); k.Reminders.Add(_clock.Now.AddHours(1), "Ali'yi ara", "note", "en");
+        await Ask("Ali'yi ara görevini yarın saat 15'e ertele");
+        var day = _clock.Now.LocalDateTime.Date.AddDays(1).AddHours(15);
+        Assert.Equal(day, Assert.Single(k.Work.All()).Due!.Value.LocalDateTime); Assert.Equal(day, Assert.Single(k.Reminders.Waiting()).At.LocalDateTime);
+    }
+
     [Theory]
     [InlineData("set a timer for 10 minutes", "timer", 15, 20, 18, "")]
     [InlineData("10 minute ka timer lagao", "timer", 15, 20, 18, "")]

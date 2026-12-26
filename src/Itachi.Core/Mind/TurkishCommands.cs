@@ -23,6 +23,15 @@ static class TurkishCommands
 
     static readonly (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Rules =
     [
+        // Tasks come first: "… görevini kapat" is about the task, not a program window.
+        R("task.list", $@"(?:(?:acik|bekleyen|tum) )?(?:gorevler|gorevleri|gorevlerim|gorevlerimi) (?:{Show}|neler)"),
+        R("task.drop", @"(?:tum|butun) (?:gorevleri|hatirlatmalari) (?:sil|temizle|iptal et|kaldir)", ("all", "1")),
+        R("task.done", @"(?:bu )?(?:gorevi|hatirlatmayi) (?:kapat|tamamla|bitir)"),
+        R("task.drop", @"(?:bu )?(?:gorevi|hatirlatmayi) (?:sil|iptal et|kaldir)"),
+        R("task.done", @"(?<task>.+?) (?:gorevini|gorevi|isini|hatirlatmasini|hatirlaticisini) (?:kapat|kapatin|tamamla|bitir|tamamlandi)"),
+        R("task.done", @"(?<task>(?!(?:bunu|onu|sunu) ).+?) (?:gorevini )?(?:tamamladim|bitirdim)"),
+        R("task.drop", @"(?<task>.+?) (?:gorevini|gorevi|hatirlatmasini|hatirlaticisini) (?:sil|iptal et|kaldir)"),
+        R("task.move", @"(?<task>.+?) (?:gorevini|gorevi|hatirlatmasini) (?<when>.+?) (?:ertele|tasi)"),
         R("stop", @"(?:dur|durdur|yeter|her ?seyi (?:durdur|iptal et)|hepsini (?:durdur|iptal et))"),
         R("rest", @"(?:(?:artik|simdi|tamam) )?(?:dinlemeyi (?:birak(?:abilirsin)?|kes|durdur)|uyu(?:yabilirsin)?|uyku(?:ya| moduna) (?:gec(?:ebilirsin|in|sene)?|don)|bekleme moduna gec|beni dinleme|bu kadar)(?: artik)?"),
         R("resume", @"(?:calismaya devam et|tekrar calismaya basla)"),
