@@ -26,6 +26,8 @@ static class TurkishCommands
         // Tasks come first: "… görevini kapat" is about the task, not a program window.
         R("task.list", $@"(?:(?:acik|bekleyen|tum) )?(?:gorevler|gorevleri|gorevlerim|gorevlerimi) (?:{Show}|neler)"),
         R("task.drop", @"(?:tum|butun) (?:gorevleri|hatirlatmalari) (?:sil|temizle|iptal et|kaldir)", ("all", "1")),
+        R("task.restore", @"(?:(?:son )?(?:silinen|sildigim|sildigin) |(?:bu|o) )?(?:gorevi|gorevimi) geri (?:getir|al|yukle)"),
+        R("task.restore", @"(?<task>.+?) (?:gorevini|gorevi) geri (?:getir|al|yukle)"),
         R("task.done", @"(?:bu )?(?:gorevi|hatirlatmayi) (?:kapat|tamamla|bitir)"),
         R("task.drop", @"(?:bu )?(?:gorevi|hatirlatmayi) (?:sil|iptal et|kaldir)"),
         R("task.done", @"(?<task>.+?) (?:gorevini|gorevi|isini|hatirlatmasini|hatirlaticisini) (?:kapat|kapatin|tamamla|bitir|tamamlandi)"),
@@ -36,7 +38,7 @@ static class TurkishCommands
         R("rest", @"(?:(?:artik|simdi|tamam) )?(?:dinlemeyi (?:birak(?:abilirsin)?|kes|durdur)|uyu(?:yabilirsin)?|uyku(?:ya| moduna) (?:gec(?:ebilirsin|in|sene)?|don)|bekleme moduna gec|beni dinleme|bu kadar)(?: artik)?"),
         R("resume", @"(?:calismaya devam et|tekrar calismaya basla)"),
         R("continue", @"(?:devam et|devam|kaldigin yerden devam et)"),
-        R("undo", @"(?:geri al|onu geri al|bunu geri al)"),
+        R("undo", @"(?:(?:onu |bunu |son islemi |yaptigini |sildigini )?geri (?:al|getir)|(?:son )?(?:silineni|sildigini|sildigimi) geri (?:al|getir))"),
         R("quiet.on", @"(?:sessiz ol|sus|sessiz moda gec|sessiz modu ac|rahatsiz etme)"),
         R("quiet.off", @"(?:konusabilirsin|sessiz modu kapat|sesini ac)"),
         R("settings.open", $@"(?:itachi )?ayarlar(?:i|ini)? {Show}"),
@@ -114,7 +116,7 @@ static class TurkishCommands
         R("remember", @"(?:unutma|aklinda tut|hafizana (?:al|kaydet)|not al)(?: ki)?[ :,]+(?<fact>.+?)"),
 
         R("remind.list", $@"(?:(?:aktif|bekleyen) )?(?:hatirlaticilar|hatirlaticilari|hatirlaticilarim|hatirlaticilarimi|zamanlayicilar|zamanlayicilari|alarmlar|alarmlari) (?:{Show}|neler)"),
-        R("remind.list", @"(?:(?<all>tum|butun) )?(?:hatirlatici|zamanlayici|sayac|alarm)(?:lar|lari|yi|i|ciyi)? (?:iptal et|sil|kapat|durdur)", ("cancel", "1")),
+        R("remind.list", @"(?:(?<all>tum|butun) )?(?:(?:kurdugum|kurdugun|kurulu|aktif|bekleyen|son|su|bu) )?(?:(?:\d+|yarim) (?:saniye|dakika|dk|saat)(?:lik)? )?(?:hatirlatici|zamanlayici|sayac|alarm|geri sayim)(?:lar)?(?:imi|ini|yi|mi|i|ciyi)? (?:iptal et|iptal edin|iptal eder misin|iptal edebilir misin|sil|kapat|durdur|kaldir)", ("cancel", "1")),
         R("remind", @"(?:(?:\d+|yarim) (?:saniye|dakika|dk|saat)(?:lik)? )?(?:bir )?(?:zamanlayici|sayac|geri sayim) (?:kur|baslat|ayarla)", ("timer", "1")),
         R("remind", @".+? (?:zamanlayici|sayac|geri sayim) (?:kur|baslat|ayarla)", ("timer", "1")),
         R("remind", @".*?(?:beni .*uyandir(?:in)?|uyandir beni|alarm (?:kur|ayarla))", ("wake", "1")),

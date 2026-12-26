@@ -297,6 +297,13 @@ public sealed partial class Assistant
         }, g, undo: () => { k.Reminders.Cancel(made!.Id); if (task != null) k.Work.Set(task.Id, Status.Dropped); return Task.FromResult(new Outcome(true, "")); }, c: c);
     }
 
+    /// <summary>Lists or cancels timers and reminders for the live voice, the same way a typed command does.</summary>
+    public Task<Reply> Timers(string sentence, bool cancel, bool all, CancellationToken c)
+    {
+        var slots = new Dictionary<string, string>(); if (cancel) slots["cancel"] = "1"; if (all) slots["all"] = "1";
+        return Reminders(new("remind.list", "en", slots), sentence, "en", c);
+    }
+
     async Task<Reply> Reminders(Intent i, string text, string g, CancellationToken c)
     {
         var now = k.Clock.Now; var w = k.Reminders.Waiting(); if (w.Count == 0) return new(g == "tr" ? "Kurulu zamanlayıcı veya hatırlatıcı yok." : L(g, "No timers or reminders are set.", "Koi timer ya reminder set nahi hai.", "कोई टाइमर या रिमाइंडर सेट नहीं है।"), null, g);

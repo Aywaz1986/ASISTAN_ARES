@@ -69,6 +69,7 @@ public sealed partial class Assistant(Kernel k)
             try { r = many != null ? await Steps(null, many, 0, lang, _run.Token) : i != null ? await Fast(i, text, _run.Token) : await Deep(text, lang, _run.Token); }
             catch (OperationCanceledException) { if (i == null && many == null) _cut = text; r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang); }
             catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or ArgumentException or UnauthorizedAccessException or IOException) { Log.Error("ask", e); r = new(Plainly(e, lang), Note(Plainly(e, lang), "warn"), lang); k.Sound("error"); }
+            catch (Exception e) { Log.Error("ask", e); var why = i?.Lang == "tr" ? $"Bunu yaparken bir hata oldu: {e.GetType().Name}: {e.Message}" : $"Something went wrong doing that: {e.GetType().Name}: {e.Message}"; r = new(why, Note(why, "warn"), lang); k.Sound("error"); }
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private };
             if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'itachi',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
             if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
@@ -175,9 +176,8 @@ public sealed partial class Assistant(Kernel k)
         switch (i.Name)
         {
             case "resume": k.Guardian.Resume(Origin.Owner); return Say("I'm working again.", "Main wapas kaam par hoon.", "मैं फिर से काम पर हूँ।");
-            case "undo":
-                if (!_undo.TryPop(out var u)) return g == "tr" ? new("Geri alınacak bir şey yok.", null, g) : Say("There's nothing to undo.", "Undo karne ko kuch nahi hai.", "वापस करने के लिए कुछ नहीं है।");
-                var uo = await u.Do(); return new(uo.Ok ? g == "tr" ? "Geri aldım." : L(g, $"Undone: {u.What}.", $"Wapas kar diya: {u.What}.", $"वापस कर दिया: {u.What}।") : uo.Message);
+            case "undo": return await UndoLast(g);
+            case "task.restore": return await Restore(i["task"], g, text, c);
             case "approve" or "decline":
             {
                 var p = k.Guardian.Pending(); if (p.Count == 0) return Say("There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।");

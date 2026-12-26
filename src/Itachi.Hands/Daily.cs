@@ -9,18 +9,32 @@ namespace Itachi.Hands;
 public static class Sound
 {
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerator { }
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnumerator_ { int EnumAudioEndpoints(int flow, int mask, out nint all); int GetDefaultAudioEndpoint(int flow, int role, out IDevice d); }
-    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IDevice { int Activate(ref Guid id, int ctx, nint p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnumerator_ { [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out nint all); [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IDevice d); }
+    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IDevice { [PreserveSig] int Activate(ref Guid id, int ctx, nint p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IVolume
     {
-        int RegisterControlChangeNotify(nint p); int UnregisterControlChangeNotify(nint p); int GetChannelCount(out uint n); int SetMasterVolumeLevel(float db, nint ctx); int SetMasterVolumeLevelScalar(float v, nint ctx); int GetMasterVolumeLevel(out float db); int GetMasterVolumeLevelScalar(out float v);
-        int SetChannelVolumeLevel(uint c, float db, nint ctx); int SetChannelVolumeLevelScalar(uint c, float v, nint ctx); int GetChannelVolumeLevel(uint c, out float db); int GetChannelVolumeLevelScalar(uint c, out float v); int SetMute([MarshalAs(UnmanagedType.Bool)] bool on, nint ctx); int GetMute([MarshalAs(UnmanagedType.Bool)] out bool on);
+        [PreserveSig] int RegisterControlChangeNotify(n[PreserveSig] int p); [PreserveSig] int UnregisterControlChangeNotify(n[PreserveSig] int p); [PreserveSig] int GetChannelCount(out u[PreserveSig] int n); [PreserveSig] int SetMasterVolumeLevel(float db, n[PreserveSig] int ctx); [PreserveSig] int SetMasterVolumeLevelScalar(float v, n[PreserveSig] int ctx); [PreserveSig] int GetMasterVolumeLevel(out float db); [PreserveSig] int GetMasterVolumeLevelScalar(out float v);
+        [PreserveSig] int SetChannelVolumeLevel(u[PreserveSig] int c, float db, n[PreserveSig] int ctx); [PreserveSig] int SetChannelVolumeLevelScalar(u[PreserveSig] int c, float v, n[PreserveSig] int ctx); [PreserveSig] int GetChannelVolumeLevel(u[PreserveSig] int c, out float db); [PreserveSig] int GetChannelVolumeLevelScalar(u[PreserveSig] int c, out float v); [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool on, n[PreserveSig] int ctx); [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool on);
     }
+    static readonly object Gate = new();
+    /// <summary>One caller at a time, and a second and third try: Windows' sound objects now and then refuse the first, for instance while a device is changing.</summary>
     static T With<T>(Func<IVolume, T> f)
     {
-        var e = (IEnumerator_)new Enumerator(); if (e.GetDefaultAudioEndpoint(0, 1, out var d) != 0) throw new InvalidOperationException("There are no speakers connected."); var id = typeof(IVolume).GUID; Marshal.ThrowExceptionForHR(d.Activate(ref id, 23, 0, out var o)); var v = (IVolume)o;
-        try { return f(v); } finally { Marshal.ReleaseComObject(o); Marshal.ReleaseComObject(d); Marshal.ReleaseComObject(e); }
+        lock (Gate)
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    var e = (IEnumerator_)new Enumerator(); if (e.GetDefaultAudioEndpoint(0, 1, out var d) != 0) throw new InvalidOperationException("There are no speakers connected.");
+                    var id = typeof(IVolume).GUID; Marshal.ThrowExceptionForHR(d.Activate(ref id, 23, 0, out var o)); return f((IVolume)o);
+                }
+                catch (Exception x) when (x is COMException or InvalidCastException or InvalidComObjectException)
+                {
+                    if (attempt >= 3) throw new InvalidOperationException($"Windows wouldn't give me the volume control ({x.GetType().Name} 0x{x.HResult:X8}).", x);
+                    Thread.Sleep(150);
+                }
+            }
     }
     public static (int Level, bool Muted) Read() => With(v => { v.GetMasterVolumeLevelScalar(out var x); v.GetMute(out var m); return ((int)Math.Round(x * 100), m); });
     public static Outcome Set(int? level = null, bool? mute = null)

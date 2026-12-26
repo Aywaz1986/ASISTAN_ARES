@@ -31,6 +31,36 @@ public sealed class TurkishReplyTests : IDisposable
         Assert.Equal("Hatırlatacağım (yarın 15:00): Ali'yi aramayı.", await Ask("yarın saat 15'te Ali'yi aramayı hatırlat"));
     }
 
+    [Fact] public async Task A_deleted_task_comes_back_when_asked()
+    {
+        await Ask("görev ekle ilaç al"); await Ask("ilaç al görevini sil");
+        Assert.Equal("Geri getirildi: İlaç al.", await Ask("silinen görevi geri getir"));
+        await Ask("ilaç al görevini sil");
+        Assert.Equal("Geri getirildi: İlaç al.", await Ask("ilaç al görevini geri getir"));
+        Assert.Single(k.Work.All());
+    }
+
+    [Theory]
+    [InlineData("kurduğum sayacı iptal et")]
+    [InlineData("10 dakikalık sayacı iptal et")]
+    [InlineData("zamanlayıcıyı durdur")]
+    [InlineData("sayacımı kapat")]
+    public async Task A_timer_is_cancelled_however_it_is_put(string said)
+    {
+        await Ask("10 dakikalık sayaç kur");
+        Assert.Equal("İptal edildi: Zamanlayıcı.", await Ask(said));
+    }
+
+    [Fact] public async Task The_live_voice_can_cancel_a_timer_and_bring_a_task_back()
+    {
+        var tools = Tools.For(k, k.Assistant, "spoken request", "en", new Run(), (_, _) => { }, _ => { });
+        Task<string> Call(string n, object a) => tools.First(t => t.Name == n).Run(Json.Element(a), default);
+        await Ask("10 dakikalık sayaç kur"); await Call("timers", new { @do = "cancel", kind = "timer" }); Assert.Empty(k.Reminders.Waiting());
+        k.Work.Add("Rapor gönder"); await Call("task_set", new { task = "Rapor gönder", status = "dropped" }); Assert.Empty(k.Work.All());
+        await Call("task_set", new { task = "Rapor gönder", status = "todo" }); Assert.Single(k.Work.All());
+        await Call("undo", new { }); Assert.Empty(k.Work.All());
+    }
+
     [Theory]
     [InlineData("Google Chrome is open.", "Google Chrome açıldı.")]
     [InlineData("Word is open, but Windows wouldn't let me bring it forward.", "Word açık, ama Windows öne getirmeme izin vermedi.")]

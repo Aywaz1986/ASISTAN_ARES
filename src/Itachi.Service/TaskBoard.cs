@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Itachi.Core;
 using Itachi.Core.Guardian;
 using Itachi.Core.Mind;
@@ -61,10 +62,40 @@ public sealed partial class Assistant
         return (await Move(found, due, Reminding(found), Itachi.Core.L.T("Task moved."), "screen", "en")).Text;
     }
 
+    public async Task<Reply> UndoLast(string g)
+    {
+        if (!_undo.TryPop(out var u)) return new(g == "tr" ? "Geri alınacak bir şey yok." : L(g, "There's nothing to undo.", "Undo karne ko kuch nahi hai.", "वापस करने के लिए कुछ नहीं है।"), null, g);
+        var o = await u.Do(); return new(o.Ok ? g == "tr" ? "Geri aldım." : L(g, $"Undone: {u.What}.", $"Wapas kar diya: {u.What}.", $"वापस कर दिया: {u.What}।") : o.Message, null, g, Ok: o.Ok);
+    }
+
+    /// <summary>The reminders that ended when a task was deleted, so that bringing the task back brings them back too.</summary>
+    readonly ConcurrentDictionary<string, List<Reminder>> _ended = new();
+
+    public void Ended(string task, List<Reminder> bells) => _ended[task] = bells;
+
+    /// <summary>Brings a deleted task back: the one named, or else the one deleted last. It works however long ago it was deleted.</summary>
+    public async Task<Reply> Restore(string? asked, string g, string text, CancellationToken c = default)
+    {
+        var gone = k.Work.All(open: false).Where(t => t.Status == Status.Dropped).OrderByDescending(t => t.Updated).ToList();
+        var want = Memory.Norm(asked ?? "");
+        var last = gone.FirstOrDefault(t => want.Length == 0 || Memory.Norm(t.Title) == want) ?? gone.FirstOrDefault(t => want.Length > 0 && Memory.Norm(t.Title).Contains(want));
+        if (last == null) return new(g == "tr" ? "Geri getirilecek silinmiş bir görev bulamadım." : "I can't find a deleted task to bring back.", null, g, Ok: false);
+        if (k.Work.All().Any(t => Memory.Norm(t.Title) == Memory.Norm(last.Title))) return new(g == "tr" ? $"“{last.Title}” zaten listede." : $"“{last.Title}” is already on the list.", null, g);
+        // Twins that were deleted together come back together; ones deleted long before stay deleted.
+        var found = gone.Where(t => Memory.Norm(t.Title) == Memory.Norm(last.Title) && (last.Updated - t.Updated).Duration() < TimeSpan.FromSeconds(2)).ToList();
+        var bells = found.SelectMany(t => _ended.TryGetValue(t.Id, out var r) ? r : []).DistinctBy(r => r.Id).Where(r => r.At > k.Clock.Now).ToList(); var rung = new List<Reminder>();
+        return await Act("task.write", new { ids = found.Select(x => x.Id).ToArray(), to = Status.Todo }, $"Bring back “{last.Title}”", text, _ =>
+        {
+            foreach (var x in found) k.Work.Set(x.Id, Status.Todo);
+            foreach (var r in bells) rung.Add(k.Reminders.Add(r.At, r.Text, r.Kind, r.Lang));
+            return Task.FromResult(new Outcome(true, g == "tr" ? $"Geri getirildi: {last.Title}." : $"Brought back: {last.Title}.", found.All(x => k.Work.Get(x.Id)?.Open == true)));
+        }, g, undo: () => { foreach (var x in found) k.Work.Set(x.Id, Status.Dropped); foreach (var r in rung) k.Reminders.Cancel(r.Id); return Task.FromResult(new Outcome(true, "")); }, c: c);
+    }
+
     Task<Reply> Finish(List<WorkTask> found, Status end, List<Reminder> ringing, string said, string text, string g, CancellationToken c = default) =>
         Act("task.write", new { ids = found.Select(x => x.Id).ToArray(), to = end }, end == Status.Done ? $"Mark “{said}” done" : $"Delete “{said}”", text, _ =>
         {
-            foreach (var x in found) k.Work.Set(x.Id, end);
+            foreach (var x in found) { k.Work.Set(x.Id, end); if (end == Status.Dropped) _ended[x.Id] = ringing; }
             // Its reminders go with it, or they would keep ringing for something that is finished.
             foreach (var r in ringing) k.Reminders.Cancel(r.Id);
             return Task.FromResult(new Outcome(true, $"{(g == "tr" ? end == Status.Done ? "Tamamlandı" : "Silindi" : end == Status.Done ? "Done" : "Deleted")}: {said}.", found.All(x => k.Work.Get(x.Id)?.Open == false)));
