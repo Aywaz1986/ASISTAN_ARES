@@ -20,29 +20,30 @@ public sealed partial class Assistant
     /// <param name="op">add, done, delete, rename, hour, tonight, tomorrow, week or when.</param>
     public async Task<string> Manage(string op, string? id, string? value)
     {
-        var now = k.Clock.Now; var turkish = L.Culture;
+        var now = k.Clock.Now; var turkish = Itachi.Core.L.Culture;
+        (DateTimeOffset? At, string Text, bool HasTime) Date(string s) => When.Parse(s, now, Routine.From(k.Settings).End);
         if (op == "add")
         {
-            var d = Date(value ?? ""); var title = d.Text.Trim(); if (title.Length < 2) return L.T("Write what the task is.");
+            var d = Date(value ?? ""); var title = d.Text.Trim(); if (title.Length < 2) return Itachi.Core.L.T("Write what the task is.");
             title = char.ToUpper(title[0], turkish) + title[1..]; WorkTask? made = null; Reminder? bell = null;
             return (await Act("task.write", new { title, due = d.At }, $"Add “{title}”", "screen", _ =>
             {
                 made = k.Work.Add(title, due: d.At, minutes: 30, source: "screen"); if (d.HasTime && d.At > now) bell = k.Reminders.Add(d.At!.Value, title, "note", "en");
-                return Task.FromResult(new Outcome(true, L.T("Task added."), k.Work.Get(made.Id) != null));
+                return Task.FromResult(new Outcome(true, Itachi.Core.L.T("Task added."), k.Work.Get(made.Id) != null));
             }, "en", undo: () => { k.Work.Set(made!.Id, Status.Dropped); if (bell != null) k.Reminders.Cancel(bell.Id); return Task.FromResult(new Outcome(true, "")); })).Text;
         }
-        if (k.Work.Get(id ?? "") is not { Open: true } t) return L.T("That task is already gone.");
+        if (k.Work.Get(id ?? "") is not { Open: true } t) return Itachi.Core.L.T("That task is already gone.");
         var found = k.Work.All().Where(x => Memory.Norm(x.Title) == Memory.Norm(t.Title)).ToList();
         if (op is "done" or "delete") return (await Finish(found, op == "done" ? Status.Done : Status.Dropped, Reminding(found), t.Title, "screen", "en")).Text;
         if (op == "rename")
         {
-            var title = (value ?? "").Trim(); if (title.Length < 2) return L.T("Write what the task is.");
+            var title = (value ?? "").Trim(); if (title.Length < 2) return Itachi.Core.L.T("Write what the task is.");
             var bells = Reminding(found); var new_ = new List<Reminder>();
             return (await Act("task.write", new { t.Id, title }, $"Rename “{t.Title}”", "screen", _ =>
             {
                 foreach (var x in found) k.Work.Rename(x.Id, title);
                 foreach (var r in bells) { k.Reminders.Cancel(r.Id); new_.Add(k.Reminders.Add(r.At, title, r.Kind, r.Lang)); }
-                return Task.FromResult(new Outcome(true, L.T("Task renamed."), k.Work.Get(t.Id)?.Title == title));
+                return Task.FromResult(new Outcome(true, Itachi.Core.L.T("Task renamed."), k.Work.Get(t.Id)?.Title == title));
             }, "en", undo: () => { foreach (var x in found) k.Work.Rename(x.Id, x.Title); foreach (var r in new_) k.Reminders.Cancel(r.Id); foreach (var r in bells) k.Reminders.Add(r.At, r.Text, r.Kind, r.Lang); return Task.FromResult(new Outcome(true, "")); })).Text;
         }
         // A day later keeps the hour it already had; a task with no hour is put at nine in the morning.
@@ -56,8 +57,8 @@ public sealed partial class Assistant
             "when" => Date(value ?? "").At,
             _ => throw new ArgumentException("Unknown change to a task."),
         };
-        if (to is not { } due) return L.T("I couldn't read that date.");
-        return (await Move(found, due, Reminding(found), L.T("Task moved."), "screen", "en")).Text;
+        if (to is not { } due) return Itachi.Core.L.T("I couldn't read that date.");
+        return (await Move(found, due, Reminding(found), Itachi.Core.L.T("Task moved."), "screen", "en")).Text;
     }
 
     Task<Reply> Finish(List<WorkTask> found, Status end, List<Reminder> ringing, string said, string text, string g, CancellationToken c = default) =>
