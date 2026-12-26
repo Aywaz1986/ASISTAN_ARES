@@ -31,5 +31,20 @@ public sealed class TurkishReplyTests : IDisposable
         Assert.Equal("Hatırlatacağım (yarın 15:00): Ali'yi aramayı.", await Ask("yarın saat 15'te Ali'yi aramayı hatırlat"));
     }
 
+    [Theory]
+    [InlineData("Google Chrome is open.", "Google Chrome açıldı.")]
+    [InlineData("Word is open, but Windows wouldn't let me bring it forward.", "Word açık, ama Windows öne getirmeme izin vermedi.")]
+    [InlineData("I can't find an app called foo.", "“foo” adında bir uygulama bulamadım.")]
+    [InlineData("Spotify isn't open.", "Spotify açık değil.")]
+    [InlineData("Volume 40 percent.", "Ses yüzde 40 yapıldı.")]
+    [InlineData("Playing.", "Oynatılıyor.")]
+    [InlineData("I can't find “fatura” in your usual folders, though I stopped after a few seconds.", "“fatura” bulunamadı; arama süre dolduğu için yarıda kaldı.")]
+    [InlineData("3 match. The closest is a.pdf. Say “open it”, or “the second one”.", "3 sonuç var. En yakını: a.pdf. Açmak istediğinizin adını söyleyin.")]
+    [InlineData("Something nobody has written yet.", "Something nobody has written yet.")]
+    [InlineData("Eklendi: İlaç al.", "Eklendi: İlaç al.")]
+    public void What_the_work_reports_is_said_in_Turkish(string english, string turkish) => Assert.Equal(turkish, Itachi.Core.Replies.Turkish(english));
+
+    [Fact] public async Task A_Turkish_command_about_a_window_is_answered_in_Turkish() => Assert.Equal("Qwzxk açık değil.", await Ask("Qwzxk uygulamasını kapat"));
+
     [Fact] public void An_English_command_still_answers_in_English() => Assert.Equal("en", Router.Read("set a timer for 10 minutes")!.Lang);
 }

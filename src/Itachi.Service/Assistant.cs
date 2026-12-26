@@ -102,7 +102,8 @@ public sealed partial class Assistant(Kernel k)
         }
         if (o.Ok && undo != null) _undo.Push((summary, undo));
         if (o.Ok && o.Verified) k.Sound("done"); else if (!o.Ok) k.Sound("error"); // the completion tone means verified, nothing less
-        return new(o.Message, Note(o.Message, o.Ok ? o.Verified ? "normal" : "quiet" : "warn", 5), lang, Ok: o.Ok);
+        var said = lang == "tr" ? Itachi.Core.Replies.Turkish(o.Message) : o.Message;
+        return new(said, Note(said, o.Ok ? o.Verified ? "normal" : "quiet" : "warn", 5), lang, Ok: o.Ok);
     }
 
     public async Task<Reply> Decide(string id, bool yes, string lang = "en")
@@ -158,6 +159,14 @@ public sealed partial class Assistant(Kernel k)
     // ------------------------------------------------------------------ the fast path
 
     async Task<Reply> Fast(Intent i, string text, CancellationToken c)
+    {
+        var r = await Run(i, text, c); if (i.Lang != "tr") return r;
+        // The answer, and the card that shows it, go out in the language of the command.
+        var scene = r.Scene is { } s ? s with { Parts = [.. s.Parts.Select(p => p is Notice n ? n with { Text = Itachi.Core.Replies.Turkish(n.Text) } : p is Agenda { Title: "Found" } a ? a with { Title = "Bulunanlar" } : p)] } : null;
+        return r with { Text = Itachi.Core.Replies.Turkish(r.Text), Scene = scene };
+    }
+
+    async Task<Reply> Run(Intent i, string text, CancellationToken c)
     {
         var g = i.Lang; var now = k.Clock.Now; var r = Routine.From(k.Settings);
         Reply Say(string en, string hl, string hi, Scene? s = null) => new(L(g, en, hl, hi), s, g);
