@@ -11,8 +11,8 @@ public sealed record TaskRow(string Id, string Title, DateTimeOffset? Due, bool 
 public sealed class TasksPanel(Engine e, Words w) : Panel(e, w)
 {
     public override string Id => "tasks"; public override string Name => "Tasks"; public TaskRow[] Items = []; public string? Later; public string Said = ""; public bool Read; public int Page; public float Room = 600;
-    const float Edge_ = 26, Round = 34, Step = 44; readonly List<(float Y, float H)> _rows = [];
-    float Wide => W - Edge_ * 2 - Step * 3 - 8;
+    const float Edge_ = 26, Round = 34, Apart = 44; readonly List<(float Y, float H)> _rows = [];
+    float Wide => W - Edge_ * 2 - Apart * 3 - 8;
     int PerPage => Math.Clamp((int)((Room - 190) / 66), 3, 8);
     public TaskRow[] Shown => [.. Items.Skip(Page * PerPage).Take(PerPage)];
 
@@ -34,8 +34,8 @@ public sealed class TasksPanel(Engine e, Words w) : Panel(e, w)
             Text(t.Late ? $"{L.T("Late")}  ·  {due}" : due, Role.Numeral, 13.5f, Edge_, y, Wide, t.Late ? Tone.Amber : Tone.Faint, d, 1, hot: 0);
             var over = Hover && In(Edge_, y + 18, Wide, h - (t.Id == Later ? 60 : 18)); Touches.Add(new($"rename.{t.Id}", Edge_, y + 18, Wide, h - (t.Id == Later ? 60 : 18)));
             Text(t.Title, Role.Title, 17.5f, Edge_, y + 20, Wide, over ? Ink : Tone.Ice, d + .03f, 2);
-            var x = W - Edge_ - Step * 3 + 6;
-            Mark($"done.{t.Id}", "\uE73E", x, y + 8, Tone.Good, d); Mark($"later.{t.Id}", "\uE823", x + Step, y + 8, Accent, d + .02f, t.Id == Later); Mark($"delete.{t.Id}", "\uE74D", x + Step * 2, y + 8, Tone.Amber, d + .04f);
+            var x = W - Edge_ - Apart * 3 + 6;
+            Mark($"done.{t.Id}", "\uE73E", x, y + 8, Tone.Good, d); Mark($"later.{t.Id}", "\uE823", x + Apart, y + 8, Accent, d + .02f, t.Id == Later); Mark($"delete.{t.Id}", "\uE74D", x + Apart * 2, y + 8, Tone.Amber, d + .04f);
             if (t.Id == Later)
             {
                 (string Op, string Name)[] when = [("hour", "1 hour"), ("tonight", "Tonight"), ("tomorrow", "Tomorrow"), ("week", "Next week"), ("when", "Other…")]; var bw = (W - Edge_ * 2 - 4 * 6) / 5;
