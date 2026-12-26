@@ -27,7 +27,7 @@ public class DailyTests : IDisposable
         var w = Assistant.When_(said, kind, _clock.Now)!.Value; Assert.Equal((h, m, day), (w.At.LocalDateTime.Hour, w.At.LocalDateTime.Minute, w.At.LocalDateTime.Day)); Assert.Equal(what, w.What);
     }
 
-    [Theory] [InlineData("CLOSE THE ARES")] [InlineData("close the Ares.")] [InlineData("Hey Ares, close the Ares")] [InlineData("Ares'i kapat")] [InlineData("kendini kapat")]
+    [Theory] [InlineData("CLOSE THE ARES")] [InlineData("close the Ares.")] [InlineData("Hey Ares, close the Ares")] [InlineData("Ares'i kapat")] [InlineData("kendini kapat")] [InlineData("Close The Aras")] [InlineData("Aras'ı kapat")] [InlineData("Hey Aras, close the Aras")]
     public void Closing_Ares_is_its_own_command(string said) => Assert.Equal("app.quit", Itachi.Core.Mind.Router.Read(said)?.Name);
 
     [Fact] public async Task Closing_Ares_asks_the_host_to_end_without_an_AI()
