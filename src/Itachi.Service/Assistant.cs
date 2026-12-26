@@ -41,8 +41,8 @@ public sealed partial class Assistant(Kernel k)
 
     public static string? Answering(string text)
     {
-        var t = text.Trim().TrimEnd('.', '!', '।').ToLowerInvariant();
-        return Regex.IsMatch(t, @"^(yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो|(?:evet[, ]+)?(?:onayl[ıI]yorum|onayla|onay veriyorum|[iİ]zin veriyorum)|evet)$") ? "approve" : Regex.IsMatch(t, @"^(no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो|(?:hay[ıI]r[, ]+)?(?:onaylam[ıI]yorum|reddet|reddediyorum|vazgeç|yapma)|hay[ıI]r)$") ? "decline" : null;
+        var t = Router.Strip(text).TrimEnd('.', '!', '।').ToLowerInvariant();
+        return Regex.IsMatch(t, @"^(yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो|(?:(?:evet|tamam|peki|olur|hadi|lütfen)[,.! ]+)*(?:onayl[ıI]yorum|onayla(?:y[ıI]n)?|onayland[ıI]|onay veriyorum|onay|[iİ]zin veriyorum)(?:[,.! ]+(?:evet|onayla|onayl[ıI]yorum|lütfen|devam et|yap))*|evet)$") ? "approve" : Regex.IsMatch(t, @"^(no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो|(?:(?:hay[ıI]r|yok)[,.! ]+)*(?:onaylam[ıI]yorum|onaylama|reddet|reddediyorum|iptal(?: et)?|vazgeç|yapma)(?:[,.! ]+(?:hay[ıI]r|lütfen))*|hay[ıI]r)$") ? "decline" : null;
     }
 
     public async Task<Reply> Ask(string text, string via = "typed", bool speak = true, CancellationToken outer = default)
@@ -105,11 +105,21 @@ public sealed partial class Assistant(Kernel k)
 
     public async Task<Reply> Decide(string id, bool yes, string lang = "en")
     {
-        var a = k.Guardian.Decide(id, yes, Origin.Owner); if (a == null) return new(L(lang, "There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।"));
-        if (!yes) { _resume.TryRemove(id, out _); _rest = null; return new(L(lang, "Understood. I won't.", "Theek hai, nahi karunga.", "ठीक है, नहीं करूँगा।")); }
+        var a = k.Guardian.Decide(id, yes, Origin.Owner);
+        // However it was answered (voice, key, screen), the box for it goes away. One that had already expired goes too.
+        k.Pipe.Broadcast("approval.done", new { id });
+        if (a == null) return new(L(lang, "There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।"));
+        if (!yes) { _resume.TryRemove(id, out _); _rest = null; Answered(a, false, false, ""); return new(L(lang, "Understood. I won't.", "Theek hai, nahi karunga.", "ठीक है, नहीं करूँगा।")); }
         if (!_resume.TryRemove(id, out var go)) return new(L(lang, "That approval is from before I restarted, so please ask me again.", "Main restart hua tha, please dobara boliye.", "मैं दोबारा शुरू हुआ था, कृपया फिर से कहिए।"));
-        var o = await go(id); k.Sound(o is { Ok: true, Verified: true } ? "done" : o.Ok ? "tick" : "error"); if (o.Ok && _rest is { } rest && rest.Approval == id) { _rest = null; return await Steps(rest.Name, rest.Left, rest.Done, lang, k.Guardian.Stop, rest.All); }
+        var o = await go(id); k.Sound(o is { Ok: true, Verified: true } ? "done" : o.Ok ? "tick" : "error"); Answered(a, true, o.Ok, o.Message); if (o.Ok && _rest is { } rest && rest.Approval == id) { _rest = null; return await Steps(rest.Name, rest.Left, rest.Done, lang, k.Guardian.Stop, rest.All); }
         return new(o.Message, Note(o.Message, o.Ok ? "good" : "warn"));
+    }
+
+    /// <summary>After an answer: the next waiting question comes up, and the voice that asked is told how it ended so it can carry on.</summary>
+    void Answered(Approval a, bool yes, bool ok, string result)
+    {
+        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [new Ask(next.Id, next.Summary + "?", next.Reason)], null, 90)); }
+        if (a.Origin == Origin.Model) k.Voice?.Settled(a.Summary, yes, ok, result);
     }
 
     // ------------------------------------------------------------------ several commands in a row

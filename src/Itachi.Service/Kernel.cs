@@ -24,6 +24,8 @@ public interface IVoice
     void Release() { }
     /// <summary>Stops talking through it; the window stays.</summary>
     void Pause() { }
+    /// <summary>A question it raised has been answered.</summary>
+    void Settled(string summary, bool yes, bool ok, string result) { }
 }
 
 /// <summary>Everything that exists once. Each part can be tested alone; this only introduces them to each other.</summary>

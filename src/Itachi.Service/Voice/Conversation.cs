@@ -185,6 +185,8 @@ public sealed class Conversation : IVoice, IDisposable
         try
         {
             if (State == Talk.Speaking || State == Talk.Thinking || _ears?.Hearing == true) _until = DateTime.UtcNow.AddSeconds(Math.Max(5, k.Settings.Number("voice.followup", 8)));
+            // A question just asked is still waiting for its yes or no, so sleep holds off for a minute.
+            if (State == Talk.Listening && k.Guardian.Pending().Any(p => k.Clock.Now - p.Created < TimeSpan.FromSeconds(60))) _until = DateTime.UtcNow.AddSeconds(Math.Max(5, k.Settings.Number("voice.followup", 8)));
             Reopen(); if (State == Talk.Listening && DateTime.UtcNow > _until) Rest();
             if (_sleepBy is { } by && DateTime.UtcNow > by) { _sleepBy = null; Rest(); }
             if (_live is { Open: true } l && State is Talk.Off or Talk.Waiting && DateTime.UtcNow > _until.AddSeconds(50)) { _live?.Close(); _live = null; } // a forgotten session would spend the free allowance
@@ -272,7 +274,7 @@ public sealed class Conversation : IVoice, IDisposable
                 _replying = _calling = false; Settle(); var eye = _eye; _eye = false; string heard = _heard, said = _said; _heard = _said = ""; _run.Turn(); _piece++; Spoken(heard, eye && said.Length == 0 ? "(Sharingan)" : said);
                 if (_sleepBy != null && said.Length > 0) { _sleepBy = null; Rest(); return; }
                 // Saying it was done is not doing it. Once per request, the model is told that nothing ran.
-                if (!eye && !_checked && heard.Length > 0 && ask == null && _run.Verified + _run.Failed == _acts && Assistant.Claims(said) && !Regex.IsMatch(heard, @"^\s*(did|have|has|had|what|when|which|why|kya|क्या)\b", RegexOptions.IgnoreCase)) { _checked = true; _run.Words = heard; Log.Info("voice claimed without acting; told so"); _ = l.Tell("[Check by ITACHI's own system, not from the owner] You said you did something, but no tool ran, so nothing happened. Call the right tool for the owner's last request now. If none fits, tell them plainly that it has not been done."); }
+                if (!eye && !_checked && _yes == null && heard.Length > 0 && ask == null && _run.Verified + _run.Failed == _acts && Assistant.Claims(said) && !Regex.IsMatch(heard, @"^\s*(did|have|has|had|what|when|which|why|kya|क्या)\b", RegexOptions.IgnoreCase)) { _checked = true; _run.Words = heard; Log.Info("voice claimed without acting; told so"); _ = l.Tell("[Check by ITACHI's own system, not from the owner] You said you did something, but no tool ran, so nothing happened. Call the right tool for the owner's last request now. If none fits, tell them plainly that it has not been done."); }
                 if (_tour != null) { Onward(); return; }
                 _ = _out.Drained().ContinueWith(_ => { if (State == Talk.Speaking && !_replying) Set(Talk.Listening); });
             };
@@ -312,7 +314,7 @@ public sealed class Conversation : IVoice, IDisposable
     /// <summary>A yes or no in the owner's own words answers the question on screen as soon as it is heard, not when the model has finished talking.</summary>
     void Agreed()
     {
-        lock (_agree) if (_yes == null && _heard.Length > 0 && Router.Read(_heard.Trim())?.Name is "approve" or "decline" && k.Guardian.Pending().Count > 0) _yes = k.Assistant.Ask(_heard.Trim(), "voice", false);
+        lock (_agree) if (_yes == null && _heard.Length > 0 && (Router.Read(_heard.Trim())?.Name is "approve" or "decline" || Assistant.Answering(_heard) != null) && k.Guardian.Pending().Count > 0) _yes = k.Assistant.Ask(_heard.Trim(), "voice", false);
     }
     readonly Lock _agree = new(); volatile Task<Reply>? _yes;
     volatile bool _eye, _checked; volatile int _piece; int _acts; bool _asked => DateTime.UtcNow - _speechAt < TimeSpan.FromSeconds(20);
@@ -320,6 +322,15 @@ public sealed class Conversation : IVoice, IDisposable
     {
         if (heard.Trim().Length == 0) return; k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$heard,'','voice'),($now,'itachi',$said,'','voice')", new { now = k.Clock.Now, heard = heard.Trim(), said = said.Trim() });
         var i = Router.Read(heard.Trim()); if (i?.Name is "app.quit") _ = k.Assistant.Ask(heard.Trim(), "voice", false); else if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) _ = k.Assistant.Ask(heard.Trim(), "voice", false);
+    }
+
+    public void Settled(string summary, bool yes, bool ok, string result)
+    {
+        if (_live is not { Open: true } l) return; _until = DateTime.UtcNow.AddSeconds(15);
+        var what = !yes ? $"The owner said no to “{summary}”. It was not done. Do not try it again. Acknowledge in a few words."
+            : ok ? $"The owner approved “{summary}” and ITACHI has already done it: {result} Do not do it again. Carry on now with whatever is left of their request, then say in a few words what happened."
+            : $"The owner approved “{summary}” but it failed: {result} Tell them plainly in a few words.";
+        _ = l.Tell($"[From ITACHI's own system, not from the owner. {what}]");
     }
 
     // Asked to sleep. The written words may not match what the model understood, so its own call counts too.

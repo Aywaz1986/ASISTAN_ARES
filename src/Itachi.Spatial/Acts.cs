@@ -181,6 +181,7 @@ public sealed partial class App
         {
             case "scene": Prepare(d.GetProperty("scene").Deserialize<Scene>(Json.Options)!); break;
             case "clear": CloseAll(false); break;
+            case "approval.done": if (Of("approval") is Approval q && q.Key == d.Str("id")) { q.Dismiss(); Rects(); } break;
             case "panels": Act("voice", d.Str("op") ?? ""); break;
             case "core":
                 _preview = false;
@@ -238,7 +239,7 @@ public sealed partial class App
     {
         if (_hidden) return; if (_eye.Booting && !_greeted) { _waiting = s; return; }
         var head = s.Parts.OfType<Headline>().FirstOrDefault(); var notes = s.Parts.OfType<Notice>().ToArray(); var body = string.Join("\n", notes.Select(x => x.Text)); var keep = Math.Max(s.Seconds, 14);
-        if (s.Parts.OfType<Ask>().FirstOrDefault() is { } ask) { Open(new Approval(_e, _t) { Ask = ask.Text, Detail = ask.Detail ?? body, Key = ask.ApprovalId }); return; }
+        if (s.Parts.OfType<Ask>().FirstOrDefault() is { } ask) { Open(new Approval(_e, _t) { Ask = ask.Text, Detail = ask.Detail ?? body, Key = ask.ApprovalId }, 600); return; } // an approval is only good for ten minutes
         if (s.Parts.OfType<Guide>().FirstOrDefault() is { } gd)
         {
             if (_hud) Hud(false); var old = Of("guide") as GuidePanel; var same = old is { Leaving: < 0 } && old.G.Title == gd.Title; if (!same) foreach (var x in _panels) if (x.Leaving < 0 && x.Id is "knowledge" or "answer" or "guide") x.Dismiss();

@@ -35,7 +35,7 @@ public static class Tools
         // Every effect passes here: origin is the model, never the owner, and taint carries forward.
         async Task<string> Act(string cap, object args, string summary, Func<CancellationToken, Task<Outcome>> f, CancellationToken c, Func<Task<Outcome>>? undo = null, bool named = false)
         {
-            var r = await a.Act(cap, args, summary, trigger, f, lang, Origin.Model, run.Tainted, named, undo: undo, c: c); if (r.Approval is { } id) { asked(id, r.Scene!); return "Waiting for the owner's approval on screen. Do not repeat this. Tell them what you want to do and why."; }
+            var r = await a.Act(cap, args, summary, trigger, f, lang, Origin.Model, run.Tainted, named, undo: undo, c: c); if (r.Approval is { } id) { asked(id, r.Scene!); return "Waiting for the owner's approval, so it is not done yet. Do not repeat this call. Now ask them out loud, in their language, in one short question that says what you are about to do and asks if they approve" + (Capabilities.All[cap].Risk == Risk.Irreversible ? ", and tell them this one has to be approved on screen or with Ctrl+Alt+Y." : "; they can simply say yes or no.") + " Then wait."; }
             // A refusal has to be unmistakable: "You switched this off" once came back to the owner as "I've paused the music".
             if (!r.Ok) { run.Failed++; run.Why = r.Text; return $"NOT DONE. Nothing happened. Reason: {r.Text} Tell the owner plainly that you could not do it."; }
             run.Verified++; return r.Scene?.Parts.OfType<Notice>().Any(n => n.Tone == "quiet") == true ? "Sent, but not confirmed: " + r.Text : r.Text;

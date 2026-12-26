@@ -39,6 +39,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 5.9 Uyanınca ilk cümle kayboluyordu (canlı ses bağlanırken PC'deki tanıyıcıya gidiyordu; günlükte "speech recogniser isn't installed"). Unutulmuş oturumda hemen yenisi açılıyor. Kısık ses için uyandırma eşiği .03 ve yeni yazılışlar (sentetik seslerle ölçüldü; yanlış uyanma biraz artabilir). Aynı dal. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.8 Sesli "uykuya geç" ve yeni söyleyişler; 5.10 görevleri Türkçe listele, kapat, sil, ertele. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [ ] 5.11 Görevler penceresi: alt menüde Görevler düğmesi; tamamla, ertele, sil, adını değiştir, ekle (dal `dilim/5.11-gorev-karti`). Ekran çizimi CI'da yalnız derlenir; Murat'ın testi bekleniyor.
+- [ ] 5.12 Sözlü onay: onay sesle sorulur; sesle/tuşla/ekranda cevaplanınca kutu kapanır, sıradaki soru gelir, canlı ses işe devam eder; "Atlas onayla", "tamam onayla" da anlaşılır (dal `dilim/5.12-sozlu-onay`, 5.11'in üstünde). Murat'ın testi bekleniyor.
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
