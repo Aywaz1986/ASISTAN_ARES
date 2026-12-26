@@ -36,7 +36,7 @@ public sealed partial class Assistant(Kernel k)
         _ = Task.Delay(via == "voice" ? 3500 : 1200).ContinueWith(_ => k.Events.Publish("app.quit", new { via }, Origin.Owner, "assistant"));
     }
 
-    List<Reminder> Reminding(List<WorkTask> tasks) => [.. k.Reminders.Waiting().Where(r => tasks.Any(t => Memory.Norm(t.Title) == Memory.Norm(r.Text)))];
+    internal List<Reminder> Reminding(List<WorkTask> tasks) => [.. k.Reminders.Waiting().Where(r => tasks.Any(t => Memory.Norm(t.Title) == Memory.Norm(r.Text)))];
     Scene TaskCard(List<WorkTask> open) => new("notice", [new Agenda([.. open.Take(8).Select(x => new AgendaItem(x.Title, x.Due is { } d ? Phrase.Clock(d) + " " + Phrase.Day(d, k.Clock.Now) : null, null))], "Tasks")], null, 20);
 
     public static string? Answering(string text)

@@ -41,6 +41,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 5.11 Görevler penceresi: alt menüde Görevler düğmesi; tamamla, ertele, sil, adını değiştir, ekle (dal `dilim/5.11-gorev-karti`). Ekran çizimi CI'da yalnız derlenir; Murat'ın testi bekleniyor.
 - [ ] 5.12 Sözlü onay: onay sesle sorulur; sesle/tuşla/ekranda cevaplanınca kutu kapanır, sıradaki soru gelir, canlı ses işe devam eder; "Atlas onayla", "tamam onayla" da anlaşılır (dal `dilim/5.12-sozlu-onay`, 5.11'in üstünde). Murat'ın testi bekleniyor.
 - [ ] 5.13 Bulma ve açma: uygulama ancak kendi penceresi görülünce "açık" sayılır; dosya/klasör araması seviye seviye yapılır, 8 saniye sürer, yarım kalırsa "yok" demez (dal `dilim/5.13-bulma-acma`, 5.12'nin üstünde). Murat'ın testi bekleniyor.
+- [ ] 5.14 Sesle görev yönetimi: canlı sesin görev aracı aynı adlı görevlerin hepsini siler/tamamlar/taşır (hatırlatmalarıyla); aynı görev iki kez eklenmez (dal `dilim/5.14-ses-gorev`, 5.13'ün üstünde). Murat'ın testi bekleniyor.
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar

@@ -63,7 +63,7 @@ public static class Tools
         }
         var list = new List<Tool>
         {
-            new("plan_read", "The owner's tasks, schedule, deadlines, problems and sponsorships right now.", Obj(new { }), (_, _) =>
+            new("plan_read", "The owner's tasks, schedule, deadlines, problems and sponsorships right now. The owner also changes tasks on screen, so a list from earlier may be out of date: call this again before saying that a task is or isn't there.", Obj(new { }), (_, _) =>
             {
                 run.Private = true; var p = k.Plan(); var now = k.Clock.Now;
                 return Task.FromResult(Json.Write(new { tasks = p.Outlooks.Take(25).Select(o => new { o.Task.Title, o.Task.Stage, minutes = o.Task.Estimate, status = o.Task.Status, due = o.Task.Due is { } d ? Phrase.Day(d, now) : null, planned = Phrase.Day(o.Finish, now), late = o.Late }), issues = k.Issues(p).Take(6).Select(i => new { i.What, i.Recommend }), sponsorships = k.Work.Deals().Select(d => new { brand = k.Memory.ById(d.Brand)?.Name, d.Deliverables, due = d.Deadline, confirmed = d.Certainty == Certainty.Confirmed }) }));
@@ -71,12 +71,26 @@ public static class Tools
             new("task_add", "Add one task to the owner's list.", Obj(new { title = S("short action"), due = S("when, e.g. 'Friday' or 'tomorrow 5 pm'"), minutes = new { type = "integer" } }, "title"), (e, c) =>
             {
                 var t = Need(e, "title"); var d = Date(e.Str("due")); string? id = null;
+                // Asked twice, or retried, must not leave two of the same.
+                if (k.Work.All().Any(x => Itachi.Core.Store.Memory.Norm(x.Title) == Itachi.Core.Store.Memory.Norm(t) && (d == null || x.Due == d))) return Task.FromResult($"“{t}” is already on the list, so nothing was added. Tell them that.");
                 return Act("task.write", new { title = t, due = d }, $"Add “{t}”", _ => { id = k.Work.Add(t, due: d, minutes: (int)Math.Clamp(e.Num("minutes") ?? 30, 5, 600), certainty: Certainty.Proposed, source: "itachi").Id; return Task.FromResult(new Outcome(true, $"Added “{t}”{(d is { } x ? " for " + Phrase.Day(x, k.Clock.Now) : "")}.", k.Work.Get(id) != null)); }, c, () => { k.Work.Set(id!, Status.Dropped); return Task.FromResult(new Outcome(true, "")); });
             }),
-            new("task_set", "Change a task: mark it done, started or dropped, or move its date.", Obj(new { task = S("its title or part of it"), status = new { type = "string", @enum = new[] { "done", "doing", "todo", "dropped" } }, due = S("new date") }, "task"), (e, c) =>
+            new("task_set", "Change a task: mark it done, started or dropped (dropped is how a task is deleted), or move its date. Give the title as plan_read shows it, in its own language, never translated.", Obj(new { task = S("its title or part of it"), status = new { type = "string", @enum = new[] { "done", "doing", "todo", "dropped" } }, due = S("new date") }, "task"), (e, c) =>
             {
-                var t = k.Work.Find(Need(e, "task")) ?? throw new ArgumentException("No task matches that."); var d = Date(e.Str("due")); var was = t.Status;
-                return Act("task.write", new { t.Id, status = e.Str("status"), due = d }, $"Update “{t.Title}”", _ => { if (d != null) k.Work.Move(t.Id, d); if (e.Str("status") is { } s) k.Work.Set(t.Id, Enum.Parse<Status>(s, true)); return Task.FromResult(new Outcome(true, $"Updated “{t.Title}”.", true)); }, c, () => { k.Work.Set(t.Id, was); if (d != null) k.Work.Move(t.Id, t.Due); return Task.FromResult(new Outcome(true, "")); });
+                // Tasks of the very same name are one task to the owner: all of them are changed, never "which one?".
+                var found = k.Work.Named(Need(e, "task"));
+                if (found.Count == 0) { run.Private = true; var open = k.Work.All(); return Task.FromResult(open.Count == 0 ? "NOT DONE. There are no open tasks at all, so it is already gone. Tell the owner that." : "NOT DONE. No single open task matches that. These are all the open tasks now; call again with the exact title of the one they mean, or ask which: " + string.Join(" | ", open.Take(25).Select(x => x.Title))); }
+                var t = found[0]; var d = Date(e.Str("due")); var status = e.Str("status"); var to = status == null ? (Status?)null : Enum.Parse<Status>(status, true);
+                if (d == null && to == null) throw new ArgumentException("Give status or due.");
+                var bells = a.Reminding(found); var rung = new List<Reminder>();
+                return Act("task.write", new { ids = found.Select(x => x.Id).ToArray(), status, due = d }, to == Status.Dropped ? $"Delete “{t.Title}”" : $"Update “{t.Title}”", _ =>
+                {
+                    foreach (var x in found) { if (d != null) k.Work.Move(x.Id, d); if (to is { } s) k.Work.Set(x.Id, s); }
+                    // Its reminders end or move with it, or they would keep ringing for what is finished or for the old time.
+                    if (to is Status.Done or Status.Dropped || d != null) { foreach (var r in bells) k.Reminders.Cancel(r.Id); if (to is not (Status.Done or Status.Dropped) && bells.Count > 0 && d > k.Clock.Now) rung.Add(k.Reminders.Add(d!.Value, bells[0].Text, bells[0].Kind, bells[0].Lang)); }
+                    var sure = found.All(x => k.Work.Get(x.Id) is { } n && (to == null || n.Status == to) && (d == null || n.Due == d));
+                    return Task.FromResult(new Outcome(true, $"{(to == Status.Dropped ? "Deleted" : "Updated")} “{t.Title}”.", sure));
+                }, c, () => { foreach (var x in found) { k.Work.Set(x.Id, x.Status); if (d != null) k.Work.Move(x.Id, x.Due); } foreach (var r in rung) k.Reminders.Cancel(r.Id); if (to is Status.Done or Status.Dropped || d != null) foreach (var r in bells) k.Reminders.Add(r.At, r.Text, r.Kind, r.Lang); return Task.FromResult(new Outcome(true, "")); });
             }),
             new("video_plan", "Start a new video project with its full production pipeline.", Obj(new { title = S("working title"), upload = S("upload date") }, "title"), (e, c) => { var t = Need(e, "title"); var d = Date(e.Str("upload")) ?? k.Clock.Now.AddDays(k.Settings.Number("cadence.days", 3)); return Act("task.write", new { video = t, upload = d }, $"Plan “{t}”", _ => { var (v, ts) = k.Work.StartVideo(t, d, source: "itachi", certainty: Certainty.Proposed); return Task.FromResult(new Outcome(true, $"Planned “{v.Name}” with {ts.Count} steps for {Phrase.Day(d, k.Clock.Now)}.", true)); }, c); }),
             new("memory_search", "Search what the owner has told you or what you have learned.", Obj(new { query = S("a few words") }, "query"), (e, _) => { run.Private = true; var f = k.Memory.Search(Need(e, "query")); return Task.FromResult(f.Count == 0 ? "Nothing saved about that." : string.Join("\n", f.Select(x => $"{x.Entity.Name} | {x.Fact.Key}: {x.Fact.Value} ({x.Fact.Certainty}, from {x.Fact.Source})"))); }),
