@@ -13,7 +13,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- Sıradaki: 3.3 Murat'ın testinde; onaylanınca main'e, sonra 3.4.
+- 3.3 ve 5.1–5.10 main'de (2026-12-26). Sıradaki: 5.11 görev kartı, sonra 3.4.
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
@@ -27,16 +27,17 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 2.2 Gizlilik ayarı, sesli. Ayar kapalıyken Gemini Live mail, hafıza ve eski sohbet araçlarını çalıştıramaz; özel yerel yanıtlar (hafıza, sponsor, ödeme) yalnız ekranda gösterilir (`Voice/Conversation.cs`, `Reply.Private`). Murat onayladı, main'e alındı (2026-12-25). Kapsam dışı: ekran, plan/görevler, takvim, Drive, dosya adları.
 - [x] 3.1 tr-TR i/İ ı/I ve arama. Arama için dört harf tek sayılır (`Core/Basics.cs` `Letters`); servis kültürü sabitlendi. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 3.2 Türkçe tarih ve saat (`Core/Mind/TurkishWhen.cs`, dal `dilim/3.2-turkce-tarih`, 3.1'in üstünde). Murat onayladı, main'e alındı (2026-12-25). Komutlar henüz İngilizce ("remind me …"); Türkçe komut 3.3'te. Saat kuralları: "saat 1–6" öğleden sonra; 7–11 bugün geçmişse akşam; gün söylenip saat söylenmezse 21:00.
-- [ ] 3.3 Temel Türkçe yerel komutlar (`Core/Mind/TurkishCommands.cs`, dal `dilim/3.3-turkce-komut`). Murat'ın testi bekleniyor. Yanıtlar 3.4'e kadar İngilizce.
+- [x] 3.3 Temel Türkçe yerel komutlar (`Core/Mind/TurkishCommands.cs`, dal `dilim/3.3-turkce-komut`). Yanıtlar 3.4'e kadar İngilizce. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [ ] 3.4–3.6 Türkçe yanıtlar — `Service/Assistant.cs` ve diğerleri
-- [ ] 5.1 Gemini Live Türkçe konuşsun (dal `dilim/5.1-turkce-ses`, 3.3'ün üstünde). Dil ayarı Türkçe ise her ses oturumu Türkçe başlar. Murat'ın testi bekleniyor.
+- [x] 5.1 Gemini Live Türkçe konuşsun (dal `dilim/5.1-turkce-ses`, 3.3'ün üstünde). Dil ayarı Türkçe ise her ses oturumu Türkçe başlar. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [ ] 5.2 Çevrimdışı dinleme Türkçe anlasın (`Voice/Speech.cs`: İngilizce/Hintçe dışını Hintçe çözümlüyor)
 - [ ] 5.3 Çevrimdışı Türkçe ses (Kokoro'da Türkçe yok); 3.4–3.6'dan sonra
-- [ ] 5.4 Uyandırma adı "Ares" (dal `dilim/5.4-ares`, 5.1'in üstünde). "Hey Ares" güvenilir; tek başına "Ares" zayıf. Jarvis/Itachi artık uyandırmaz. Uygulamanın görünen adı hâlâ ITACHI. Murat'ın testi bekleniyor.
-- [ ] 5.5 "Close the Ares" komutu çekirdek dahil her şeyi kapatır (dal `dilim/5.5-ares-kapat`, 5.4'ün üstünde). Murat'ın testi bekleniyor.
-- [ ] 5.6 Ad "Atlas" (dal `dilim/5.6-atlas`, 5.5'in üstünde): 5.4 ve 5.5'teki "Ares"in yerine geçer. Murat'ın testi bekleniyor.
-- [ ] 5.7 Sesli "Close the Atlas" kapatmıyordu ("açık değil" diyordu): canlı ses isteği pencere aracına veriyordu. Atlas'ın kendi adı artık her yoldan iki programı da kapatır (aynı dal, 5.6). Murat'ın testi bekleniyor.
-- [ ] 5.9 Uyanınca ilk cümle kayboluyordu (canlı ses bağlanırken PC'deki tanıyıcıya gidiyordu; günlükte "speech recogniser isn't installed"). Unutulmuş oturumda hemen yenisi açılıyor. Kısık ses için uyandırma eşiği .03 ve yeni yazılışlar (sentetik seslerle ölçüldü; yanlış uyanma biraz artabilir). Aynı dal. Murat'ın testi bekleniyor.
+- [x] 5.4 Uyandırma adı "Ares" (dal `dilim/5.4-ares`, 5.1'in üstünde). "Hey Ares" güvenilir; tek başına "Ares" zayıf. Jarvis/Itachi artık uyandırmaz. Uygulamanın görünen adı hâlâ ITACHI. Murat'ın isteğiyle main'e alındı (2026-12-26).
+- [x] 5.5 "Close the Ares" komutu çekirdek dahil her şeyi kapatır (dal `dilim/5.5-ares-kapat`, 5.4'ün üstünde). Murat'ın isteğiyle main'e alındı (2026-12-26).
+- [x] 5.6 Ad "Atlas" (dal `dilim/5.6-atlas`, 5.5'in üstünde): 5.4 ve 5.5'teki "Ares"in yerine geçer. Murat'ın isteğiyle main'e alındı (2026-12-26).
+- [x] 5.7 Sesli "Close the Atlas" kapatmıyordu ("açık değil" diyordu): canlı ses isteği pencere aracına veriyordu. Atlas'ın kendi adı artık her yoldan iki programı da kapatır (aynı dal, 5.6). Murat'ın isteğiyle main'e alındı (2026-12-26).
+- [x] 5.9 Uyanınca ilk cümle kayboluyordu (canlı ses bağlanırken PC'deki tanıyıcıya gidiyordu; günlükte "speech recogniser isn't installed"). Unutulmuş oturumda hemen yenisi açılıyor. Kısık ses için uyandırma eşiği .03 ve yeni yazılışlar (sentetik seslerle ölçüldü; yanlış uyanma biraz artabilir). Aynı dal. Murat'ın isteğiyle main'e alındı (2026-12-26).
+- [x] 5.8 Sesli "uykuya geç" ve yeni söyleyişler; 5.10 görevleri Türkçe listele, kapat, sil, ertele. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
