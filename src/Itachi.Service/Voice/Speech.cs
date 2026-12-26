@@ -35,7 +35,7 @@ public sealed class Ears : IDisposable
     }
 
     /// <summary>How readily the name is heard: more boost or a lower threshold wakes more easily, and more often by mistake. Set from the bench in tests/Itachi.VoiceLab.</summary>
-    public static float Boost = 2.0f, Sure = .10f;
+    public static float Boost = 2.0f, Sure = .10f, BareBoost = 1.5f, BareSure = .25f;
 
     public void EnableWake(bool on)
     {
@@ -45,14 +45,15 @@ public sealed class Ears : IDisposable
         var file = Path.Combine(Path.GetTempPath(), $"itachi-names-{Guid.NewGuid():n}.txt"); File.WriteAllText(file, Names(), new UTF8Encoding(false)); c.KeywordsFile = file;
         try { _spot = new(c); _wake = _spot.CreateStream(); } finally { try { File.Delete(file); } catch (IOException) { } }
     }
-    /// <summary>Spellings of the name in the spotter's own word pieces, covering how people say it.</summary>
+    /// <summary>Spellings of "Ares" in the spotter's own word pieces, taken from what this model hears across Turkish and English voices.</summary>
     static string Names()
     {
         var known = File.ReadLines(Where.Kws("tokens.txt")).Select(l => l.Split(' ')[0]).ToHashSet();
-        // Taken from what this model really hears across 15 voices, not from how the name is spelled.
-        string[] say = ["▁IT A CH I", "▁IT ▁A R CH I", "▁IT ▁A R CH I E", "▁IT ▁A R CH Y", "▁IT ' S ▁A R CH I", "▁IT AL CH I", "▁IT ▁TA CH I", "▁IT ▁TA UGH T CH Y", "▁IT ▁TA UGH T ▁YOU", "▁IT AL TI", "▁IT ▁A R G Y", "▁IT ▁TA UN CH Y", "▁IT ▁A CH I", "▁AT TA CH I", "▁AT TA CH Y", "▁AT TA CH E", "▁HE Y ▁AT TA CH I", "▁HE Y ▁IT ▁A R CH I", "▁E T A CH I", "▁IT ▁DA R K I",
-            "▁JA V AS", "▁JA R VI S", "▁JA R V IS", "▁JA R V I S", "▁JA V AS T", "▁JA D A VI CE", "▁JE DI VI S", "▁JE T ▁OF ▁HIS", "▁JU D A VI CE", "▁HE Y ▁JA V AS", "▁HE Y ▁JA R VI S", "▁PA Y ▁JA V AS", "▁PA Y ▁JA R VI S"];
-        return string.Join('\n', say.Where(s => s.Split(' ').All(known.Contains)).Select(s => s + (s.Contains("▁J") ? " @JARVIS" : " @ITACHI")));
+        string[] hey = ["▁HE Y ▁ARE S", "▁HE Y ▁A R R IES", "▁HE Y ▁HA R R IES", "▁HE Y ▁A IR ES", "▁HE Y ▁A R RI S", "▁HE Y ▁A RI S", "▁HE Y ▁A U DI CE", "▁HE Y ▁A R T IST S", "▁HE Y ▁A D DI S", "▁HE Y ▁ Y ARD IS", "▁PA Y ▁A R T IST", "▁HA Y ▁A R R IES", "▁HE ▁A RI S"];
+        // The name on its own is two short syllables, close to "ara sıra" and "areas", so only these two count and they must be heard more surely.
+        string[] bare = ["▁A R R IES", "▁HA R R IES"];
+        bool Known(string s) => s.Split(' ').All(known.Contains);
+        return string.Join('\n', hey.Where(Known).Select(s => s + " @ARES").Concat(bare.Where(Known).Select(s => s + string.Create(System.Globalization.CultureInfo.InvariantCulture, $" :{BareBoost:0.0#} #{BareSure:0.0#} @ARES"))));
     }
 
     public void Hear(float[] frame)
