@@ -165,9 +165,9 @@ public class LiveVoiceTests : IDisposable
 
     [Fact] public async Task A_spoken_yes_closes_the_box_and_the_voice_is_told_to_carry_on()
     {
-        var ask = new TaskCompletionSource(); g.Script = async (w, _) => { await FakeGemini.Send(w, new { toolCall = new { functionCalls = new[] { new { id = "2", name = "press", args = new { name = "Publish" } } } } }); await ask.Task; await FakeGemini.Send(w, new { serverContent = new { inputTranscription = new { text = "Atlas onayla" } } }); await FakeGemini.Send(w, new { serverContent = new { turnComplete = true } }); };
+        var ask = new TaskCompletionSource(); g.Script = async (w, _) => { await ask.Task; await FakeGemini.Send(w, new { serverContent = new { inputTranscription = new { text = "Atlas onayla" } } }); await FakeGemini.Send(w, new { serverContent = new { turnComplete = true } }); };
         var closed = new System.Collections.Concurrent.ConcurrentQueue<string>(); k.Pipe.Start(); using var screen = new Itachi.Core.Wire.PipeClient(); screen.Event += (name, data) => { if (name == "approval.done") closed.Enqueue(data.Str("id")!); }; await screen.Connect(); await Until(() => k.Pipe.Clients > 0, "a screen");
-        await v.Listen(); await Until(() => k.Guardian.Pending().Count == 1, "question"); var id = k.Guardian.Pending()[0].Id; ask.SetResult();
+        await v.Listen(); await k.Assistant.Act("files.write", new { path = "a.txt" }, "Create a.txt", "t", _ => Task.FromResult(new Outcome(true, "Created.", true)), "en", Origin.Model); var id = Assert.Single(k.Guardian.Pending()).Id; ask.SetResult();
         await Until(() => closed.Contains(id), "the box to close"); await Until(() => { lock (g.Got) return g.Got.Any(m => m.GetRawText().Contains("The owner approved")); }, "the voice to hear how it ended"); Assert.Empty(k.Guardian.Pending());
     }
 

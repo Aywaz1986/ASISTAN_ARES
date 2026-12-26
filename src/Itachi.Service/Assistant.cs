@@ -42,7 +42,7 @@ public sealed partial class Assistant(Kernel k)
     public static string? Answering(string text)
     {
         var t = Router.Strip(text).TrimEnd('.', '!', '।').ToLowerInvariant();
-        return Regex.IsMatch(t, @"^(yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो|(?:(?:evet|tamam|peki|olur|hadi|lütfen)[,.! ]+)*(?:onayl[ıI]yorum|onayla(?:y[ıI]n)?|onayland[ıI]|onay veriyorum|onay|[iİ]zin veriyorum)(?:[,.! ]+(?:evet|onayla|onayl[ıI]yorum|lütfen|devam et|yap))*|evet)$") ? "approve" : Regex.IsMatch(t, @"^(no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो|(?:(?:hay[ıI]r|yok)[,.! ]+)*(?:onaylam[ıI]yorum|onaylama|reddet|reddediyorum|iptal(?: et)?|vazgeç|yapma)(?:[,.! ]+(?:hay[ıI]r|lütfen))*|hay[ıI]r)$") ? "decline" : null;
+        return Regex.IsMatch(t, @"^(yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो|(?:(?:evet|tamam|peki|olur|hadi|lütfen)[,.! ]+)*(?:onayl[ıI]yorum|onayla(?:y[ıI]n)?|onayland[ıI]|onay veriyorum|onay|[iİ]zin veriyorum)(?:[,.! ]+(?:evet|onayla|onayl[ıI]yorum|lütfen|devam et|yap))*|evet)$") ? "approve" : Regex.IsMatch(t, @"^(no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो|(?:(?:hay[ıI]r|yok)[,.! ]+)*(?:onaylam[ıI]yorum|onaylama|reddet|reddediyorum|[iİ]ptal(?: et)?|vazgeç|yapma)(?:[,.! ]+(?:hay[ıI]r|lütfen))*|hay[ıI]r)$") ? "decline" : null;
     }
 
     public async Task<Reply> Ask(string text, string via = "typed", bool speak = true, CancellationToken outer = default)
