@@ -1,4 +1,5 @@
 using Itachi.Core;
+using Itachi.Shell;
 using System.Numerics;
 using System.Text.Json;
 
