@@ -49,9 +49,14 @@ public sealed partial class Assistant(Kernel k)
 
     public static string? Answering(string text)
     {
-        var t = Router.Strip(text).TrimEnd('.', '!', '।').ToLowerInvariant();
-        return Regex.IsMatch(t, @"^(yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो|(?:(?:evet|tamam|peki|olur|hadi|lütfen)[,.! ]+)*(?:onayl[ıI]yorum|onayla(?:y[ıI]n)?|onayland[ıI]|onay veriyorum|onay|[iİ]zin veriyorum)(?:[,.! ]+(?:evet|onayla|onayl[ıI]yorum|lütfen|devam et|yap))*|evet)$") ? "approve" : Regex.IsMatch(t, @"^(no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो|(?:(?:hay[ıI]r|yok)[,.! ]+)*(?:onaylam[ıI]yorum|onaylama|reddet|reddediyorum|[iİ]ptal(?: et)?|vazgeç|yapma)(?:[,.! ]+(?:hay[ıI]r|lütfen))*|hay[ıI]r)$") ? "decline" : null;
+        // What a recogniser writes varies: capitals, commas, a question mark, the name before or after, letters without their dots.
+        var t = Router.Strip(text).Replace('İ', 'i').ToLowerInvariant();
+        t = Regex.Replace(t, @"[.,!?;:…""“”।]+", " "); t = Regex.Replace(t, @"(?<![\w\p{M}])(?:atlas|efendim)(?![\w\p{M}])", " "); t = Regex.Replace(t, @"\s+", " ").Trim();
+        return Yes.IsMatch(t) ? "approve" : No.IsMatch(t) ? "decline" : null;
     }
+    // "tamam" or "olur" alone is how a Turkish speaker says "I heard you", so it needs a yes or the word for approval beside it.
+    static readonly Regex Yes = new(@"^(?:yes|yeah|yep|yes please|go ahead|do it|haan|ha|ji|haan ji|kar do|ठीक है|हाँ|हां|जी|कर दो|(?:(?:evet|tamam|peki|olur|hadi|lütfen) )*(?:onayl[ıi] ?yorum|onaylay[ıi]n|onayla|onayland[ıi]|onay veriyorum|onay verdim|onay|[iı]z[iı]n veriyorum|kabul ed[iı]yorum|kabul)(?: (?:evet|onayla|onayl[ıi]yorum|lütfen|devam et|yap|tamam))*|(?:(?:tamam|peki|olur|hadi) )*evet(?: (?:evet|tamam|lütfen|olur|yap|yapabilirsin|devam|devam et|aç|sil|kapat|gönder))*|devam et|onayla gitsin)$", RegexOptions.CultureInvariant);
+    static readonly Regex No = new(@"^(?:no|nope|don't|do not|no thanks|nahi|nahin|mat karo|rehne do|नहीं|मत करो|रहने दो|(?:(?:hay[ıi]r|yok) )*(?:onaylam[ıi]yorum|onaylama|reddet|redded[iı]yorum|[iı]ptal(?: et)?|vazgeç|yapma|gerek yok|istemiyorum)(?: (?:hay[ıi]r|lütfen|kalsın))*|(?:(?:hay[ıi]r|yok) )*hay[ıi]r(?: (?:istemiyorum|kalsın|yapma|olmaz))*|olmaz|kalsın|yapma)$", RegexOptions.CultureInvariant);
 
     public async Task<Reply> Ask(string text, string via = "typed", bool speak = true, CancellationToken outer = default)
     {
@@ -62,7 +67,7 @@ public sealed partial class Assistant(Kernel k)
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
         var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
-        if (i == null && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
+        if (i?.Name is not ("stop" or "app.quit") && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
         // Closing needs no turn and no AI. The answer goes out first, then both programs end.
         if (i?.Name == "app.quit") { Interrupt(); Quit(via); return new(lang == "tr" ? "Kapanıyorum." : "Closing.", null, lang, "app.quit", Ms: w.Elapsed.TotalMilliseconds); }
         // Stopping must never wait its turn.

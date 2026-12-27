@@ -37,10 +37,19 @@ public sealed class Ears : IDisposable
     /// <summary>How readily the name is heard: more boost or a lower threshold wakes more easily, and more often by mistake. Set from the bench in tests/Atlas.VoiceLab.</summary>
     public static float Boost = 2.0f, Sure = .03f;
 
+    /// <summary>0 normal, 1 high, 2 highest: how hard the name is listened for. Each step wakes more easily, and more often by mistake.</summary>
+    public int Level { get; set; }
+    int _made;
+    public static int LevelOf(string setting) => setting switch { "normal" => 0, "max" => 2, _ => 1 };
+    public static (float Boost, float Sure) Wakes(int level) => level switch { 0 => (Boost, Sure), 1 => (Boost + .5f, Sure * .6f), _ => (Boost + 1, Sure * .35f) };
+
     public void EnableWake(bool on)
     {
-        Wake = on; if (!on || _spot != null) return;
-        var c = new KeywordSpotterConfig { MaxActivePaths = 4, KeywordsScore = Boost, KeywordsThreshold = Sure }; c.FeatConfig.SampleRate = Mic.Rate; c.FeatConfig.FeatureDim = 80; c.ModelConfig.Transducer.Encoder = Where.Kws("encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"); c.ModelConfig.Transducer.Decoder = Where.Kws("decoder-epoch-12-avg-2-chunk-16-left-64.onnx"); c.ModelConfig.Transducer.Joiner = Where.Kws("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx"); c.ModelConfig.Tokens = Where.Kws("tokens.txt"); c.ModelConfig.NumThreads = 1;
+        Wake = on; if (!on) return;
+        // A changed setting takes effect at once: the spotter is made again.
+        if (_spot != null && _made != Level) { _wake?.Dispose(); _spot.Dispose(); _wake = null; _spot = null; }
+        if (_spot != null) return; _made = Level; var (boost, sure) = Wakes(Level);
+        var c = new KeywordSpotterConfig { MaxActivePaths = 4, KeywordsScore = boost, KeywordsThreshold = sure }; c.FeatConfig.SampleRate = Mic.Rate; c.FeatConfig.FeatureDim = 80; c.ModelConfig.Transducer.Encoder = Where.Kws("encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"); c.ModelConfig.Transducer.Decoder = Where.Kws("decoder-epoch-12-avg-2-chunk-16-left-64.onnx"); c.ModelConfig.Transducer.Joiner = Where.Kws("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx"); c.ModelConfig.Tokens = Where.Kws("tokens.txt"); c.ModelConfig.NumThreads = 1;
         // The library reads the names once, from a file (handed over in memory they lose their accents), so the file is this moment's own.
         var file = Path.Combine(Path.GetTempPath(), $"atlas-names-{Guid.NewGuid():n}.txt"); File.WriteAllText(file, Names(), new UTF8Encoding(false)); c.KeywordsFile = file;
         try { _spot = new(c); _wake = _spot.CreateStream(); } finally { try { File.Delete(file); } catch (IOException) { } }
@@ -75,6 +84,20 @@ public sealed class Ears : IDisposable
 }
 
 public sealed record Heard(string Text, string Lang, double Ms);
+
+/// <summary>Raises a quiet microphone before anything listens to it. It only ever makes sound louder, follows a loud sound at once and lets go slowly.</summary>
+public sealed class Gain
+{
+    float _peak;
+    public static float Most(int level) => level switch { 0 => 3, 1 => 8, _ => 14 };
+    public void Apply(float[] frame, float most)
+    {
+        var top = 0f; foreach (var x in frame) top = Math.Max(top, Math.Abs(x));
+        _peak = Math.Max(top, _peak * .995f);
+        var g = Math.Clamp(.5f / Math.Max(_peak, .0001f), 1, most); if (g <= 1) return;
+        for (int i = 0; i < frame.Length; i++) frame[i] = Math.Clamp(frame[i] * g, -1, 1);
+    }
+}
 
 /// <summary>Whisper on this PC (the NVIDIA card, or the processor with a smaller model), as a small server that starts with listening and leaves after a while.</summary>
 public sealed class Whisper(Settings settings) : IDisposable
@@ -111,9 +134,10 @@ public sealed class Whisper(Settings settings) : IDisposable
     /// <summary>Whether guessing ahead of the end of a sentence is cheap enough: on the processor it would only get in the way.</summary>
     public static bool Quick => OnCard;
 
-    public async Task<Heard> Read(float[] s, CancellationToken c = default)
+    public async Task<Heard> Read(float[] s, CancellationToken c = default, string lang = "auto")
     {
-        var w = Stopwatch.StartNew(); await Ready(c); var (t, l) = await Once(s, "auto", c);
+        // A single "evet" is too short to guess the language from, so whoever knows it says so.
+        var w = Stopwatch.StartNew(); await Ready(c); var (t, l) = await Once(s, lang, c);
         if (!Expected(l, Turkish)) { l = Second(Turkish); (t, _) = await Once(s, l, c); }
         _used = Environment.TickCount64; return new(Tidy(t), Code(l), w.Elapsed.TotalMilliseconds);
     }
@@ -138,7 +162,7 @@ public sealed class Whisper(Settings settings) : IDisposable
     }
     async Task<JsonElement> Send(float[] s, string lang, CancellationToken c)
     {
-        using var f = new MultipartFormDataContent(); var b = new ByteArrayContent(Wav.Bytes(s, Mic.Rate)); b.Headers.ContentType = new MediaTypeHeaderValue("audio/wav"); f.Add(b, "file", "a.wav"); f.Add(new StringContent("verbose_json"), "response_format"); f.Add(new StringContent(lang), "language"); f.Add(new StringContent("0.0"), "temperature"); f.Add(new StringContent(Hint), "prompt");
+        using var f = new MultipartFormDataContent(); var b = new ByteArrayContent(Wav.Bytes(s, Mic.Rate)); b.Headers.ContentType = new MediaTypeHeaderValue("audio/wav"); f.Add(b, "file", "a.wav"); f.Add(new StringContent("verbose_json"), "response_format"); f.Add(new StringContent(lang), "language"); f.Add(new StringContent("0.0"), "temperature"); f.Add(new StringContent(lang == "tr" ? Hint + " Evet, onaylıyorum. Hayır, iptal." : Hint), "prompt");
         using var r = await _http.PostAsync($"http://127.0.0.1:{_port}/inference", f, c); r.EnsureSuccessStatusCode(); return Json.Read<JsonElement>(await r.Content.ReadAsStringAsync(c));
     }
     /// <summary>Drops the phrases Whisper invents from silence, and repairs the ways it spells the name.</summary>

@@ -623,5 +623,14 @@ public static partial class L
         ["%h"] = "%H",
         ["now"] = "şimdi",
         ["Not now"] = "Şimdi değil",
+        ["Bluetooth headset"] = "Bluetooth kulaklık",
+        ["When one is connected I listen and speak through it, and return to the PC when it is gone. Music sounds like a phone call while its microphone is open."] = "Bağlıyken onun üzerinden dinler ve konuşurum; bağlantı gidince bilgisayara dönerim. Mikrofonu açıkken müzik telefon görüşmesi kalitesinde duyulur.",
+        ["Use it when connected"] = "Bağlanınca kullan",
+        ["Don't switch by yourself"] = "Kendiliğinden geçme",
+        ["Microphone sensitivity"] = "Mikrofon hassasiyeti",
+        ["Raise it if I don't hear my name. Lower it if I wake when nobody called."] = "Adımı duymuyorsam artırın. Kimse çağırmadan uyanıyorsam azaltın.",
+        ["Normal"] = "Normal",
+        ["High"] = "Yüksek",
+        ["Highest"] = "En yüksek",
     };
 }

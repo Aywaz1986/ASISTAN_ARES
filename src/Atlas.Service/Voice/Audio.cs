@@ -11,7 +11,8 @@ static class Wasapi
     [StructLayout(LayoutKind.Sequential)] public struct Props { public uint Size; public int Offload, Category; public int Options; }
 
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerator;
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnumerator { void EnumEndpoints(); [PreserveSig] int GetDefault(int flow, int role, out IDevice d); [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IDevice d); }
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnumerator { [PreserveSig] int EnumEndpoints(int flow, int mask, out ICollection c); [PreserveSig] int GetDefault(int flow, int role, out IDevice d); [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IDevice d); }
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ICollection { [PreserveSig] int GetCount(out uint n); [PreserveSig] int Item(uint i, out IDevice d); }
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IDevice { [PreserveSig] int Activate(ref Guid iid, int ctx, nint p, [MarshalAs(UnmanagedType.IUnknown)] out object o); [PreserveSig] int OpenStore(int mode, out IStore s); [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id); [PreserveSig] int GetState(out int state); }
     [StructLayout(LayoutKind.Sequential)] public struct Key { public Guid Fmt; public int Pid; }
     [StructLayout(LayoutKind.Sequential)] public struct Variant { public ushort Vt, R1, R2, R3; public nint P, Q; }
@@ -30,6 +31,22 @@ static class Wasapi
 
     public const uint Event = 0x40000, Convert = 0x80000000 | 0x08000000, Loopback = 0x20000;
     static IDevice Device(int flow, string? id) { var e = (IEnumerator)new Enumerator(); IDevice d; var r = id is { Length: > 0 } ? e.GetDevice(id, out d) : e.GetDefault(flow, 2, out d); if (id is { Length: > 0 } && (r != 0 || d.GetState(out var st) != 0 || st != 1)) r = e.GetDefault(flow, 2, out d); /* the chosen one is unplugged */ if (r != 0) throw new InvalidOperationException(flow == 1 ? "No microphone is available." : "No speakers are available."); return d; }
+
+    static string Text(IStore s, string fmt, int pid) { var k = new Key { Fmt = new(fmt), Pid = pid }; return s.Get(ref k, out var v) == 0 && v.Vt == 31 ? Marshal.PtrToStringUni(v.P) ?? "" : ""; }
+    /// <summary>The plugged-in devices of one direction (0 out, 1 in), and which of them came over Bluetooth.</summary>
+    public static List<Endpoint> Endpoints(int flow)
+    {
+        var made = new List<Endpoint>(); var e = (IEnumerator)new Enumerator(); if (e.EnumEndpoints(flow, 1, out var all) != 0 || all.GetCount(out var n) != 0) return made;
+        for (uint i = 0; i < n; i++)
+        {
+            if (all.Item(i, out var d) != 0 || d.GetId(out var id) != 0 || d.OpenStore(0, out var s) != 0) continue;
+            var name = Text(s, "a45c254e-df1c-4efd-8020-67d146a850e0", 14);
+            made.Add(new(id, name, Route.Bluetooth(name, Text(s, "a45c254e-df1c-4efd-8020-67d146a850e0", 24), Text(s, "b3f8fa53-0004-438e-9003-51a46e139bfc", 2))));
+        }
+        return made;
+    }
+    /// <summary>The id of the device that would be opened now; empty when there is none.</summary>
+    public static string Resolve(int flow, string? id) { try { return Device(flow, id).GetId(out var got) == 0 ? got : ""; } catch (Exception e) when (e is InvalidOperationException or COMException) { return ""; } }
 
     public static (IClient Client, string Name) Open(int flow, int rate, int ms, string? id = null, uint extra = 0)
     {
@@ -54,6 +71,28 @@ static class Wasapi
     }
 }
 
+public sealed record Endpoint(string Id, string Name, bool Bluetooth);
+
+/// <summary>Which microphone and speakers to use: a connected Bluetooth headset first, otherwise the owner's choice, otherwise Windows' own.</summary>
+public static class Route
+{
+    public static bool Bluetooth(string name, string enumerator, string path) =>
+        enumerator.StartsWith("BTH", StringComparison.OrdinalIgnoreCase) || path.Contains("BTH", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase) || name.Contains("Hands-Free", StringComparison.OrdinalIgnoreCase);
+    public static string? Pick(IReadOnlyList<Endpoint> here, string? chosen, bool headsetFirst) =>
+        headsetFirst && here.FirstOrDefault(d => d.Bluetooth) is { } headset ? headset.Id : chosen;
+    /// <summary>True while the microphone in use is a Bluetooth one.</summary>
+    public static bool OnHeadset { get; private set; }
+    static List<Endpoint> Here(int flow) { try { return Wasapi.Endpoints(flow); } catch (Exception e) when (e is COMException or InvalidCastException) { return []; } }
+    public static string? Microphone(Atlas.Core.Store.Settings s)
+    {
+        var here = Here(1); var id = Pick(here, s.Get("voice.microphone"), s.Get("voice.headset", "auto") != "off"); OnHeadset = here.Any(d => d.Id == id && d.Bluetooth); return id;
+    }
+    // Speakers follow only when the headset's microphone is there too, so sound and voice stay together.
+    public static string? Speakers(Atlas.Core.Store.Settings s) =>
+        Pick(Here(0), s.Get("voice.speakers"), s.Get("voice.headset", "auto") != "off" && Here(1).Any(d => d.Bluetooth));
+}
+
 /// <summary>The microphones and speakers Windows knows, for the settings window.</summary>
 public static class Devices
 {
@@ -64,12 +103,16 @@ public static class Devices
     }
 }
 
-public interface IMic : IDisposable { event Action<float[]>? Heard; void Start(); void Stop(); bool Running { get; } bool Echo { get; } string Name { get; } }
+public interface IMic : IDisposable { event Action<float[]>? Heard; void Start(); void Stop(); bool Running { get; } bool Echo { get; } string Name { get; }
+    /// <summary>True when another device should be in use than the one that was opened.</summary>
+    bool Stale => false; }
 
 /// <summary>The microphone at 16 kHz in 32 ms frames. Open only while listening is on, so Windows' own indicator tells the truth.</summary>
 public sealed class Mic(Func<string?> device) : IMic
 {
     public const int Rate = 16000, Frame = 512; Thread? _t; volatile bool _run; public event Action<float[]>? Heard; public bool Running => _run; public bool Echo { get; private set; } public bool Noise { get; private set; } public string Name { get; private set; } = "";
+    string _opened = "";
+    public bool Stale => _run && Wasapi.Resolve(1, device()) is { Length: > 0 } now && now != _opened;
     public void Start()
     {
         if (_run) return; var ready = new TaskCompletionSource(); _run = true;
@@ -77,7 +120,7 @@ public sealed class Mic(Func<string?> device) : IMic
         {
             try
             {
-                var (c, name) = Wasapi.Open(1, Rate, 100, device()); Name = name; using var ev = new AutoResetEvent(false); c.SetEvent(ev.SafeWaitHandle.DangerousGetHandle()); var cap = Wasapi.Service<Wasapi.ICapture>(c); Marshal.ThrowExceptionForHR(c.Start()); (Echo, Noise) = Wasapi.Effects(c); ready.TrySetResult();
+                var id = device(); _opened = Wasapi.Resolve(1, id); var (c, name) = Wasapi.Open(1, Rate, 100, id); Name = name; using var ev = new AutoResetEvent(false); c.SetEvent(ev.SafeWaitHandle.DangerousGetHandle()); var cap = Wasapi.Service<Wasapi.ICapture>(c); Marshal.ThrowExceptionForHR(c.Start()); (Echo, Noise) = Wasapi.Effects(c); ready.TrySetResult();
                 var f = new float[Frame]; int n = 0; var raw = new short[8192];
                 while (_run)
                 {
