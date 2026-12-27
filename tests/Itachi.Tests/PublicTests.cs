@@ -20,7 +20,7 @@ public sealed class PublicTests : IDisposable
     public PublicTests()
     {
         var l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); l.Start(); _port = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop(); _web.Prefixes.Add($"http://127.0.0.1:{_port}/"); _web.Start(); _ = Task.Run(Serve);
-        k = new Kernel(Path.Combine(_dir, "data"), minds: k => [k.Cloud]); Paths.Models = Path.Combine(_dir, "models"); Set("cloud.provider", "custom"); Set("cloud.url", $"http://127.0.0.1:{_port}/v1"); Set("cloud.model.custom", "test-model"); Set("mind.cloud", "true");
+        k = new Kernel(Path.Combine(_dir, "data"), minds: k => [k.Cloud]); Paths.Models = Path.Combine(_dir, "models"); Set("ui.language", "en"); Set("cloud.provider", "custom"); Set("cloud.url", $"http://127.0.0.1:{_port}/v1"); Set("cloud.model.custom", "test-model"); Set("mind.cloud", "true");
     }
     public void Dispose() { k.Dispose(); _web.Close(); Paths.Models = _models; try { Directory.Delete(_dir, true); } catch (IOException) { } }
     void Set(string key, string v) => k.Settings.Set(key, v, Origin.Owner);

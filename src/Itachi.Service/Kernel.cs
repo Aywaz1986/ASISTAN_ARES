@@ -96,7 +96,7 @@ public sealed class Kernel : IDisposable
     public string[] ProjectWords() => ActivityReader.Keywords(Work.All().Select(t => t.Title).Concat(Memory.Entities("video").Take(12).Select(e => e.Name)));
 
     // ---- presentation: the one place where things become visible or audible
-    public void Show(Scene s) => Pipe.Broadcast("scene", new { scene = s.Checked(Paths.In("media")) });
+    public void Show(Scene s) => Pipe.Broadcast("scene", new { scene = (Settings.Get("ui.language", "tr") != "en" ? Replies.Turkish(s) : s).Checked(Paths.In("media")) });
     public void Core(string state, string? step = null) => Pipe.Broadcast("core", new { state, step });
     /// <summary>The steps of something being done, as they really happen. <paramref name="at"/> is the one in progress; past the end means finished.</summary>
     public void Steps(string title, IReadOnlyList<string> items, int at, string state = "working") => Pipe.Broadcast("task", new { title, items, at, state });

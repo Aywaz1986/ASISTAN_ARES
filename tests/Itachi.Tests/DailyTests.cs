@@ -11,7 +11,7 @@ namespace Itachi.Tests;
 public class DailyTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "itachi-day-" + Guid.NewGuid().ToString("n")); readonly FakeClock _clock; readonly Scripted _mind = new("local"); readonly Kernel k;
-    public DailyTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = new(_dir, _clock, _ => [_mind]); }
+    public DailyTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = new(_dir, _clock, _ => [_mind]); k.Settings.Set("ui.language", "en", Itachi.Core.Guardian.Origin.Owner); }
     Task<Reply> Ask(string t, string via = "cli") => k.Assistant.Ask(t, via, false);
     public void Dispose() { k.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
 

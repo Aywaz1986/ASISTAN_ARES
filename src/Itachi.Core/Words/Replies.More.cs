@@ -1,0 +1,147 @@
+using System.Text.RegularExpressions;
+using Itachi.Core.Mind;
+
+namespace Itachi.Core;
+
+/// <summary>Errors, approvals and the rest of what is answered. A sentence with another one inside it has both turned.</summary>
+public static partial class Replies
+{
+    static (Regex, Func<Match, string>) S(string english, string turkish) => S(english, m => m.Result(turkish));
+    static (Regex, Func<Match, string>) S(string english, Func<Match, string> turn) => (new("^" + english + "$", RegexOptions.CultureInvariant | RegexOptions.Singleline), turn);
+    static string G(Match m, int n) => m.Groups[n].Value;
+
+    /// <summary>What an action is called, put as the question asked before doing it. An unknown one stays as it was.</summary>
+    static readonly (Regex, Func<Match, string>)[] Actions =
+    [
+        S(@"Add “(.+)”", "“$1” eklensin mi"), S(@"Rename “(.+)”", "“$1” yeniden adlandırılsın mı"), S(@"Update “(.+)”", "“$1” güncellensin mi"),
+        S(@"Delete “(.+)”", "“$1” silinsin mi"), S(@"Mark “(.+)” done", "“$1” tamamlandı sayılsın mı"), S(@"Move “(.+)”", "“$1” ertelensin mi"), S(@"Bring back “(.+)”", "“$1” geri getirilsin mi"),
+        S(@"Search (YouTube|Google) for “(.+)”", "$1 üzerinde “$2” aransın mı"), S(@"Find “(.+)” on YouTube", "YouTube'da “$1” bulunsun mu"), S(@"Play “(.+)”", "“$1” oynatılsın mı"),
+        S(@"Bring (.+) to the front", "$1 öne getirilsin mi"), S(@"Close the tab in (.+)", "$1 içindeki sekme kapatılsın mı"), S(@"Close (.+)", "$1 kapatılsın mı"),
+        S(@"Minimise (.+)", "$1 küçültülsün mü"), S(@"Maximise (.+)", "$1 ekranı kaplasın mı"), S(@"Put (.+) on the left", "$1 sola alınsın mı"), S(@"Put (.+) on the right", "$1 sağa alınsın mı"), S(@"Restore (.+)", "$1 geri getirilsin mi"),
+        S(@"Show the desktop", "Masaüstü gösterilsin mi"), S(@"Lock the PC", "Bilgisayar kilitlensin mi"), S(@"Put the PC to sleep", "Bilgisayar uyku moduna alınsın mı"),
+        S(@"Restart the PC", "Bilgisayar yeniden başlatılsın mı"), S(@"Shut down the PC", "Bilgisayar kapatılsın mı"), S(@"Cancel the shutdown", "Kapatma iptal edilsin mi"),
+        S(@"Press “(.+)” in (.+)", "$2 içinde “$1” üzerine basılsın mı"), S(@"Press (.+) in (.*)", "$2 içinde $1 tuşuna basılsın mı"),
+        S(@"Type “(.+)” in (.+)", "$2 içine “$1” yazılsın mı"), S(@"Type in (.+)", "$1 içine yazılsın mı"),
+        S(@"Scroll .+ in (.+)", "$1 kaydırılsın mı"), S(@"Keep scrolling (.+)", "$1 sürekli kaydırılsın mı"),
+        S(@"Set the volume to (\d+)", "Ses yüzde $1 yapılsın mı"), S(@"Mute the sound", "Ses kapatılsın mı"), S(@"Turn the sound on", "Ses açılsın mı"),
+        S(@"Save a screenshot", "Ekran görüntüsü kaydedilsin mi"), S(@"Remember (.+)", "Şunu hatırlayayım mı: $1"),
+        S(@"Save the (.+) workspace", "$1 çalışma alanı kaydedilsin mi"), S(@"Save “(.+)”", "“$1” kaydedilsin mi"), S(@"Open (.+)", "$1 açılsın mı"),
+    ];
+
+    /// <summary>"Open Word" becomes "Word açılsın mı?".</summary>
+    public static string Question(string summary)
+    {
+        var s = summary.TrimEnd('?'); foreach (var (rx, turn) in Actions) if (rx.Match(s) is { Success: true } m) return turn(m) + "?";
+        return s + "?";
+    }
+
+    static readonly (Regex, Func<Match, string>)[] More =
+    [
+        // approvals and permission
+        S(@"(.+)\? I need your approval\.", m => $"{Question(G(m, 1))} Onayınız gerekiyor."),
+        S(@"There's nothing waiting for approval\.", "Onay bekleyen bir şey yok."),
+        S(@"Understood\. I won't\.", "Anlaşıldı, yapmıyorum."),
+        S(@"That approval is from before I restarted, so please ask me again\.", "Bu onay ben yeniden başlamadan öncesine ait; lütfen tekrar isteyin."),
+        S(@"(\d+) things are waiting: (.+)\. Which one\?", "$1 iş onay bekliyor: $2. Hangisi?"),
+        S(@"That can't be undone, so please approve it on screen or with Ctrl\+Alt\+Y\.", "Bu geri alınamaz; lütfen ekrandan veya Ctrl+Alt+Y ile onaylayın."),
+        S(@"That approval doesn't match this action, was already used, or has expired\.", "Bu onay bu işle eşleşmiyor, kullanılmış veya süresi dolmuş."),
+        S(@"You approved exactly this\.", "Bunu onayladınız."),
+        S(@"Emergency stop is active\.", "Acil durdurma açık."),
+        S(@"Only you can do this, from ITACHI itself\.", "Bunu yalnız siz, ITACHI içinden yapabilirsiniz."),
+        S(@"That instruction came from outside content, which has no authority here\.", "Bu talimat dış bir içerikten geldi; burada yetkisi yok."),
+        S(@"You've switched off my permission for this in settings\.", "Bunun iznini ayarlardan kapatmışsınız."),
+        S(@"This can't be undone, so it needs your approval every time\.", "Bu geri alınamaz; her seferinde onayınız gerekir."),
+        S(@"This interrupts everything you have open, so I always check first\.", "Bu, açık olan her şeyi kesintiye uğratır; önce hep sorarım."),
+        S(@"This follows from something I read, so please check it first\.", "Bu, okuduğum bir şeyden kaynaklanıyor; önce kontrol edin."),
+        S(@"I'm in observer mode\.", "Gözlemci modundayım."),
+        S(@"That button is a weighty one, so standing permission doesn't cover it\.", "Bu önemli bir düğme; kalıcı izin bunu kapsamaz."),
+        S(@"This changes something, so it needs your OK\.", "Bu bir şeyi değiştiriyor; onayınız gerekiyor."),
+        S(@"You get 40 seconds to change your mind, and apps with unsaved work can still object\.", "Vazgeçmek için 40 saniyeniz var; kaydedilmemiş işi olan uygulamalar itiraz edebilir."),
+        S(@"Stopped by you\.", "Siz durdurdunuz."), S(@"Cancelled\.", "İptal edildi."),
+
+        // errors
+        S(@"I can't reach that service right now\. Nothing was changed\.", "Şu anda o hizmete ulaşamıyorum. Hiçbir şey değişmedi."),
+        S(@"That took too long, so I stopped\.", "Çok uzun sürdü, durdurdum."),
+        S(@"Something went wrong doing that: (.+)", "Bunu yaparken bir hata oldu: $1"),
+        S(@"That needs my thinking model, and none is available right now\..*", "Bunun için düşünme modeli gerekiyor, şu anda yok. Ayarlar → Yapay zekâ bölümünden kurabilirsiniz. Doğrudan komutlar çalışır."),
+        S(@"I haven't done that\. I couldn't turn it into an action, so please say it more directly\.", "Bunu yapmadım. Bir işe dönüştüremedim; lütfen daha açık söyleyin."),
+        S(@"I worked on it but have nothing useful to say\.", "Uğraştım ama işe yarar bir şey bulamadım."),
+        S(@"I couldn't do that\. (.*)", m => $"Bunu yapamadım. {Turkish(G(m, 1))}"),
+        S(@"(.*?) One part didn't work: (.*)", m => $"{G(m, 1)} Bir kısmı olmadı: {Turkish(G(m, 2))}"),
+        S(@"No thinking model is available right now\.", "Şu anda kullanılabilir bir düşünme modeli yok."),
+        S(@"Add the key and choose a model first\.", "Önce anahtarı ekleyip bir model seçin."), S(@"Add the key first\.", "Önce anahtarı ekleyin."),
+        S(@"No model is chosen for (.+)\. Open settings, AI\.", "$1 için model seçilmemiş. Ayarlar → Yapay zekâ."),
+        S(@"(.+) didn't answer in time\.", "$1 zamanında yanıt vermedi."), S(@"(.+) sent no answer\.", "$1 yanıt göndermedi."), S(@"(.+) answered with something I can't read\.", "$1 okuyamadığım bir yanıt gönderdi."),
+        S(@"The local model isn't installed\.", "Yerel model kurulu değil."), S(@"The local model took too long to load\.", "Yerel modelin yüklenmesi çok uzun sürdü."),
+        S(@"Control of windows is off in this copy of ITACHI\.", "Bu kopyada pencere denetimi kapalı."), S(@"Power control is off in this copy of ITACHI\.", "Bu kopyada güç denetimi kapalı."),
+        S(@"Something is covering it\.", "Üstünü bir şey kapatıyor."),
+        S(@"That window runs with higher privileges than mine, so Windows won't let me act on it\.", "O pencere benden yüksek yetkiyle çalışıyor; Windows müdahale etmeme izin vermiyor."),
+        S(@"That's my own window; only you can press things there\.", "Bu benim penceremdir; orada yalnız siz basabilirsiniz."),
+        S(@"Windows has no text-recognition language installed\.", "Windows'ta metin tanıma dili kurulu değil."),
+        S(@"I don't know the key “(.+)”\.", "“$1” tuşunu bilmiyorum."),
+        S(@"I can't see a field called “(.+)”\.", "“$1” adında bir alan göremiyorum."),
+        S(@"Windows wouldn't lock\.", "Windows kilitlenmedi."),
+        S(@"That file isn't a video I can read\.", "Bu dosya okuyabildiğim bir video değil."), S(@"That file doesn't exist\.", "Böyle bir dosya yok."),
+        S(@"I couldn't analyse its audio\.", "Sesini çözümleyemedim."), S(@"The whole recording is silent, so I left it alone\.", "Kaydın tamamı sessiz, dokunmadım."),
+        S(@"There are no long pauses to remove\.", "Çıkarılacak uzun sessizlik yok."), S(@"That file has no picture I can read\.", "Dosyada okuyabildiğim görüntü yok."),
+        S(@"FFmpeg couldn't write the edited copy\.", "FFmpeg düzenlenmiş kopyayı yazamadı."),
+        S(@"I can't find a recording to work on\. Add your recordings folder in settings\.", "Üzerinde çalışacak kayıt bulamadım. Ayarlardan kayıt klasörünü ekleyin."),
+        S(@"The settings window isn't installed next to me\.", "Ayarlar penceresi yanımda kurulu değil."),
+        S(@"I no longer understand that step\.", "Bu adımı artık anlayamıyorum."),
+        S(@"I couldn't reach any sources, so I have nothing reliable to tell you\.", "Hiçbir kaynağa ulaşamadım; güvenilir bir şey söyleyemem."),
+
+        // several steps
+        S(@"(\d+) things to do", "$1 iş"),
+        S(@"(?:I|“(.+)”) stopped at “(.+?)”\. (.*?)( I didn't do the .+ after it\. Say “continue” to do (?:it|them) anyway\.)?", m => $"“{G(m, 2)}” adımında durdum. {Turkish(G(m, 3))}{(m.Groups[4].Success ? " Sonraki adımları yapmadım. Yine de yapmam için “continue” deyin." : "")}"),
+        S(@"Stopped at “(.+?)”\. (.*)", m => $"“{G(m, 1)}” adımında durdu. {Turkish(G(m, 2))}"),
+        S(@"“(.+)” is done, (\d+) steps?\.", "“$1” tamamlandı ($2 adım)."),
+        S(@"Done\.", "Tamam."), S(@"Stopped\.", "Durduruldu."), S(@"Closing\.", "Kapanıyorum."), S(@"ATLAS is closing\.", "ATLAS kapanıyor."),
+
+        // everyday
+        S(@"I'm working again\.", "Tekrar çalışıyorum."), S(@"Nothing was left unfinished\.", "Yarım kalan bir iş yok."), S(@"Okay\.", "Tamam."),
+        S(@"Quiet until (.+)\.", "$1 saatine kadar sessizim."), S(@"Quiet\. Say “you can talk” when you want me back\.", "Sessizim. Geri dönmemi isteyince “you can talk” deyin."),
+        S(@"I'm back\.", "Buradayım."), S(@"Enjoy it\. I'll leave you alone until (.+)\.", "İyi dinlenmeler. $1 saatine kadar rahatsız etmem."),
+        S(@"Got it\. (.+) is your favourite channel\.", "Tamam, favori kanalınız $1."), S(@"Got it, (.+)\.", "Tamam, $1."),
+        S(@"Which city\?.*", "Hangi şehir? Bir kez “my city is …” deyin, hatırlarım."), S(@"I can't find a place called (.+)\.", "“$1” adında bir yer bulamadım."),
+        S(@"Which one do you mean\? I have no list open right now\.", "Hangisi? Şu anda açık bir listem yok."),
+        S(@"There was only one: (.+)\.", "Yalnız bir tane vardı: $1."), S(@"There are only (.+)\.", "Yalnız $1 tane var."), S(@"Which one\?", "Hangisi?"),
+        S(@"Signing out closes everything you have open, so I leave that one to you\.", "Oturumu kapatmak açık olan her şeyi kapatır; onu size bırakıyorum."),
+        S(@"Cancelled\. The PC stays on\.", "İptal edildi. Bilgisayar açık kalacak."), S(@"No shutdown was running\.", "Bekleyen bir kapatma yoktu."),
+        S(@"Restarting in 40 seconds\..*", "40 saniye içinde yeniden başlatılacak. Durdurmak için “cancel the restart” deyin."),
+        S(@"Shutting down in 40 seconds\..*", "40 saniye içinde kapanacak. Durdurmak için “cancel the shutdown” deyin."),
+        S(@"Locked\.", "Kilitlendi."), S(@"Going to sleep\.", "Uyku moduna geçiliyor."),
+        S(@"No window is open\.", "Açık pencere yok."),
+        S(@"(.+) is in front, but it doesn't show me any text or buttons\.", "$1 önde, ama bana yazı veya düğme göstermiyor."),
+        S(@"You're in (.+)\. I can see (\d+) things, such as (.+)\. Tell me which one to press\.", "$1 penceresindesiniz. $2 öğe görüyorum, örneğin $3. Hangisine basayım?"),
+        S(@"Scrolled (down|up)\.", "Kaydırıldı."), S(@"That's the bottom\.", "Sayfanın en altı."), S(@"That's the top\.", "Sayfanın en üstü."),
+        S(@"The latest is (.+), from (.+)\.", "En son kayıt: $1."),
+        S(@"Deep focus\.", "Derin odak."), S(@"Back to normal\.", "Normale dönüldü."),
+        S(@"I'll remember that\.", "Bunu hatırlayacağım."), S(@"Corrected\. It was (.+); now it's (.+)\.", "Düzelttim. Eskisi $1, yenisi $2."),
+        S(@"About what\?", "Ne hakkında?"), S(@"I have nothing saved about (.+)\.", "$1 hakkında kayıtlı bir şeyim yok."),
+        S(@"Which apps\?", "Hangi uygulamalar?"), S(@"Saved\. Your (.+) workspace is (.+)\.", "Kaydedildi. $1 çalışma alanınız: $2."),
+        S(@"Saved\. “(.+)” now means: (.+)\.", "Kaydedildi. “$1” artık şu demek: $2."),
+        S(@"Forgotten\.", "Silindi."), S(@"I don't have one called “(.+)”\.", "“$1” adında bir kayıt yok."), S(@"None yet\..*", "Henüz yok."),
+        S(@"Settings are open\.", "Ayarlar açıldı."), S(@"Here\.", "İşte burada."),
+        S(@"I found nothing on “(.+)” to show you\.", "“$1” için gösterecek bir şey bulamadım."),
+
+        // planning
+        S(@"What's the title\?", "Başlık ne?"), S(@"Which task or video do you mean\?", "Hangi görev veya video?"),
+        S(@"No videos are planned yet\..*", "Henüz planlanmış video yok."), S(@"Nothing is blocking you\.", "Sizi engelleyen bir şey yok."),
+        S(@"Nothing I can see\.", "Gördüğüm bir sorun yok."), S(@"No sponsor is waiting on you, as far as my records show\.", "Kayıtlarıma göre yanıt bekleyen sponsor yok."),
+        S(@"No sponsorships are recorded yet\.", "Henüz kayıtlı sponsorluk yok."), S(@"No payments are outstanding in my records\.", "Kayıtlarımda bekleyen ödeme yok."),
+        S(@"No accounts are connected yet, so there's nothing to sync\..*", "Henüz bağlı hesap yok; eşitlenecek bir şey yok. Ayarlardan bağlayabilirsiniz."),
+        S(@"Checking (.+) now\.", "$1 kontrol ediliyor."),
+    ];
+
+    /// <summary>The words of a card in Turkish. Names of tasks, files and the like in its lists are left alone.</summary>
+    public static Scene Turkish(Scene s) => s with
+    {
+        Parts = [.. s.Parts.Select(p => p switch
+        {
+            Notice n => n with { Text = Turkish(n.Text) },
+            Ask a => a with { Text = Question(a.Text), Detail = a.Detail == null ? null : Turkish(a.Detail) },
+            Agenda a => a with { Heading = a.Heading switch { "Found" => "Bulunanlar", "Which one?" => "Hangisi?", "Tasks" => "Görevler", _ => a.Heading } },
+            _ => p,
+        })]
+    };
+}

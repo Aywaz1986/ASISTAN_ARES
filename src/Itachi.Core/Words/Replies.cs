@@ -6,7 +6,7 @@ namespace Itachi.Core;
 /// What the everyday commands answer, in Turkish. The programs doing the work report in English; a command spoken or typed
 /// in Turkish has its answer turned here. A sentence that isn't known stays as it was, so nothing is ever lost.
 /// </summary>
-public static class Replies
+public static partial class Replies
 {
     static readonly (Regex Rx, string Turkish)[] Known =
     [
@@ -117,6 +117,7 @@ public static class Replies
 
     public static string Turkish(string english)
     {
+        foreach (var (rx, turn) in More) if (rx.Match(english) is { Success: true } m) return turn(m);
         foreach (var (rx, turkish) in Known) if (rx.Match(english) is { Success: true } m) return m.Result(turkish);
         return english;
     }

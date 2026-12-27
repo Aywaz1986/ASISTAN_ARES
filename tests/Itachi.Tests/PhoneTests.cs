@@ -17,7 +17,7 @@ public class PhoneTests : IDisposable
     static string Root() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !File.Exists(Path.Combine(d.FullName, "itachi.root"))) d = d.Parent; return d!.FullName; }
     public PhoneTests()
     {
-        k = new(_dir, minds: _ => [new Scripted("local")]); n = k.Connectors = new(k); var t = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); t.Start(); var port = ((IPEndPoint)t.LocalEndpoint).Port; t.Stop(); _url = $"http://localhost:{port}";
+        k = new(_dir, minds: _ => [new Scripted("local")]); n = k.Connectors = new(k); k.Settings.Set("ui.language", "en", Itachi.Core.Guardian.Origin.Owner); var t = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); t.Start(); var port = ((IPEndPoint)t.LocalEndpoint).Port; t.Stop(); _url = $"http://localhost:{port}";
         var p = Json.Element(n.Get<Phone>().Pair(_url)); _key = p.Str("link")!.Split("#k=")[1]; _box = new(Box.Raw(_key)); _node = Start(Path.Combine(_root, "cloud", "serve.mjs"), port.ToString(), p.Str("pcHash")!, p.Str("phoneHash")!); Assert.StartsWith("ready", _node.StandardOutput.ReadLine());
     }
     public void Dispose() { try { _node?.Kill(true); } catch (InvalidOperationException) { } k.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }

@@ -43,6 +43,7 @@ public static partial class Tube
 public static class Sky
 {
     public static string Words(int code) => code switch { 0 => "clear", 1 => "mostly clear", 2 => "partly cloudy", 3 => "overcast", 45 or 48 => "foggy", >= 51 and <= 57 => "drizzling", >= 61 and <= 67 => "raining", >= 71 and <= 77 => "snowing", >= 80 and <= 82 => "showery", >= 85 and <= 86 => "snow showers", >= 95 => "stormy", _ => "changeable" };
+    public static string Turkish(int code) => code switch { 0 => "açık", 1 => "az bulutlu", 2 => "parçalı bulutlu", 3 => "kapalı", 45 or 48 => "sisli", >= 51 and <= 57 => "çisentili", >= 61 and <= 67 => "yağmurlu", >= 71 and <= 77 => "karlı", >= 80 and <= 82 => "sağanak yağışlı", >= 85 and <= 86 => "kar sağanaklı", >= 95 => "fırtınalı", _ => "değişken" };
     public sealed record Now(string Place, double Temp, double Feels, int Humidity, int Code, (double Max, double Min, int Rain, int Code)[] Days);
     public static async Task<Now?> Look(string place, CancellationToken c)
     {

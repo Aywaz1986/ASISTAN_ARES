@@ -23,6 +23,12 @@ public sealed partial class Assistant(Kernel k)
     static Scene Note(string t, string tone = "normal", int s = 8) => new("notice", [new Notice(t, tone)], null, s);
     string Sir => k.Settings.Get("address", "sir");
 
+    /// <summary>With the screens in Turkish, what is typed or said in English is answered in Turkish too.</summary>
+    bool TurkishUi => k.Settings.Get("ui.language", "tr") != "en";
+    string Spoken(string lang) => lang == "en" && TurkishUi ? "tr" : lang;
+    Intent? Spoken(Intent? i) => i == null ? null : i with { Lang = Spoken(i.Lang) };
+    static Reply InTurkish(Reply r) => r with { Text = Itachi.Core.Replies.Turkish(r.Text), Scene = r.Scene is { } s ? Itachi.Core.Replies.Turkish(s) : null };
+
     /// <summary>Stops thinking and speaking at once. Used by "stop", barge-in and the emergency key.</summary>
     public void Interrupt() { _run.Cancel(); k.Voice?.Hush(); k.Core("cut"); }
 
@@ -49,18 +55,18 @@ public sealed partial class Assistant(Kernel k)
 
     public async Task<Reply> Ask(string text, string via = "typed", bool speak = true, CancellationToken outer = default)
     {
-        var w = Stopwatch.StartNew(); var lang = Router.Language(text); 
+        var w = Stopwatch.StartNew(); var lang = Spoken(Router.Language(text));
         // What a window fetches for itself was never said by anyone, so it stays out of the conversation the model remembers.
         var said = via != "screen"; if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text, lang, via });
         // With the explainer open, "next tab" or a tab's name means that window.
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
-        var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; Reply r;
+        var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
         if (i == null && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
         // Closing needs no turn and no AI. The answer goes out first, then both programs end.
-        if (i?.Name == "app.quit") { Interrupt(); Quit(via); return new("Closing.", null, lang, "app.quit", Ms: w.Elapsed.TotalMilliseconds); }
+        if (i?.Name == "app.quit") { Interrupt(); Quit(via); return new(lang == "tr" ? "Kapanıyorum." : "Closing.", null, lang, "app.quit", Ms: w.Elapsed.TotalMilliseconds); }
         // Stopping must never wait its turn.
-        if (i?.Name == "stop") { Interrupt(); k.Pipe.Broadcast("clear"); r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang, "stop", Ms: w.Elapsed.TotalMilliseconds); k.Mood("idle"); return r; }
+        if (i?.Name == "stop") { Interrupt(); k.Pipe.Broadcast("clear"); r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang, "stop", Ms: w.Elapsed.TotalMilliseconds); if (lang == "tr") r = InTurkish(r); k.Mood("idle"); return r; }
         await _turn.WaitAsync(outer);
         try
         {
@@ -70,6 +76,7 @@ public sealed partial class Assistant(Kernel k)
             catch (OperationCanceledException) { if (i == null && many == null) _cut = text; r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang); }
             catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or ArgumentException or UnauthorizedAccessException or IOException) { Log.Error("ask", e); var plain = i?.Lang == "tr" ? Itachi.Core.Replies.Turkish(Plainly(e, lang)) : Plainly(e, lang); r = new(plain, Note(plain, "warn"), lang); k.Sound("error"); }
             catch (Exception e) { Log.Error("ask", e); var why = i?.Lang == "tr" ? $"Bunu yaparken bir hata oldu: {e.GetType().Name}: {e.Message}" : $"Something went wrong doing that: {e.GetType().Name}: {e.Message}"; r = new(why, Note(why, "warn"), lang); k.Sound("error"); }
+            if (lang == "tr") r = InTurkish(r);
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private };
             if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'itachi',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
             if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
@@ -109,6 +116,11 @@ public sealed partial class Assistant(Kernel k)
 
     public async Task<Reply> Decide(string id, bool yes, string lang = "en")
     {
+        lang = Spoken(lang); var r = await Decided(id, yes, lang); return lang == "tr" ? InTurkish(r) : r;
+    }
+
+    async Task<Reply> Decided(string id, bool yes, string lang)
+    {
         var a = k.Guardian.Decide(id, yes, Origin.Owner);
         // However it was answered (voice, key, screen), the box for it goes away. One that had already expired goes too.
         k.Pipe.Broadcast("approval.done", new { id });
@@ -137,11 +149,11 @@ public sealed partial class Assistant(Kernel k)
     /// </summary>
     async Task<Reply> Steps(string? name, string[] steps, int done, string lang, CancellationToken c, string[]? all = null)
     {
-        all ??= steps; var head = name == null ? $"{all.Length} things to do" : Title(name); var items = all.Select(Title).ToArray(); var said = new List<string>(); Scene? shown = null; if (all.Length > 1) k.Core("open");
+        all ??= steps; var head = name == null ? lang == "tr" ? $"{all.Length} iş" : $"{all.Length} things to do" : Title(name); var items = all.Select(Title).ToArray(); var said = new List<string>(); Scene? shown = null; if (all.Length > 1) k.Core("open");
         for (var n = 0; n < steps.Length; n++)
         {
             var at = all.Length - steps.Length + n; if (all.Length > 1) k.Steps(head, items, at); else k.Core("open", steps[n]); Reply r;
-            try { c.ThrowIfCancellationRequested(); var i = Router.Read(steps[n]); r = i == null ? new Reply("I no longer understand that step.", Ok: false) : await Fast(i, steps[n], c); c.ThrowIfCancellationRequested(); }
+            try { c.ThrowIfCancellationRequested(); var i = Spoken(Router.Read(steps[n])); r = i == null ? new Reply("I no longer understand that step.", Ok: false) : await Fast(i, steps[n], c); c.ThrowIfCancellationRequested(); }
             catch (OperationCanceledException) { _left = (name, steps[n..], all); k.Steps(head, items, at, "stopped"); throw; }
             if (r.Approval is { } id) { _rest = (name, steps[(n + 1)..], done + n + 1, id, all); return r; }
             if (!r.Ok)
@@ -163,8 +175,7 @@ public sealed partial class Assistant(Kernel k)
     {
         var r = await Run(i, text, c); if (i.Lang != "tr") return r;
         // The answer, and the card that shows it, go out in the language of the command.
-        var scene = r.Scene is { } s ? s with { Parts = [.. s.Parts.Select(p => p is Notice n ? n with { Text = Itachi.Core.Replies.Turkish(n.Text) } : p is Agenda { Heading: "Found" } a ? a with { Heading = "Bulunanlar" } : p)] } : null;
-        return r with { Text = Itachi.Core.Replies.Turkish(r.Text), Scene = scene };
+        return InTurkish(r);
     }
 
     async Task<Reply> Run(Intent i, string text, CancellationToken c)
@@ -198,7 +209,13 @@ public sealed partial class Assistant(Kernel k)
                 var n = When.Number(i["n"] ?? "15") ?? i["n"]?.ToLowerInvariant() switch { "fifteen" => 15, "twenty" or "bees" => 20, "thirty" => 30, _ => 15 }; var d = TimeSpan.FromMinutes(Math.Clamp(n, 1, 180)); k.Keeper.Break(d);
                 k.Settings.Set("quiet.mode", "Break", Origin.Owner); k.Settings.Set("quiet.until", (now + d).ToString("O"), Origin.Owner); return Say($"Enjoy it. I'll leave you alone until {Phrase.Clock(now + d)}.", $"Enjoy kijiye. {Phrase.Clock(now + d)} tak disturb nahi karunga.", $"आराम कीजिए। {Phrase.Clock(now + d)} तक परेशान नहीं करूँगा।");
             }
+            case "time" when g == "tr": return new($"Saat {Phrase.Clock(now, g)}, {now.LocalDateTime.ToString("d MMMM dddd", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))}.", null, g);
             case "time": { var d = now.LocalDateTime.ToString("dddd, d MMMM", System.Globalization.CultureInfo.InvariantCulture); return Say($"It's {Phrase.Clock(now)}, {d}.", $"{Phrase.Clock(now)} ho rahe hain, {d}.", $"{Phrase.Clock(now)} हो रहे हैं, {now.LocalDateTime.ToString("dddd, d MMMM", new System.Globalization.CultureInfo("hi-IN"))}।"); }
+            case "agenda" when g == "tr":
+            {
+                var today = k.Plan().On(now.LocalDateTime.Date).ToList(); if (today.Count == 0) return new("Bugün planda bir şey yok.", null, g);
+                return new($"Sırada: {today[0].Title}, {Phrase.Clock(today[0].Start, g)}.", new("notice", [new Agenda([.. today.Take(6).Select(x => new AgendaItem(x.Title, Phrase.Clock(x.Start, g), null))], "Bugün")], null, 16), g);
+            }
             case "agenda":
             {
                 var p = k.Plan(); var s = k.Issues(p); var b = k.Briefer.Start(p, s, null, null); var first = p.On(now.LocalDateTime.Date).FirstOrDefault();
@@ -235,6 +252,7 @@ public sealed partial class Assistant(Kernel k)
                 var all = k.Work.All(); var to = d.At ?? now.AddDays(1); var moved = t.Project == null ? [t.Id] : all.Where(x => x.Project == t.Project && x.Actor == Actor.Owner && x.Status != Status.Doing).Select(x => x.Id).ToHashSet(); var rest = all.Where(x => !moved.Contains(x.Id)).ToList();
                 // Delaying means the hours until then go to everything else, and the delayed work starts afterwards.
                 var before = k.Plan(); var hold = Planner.Make(to, all, k.Work.Deps(), k.Time); var late = hold.Outlooks.Where(o => o.Late && before.For(o.Task.Id) is { Late: false }).ToList(); var name = k.Memory.ById(t.Project)?.Name ?? t.Title;
+                if (g == "tr") return new(late.Count == 0 ? $"{name} ertelenebilir ({Phrase.Day(to, now, g)}). Her şey yine zamanında yetişiyor." : $"{name} ertelenirse ({Phrase.Day(to, now, g)}) {late.Count} iş gecikir; ilki: {late[0].Task.Title}.", null, g);
                 return late.Count == 0 ? Say($"Moving {name} to {Phrase.Day(to, now)} is safe. Everything still lands on time.", $"{name} ko {Phrase.Day(to, now)} tak push kar sakte ho. Sab time par rahega.", $"{name} को {Phrase.Day(to, now)} तक टाल सकते हैं। सब समय पर रहेगा।")
                     : new($"If {name} waits until {Phrase.Day(to, now)}, {late.Count} thing{(late.Count == 1 ? "" : "s")} would be late, starting with {late[0].Task.Title}.", new("notice", [new Headline($"Waiting until {Phrase.Day(to, now)}", "What would slip"), new Agenda([.. late.Take(4).Select(o => new AgendaItem(o.Task.Title, o.MustFinish is { } m ? "due " + Phrase.Day(m, now) : null, $"Late by {Phrase.Length(-o.SlackMinutes!.Value)} of working time", "warn"))])], null, 16));
             }
@@ -373,6 +391,7 @@ public sealed partial class Assistant(Kernel k)
         var fine = own.Count == 0 && hurt.Count == 0; var ends = after.Outlooks.Where(o => o.Task.Id.StartsWith("sim_")).Max(o => o.Finish);
         var said = fine ? L(g, $"Yes. It's about {Phrase.Length(work)} of your time and fits before {by} without moving anything.", $"Haan. Lagbhag {Phrase.Length(work)} lagega aur {by} se pehle ho jayega.", $"हाँ। लगभग {Phrase.Length(work)} लगेगा और {by} से पहले हो जाएगा।")
             : hurt.Count > 0 ? L(g, $"Only at a cost: {Phrase.List(hurt.Take(2).Select(h => h.Task.Title))} would run late.", $"Ho sakta hai, lekin {hurt[0].Task.Title} late ho jayega.", $"हो सकता है, लेकिन {hurt[0].Task.Title} देर से होगा।") : L(g, $"Not by {by}. Realistically it would finish {Phrase.Day(ends, now)}, so ask for that date.", $"{by} tak nahi. {Phrase.Day(ends, now)} realistic hai, wahi date maangiye.", $"{by} तक नहीं। {Phrase.Day(ends, now)} संभव है, वही तारीख माँगिए।");
+        if (g == "tr") return new(fine ? $"Evet. Zamanınızın yaklaşık {Phrase.Length(work, g)} kadarını alır ve {Phrase.Day(due, now, g)} tarihinden önce sığar." : hurt.Count > 0 ? $"Ancak bedeli var: {Phrase.List(hurt.Take(2).Select(h => h.Task.Title), g)} gecikir." : $"{Phrase.Day(due, now, g)} tarihine yetişmez. Gerçekçi bitiş: {Phrase.Day(ends, now, g)}.", null, g);
         return new(said, new("focus", [new Headline(fine ? "It fits." : hurt.Count > 0 ? "It fits, at a cost." : "Not by that date.", $"Planned against your real tasks{(d.At == null ? ", assuming ten days" : "")}. Typical sponsored video, {Phrase.Length(work)} of your time."), new Agenda([new("Would finish", Phrase.Day(ends, now), null, own.Count > 0 ? "warn" : "normal"), .. hurt.Take(3).Select(h => new AgendaItem(h.Task.Title, Phrase.Day(h.Now, now), "Would become late", "warn"))])], null, 18), g);
     }
 
@@ -435,7 +454,7 @@ public sealed partial class Assistant(Kernel k)
 
     string Persona(string lang, bool deep) => $"""
         You are ITACHI, the personal intelligence system of one person{About}. Calm, precise, quietly witty when the moment is light, never servile, never flattering. Address them as "{Sir}" at most once.
-        Reply in {(lang == "hi" ? "Hindi in Devanagari" : lang == "hinglish" ? "natural Hinglish in Latin letters" : "English")}, matching how they spoke.
+        Reply in {(lang == "tr" ? "Turkish" : lang == "hi" ? "Hindi in Devanagari" : lang == "hinglish" ? "natural Hinglish in Latin letters" : "English")}, matching how they spoke.
         Begin with the answer or recommendation itself, as a short sentence, then the reasons.
         Your reply is spoken aloud and shown as one short text: {(deep ? "up to 120 words" : "one to three sentences")}, no markdown, no lists, no emoji.
         Act only through tools. If a tool says approval is needed, say so and stop. Report exactly what tools returned; if something failed or is unverified, say that. Never invent numbers, names, quotes, prices or events, and never say what the owner has done, studied, filmed or likes unless a tool or the notes beside the request say so. When you don't know, say so.
@@ -457,7 +476,7 @@ public sealed partial class Assistant(Kernel k)
     /// </summary>
     string Context(string text, string lang)
     {
-        var now = k.Clock.Now; var s = new System.Text.StringBuilder($"[Now: {now.LocalDateTime:dddd d MMMM yyyy, h:mm tt}, {TimeZoneInfo.Local.StandardName}. Answer in {(lang == "hi" ? "Hindi, in Devanagari script" : lang == "hinglish" ? "Hinglish, in Latin letters" : "English")}."); if (CloudMind.Away(k.Settings)) return s.Append("]\n").ToString();
+        var now = k.Clock.Now; var s = new System.Text.StringBuilder($"[Now: {now.LocalDateTime:dddd d MMMM yyyy, h:mm tt}, {TimeZoneInfo.Local.StandardName}. Answer in {(lang == "tr" ? "Turkish" : lang == "hi" ? "Hindi, in Devanagari script" : lang == "hinglish" ? "Hinglish, in Latin letters" : "English")}."); if (CloudMind.Away(k.Settings)) return s.Append("]\n").ToString();
         lock (_did) { var d = _did.Where(x => now - x.At < TimeSpan.FromMinutes(30)).TakeLast(5).ToList(); if (d.Count > 0) s.Append(" Just done: " + string.Join("; ", d.Select(x => x.What)) + "."); }
         // Only what the owner said or confirmed. Anything learned from outside has to be looked up, where it is marked as such.
         var f = k.Memory.Search(text, 12).Where(x => x.Fact.Origin == Origin.Owner && !x.Fact.Stale(now)).Take(5).ToList(); if (f.Count > 0) s.Append(" From memory: " + string.Join("; ", f.Select(x => $"{x.Entity.Name}, {x.Fact.Key}: {(x.Fact.Value.Length > 160 ? x.Fact.Value[..160] + "…" : x.Fact.Value)}")) + ".");

@@ -8,7 +8,7 @@ namespace Itachi.Tests;
 public class ChatTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "itachi-chat-" + Guid.NewGuid().ToString("n")); readonly Kernel k;
-    public ChatTests() { Directory.CreateDirectory(_dir); k = new(Path.Combine(_dir, "data"), minds: _ => [new Scripted("local")]); }
+    public ChatTests() { Directory.CreateDirectory(_dir); k = new(Path.Combine(_dir, "data"), minds: _ => [new Scripted("local")]); k.Settings.Set("ui.language", "en", Itachi.Core.Guardian.Origin.Owner); }
     public void Dispose() { k.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
     string Put(string name, object o) { var f = Path.Combine(_dir, name); File.WriteAllText(f, o as string ?? Json.Write(o)); return f; }
     static object Node(string id, string? parent, string role, string text) => new { id, parent, message = new { author = new { role }, content = new { content_type = "text", parts = new[] { text } } } };

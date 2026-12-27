@@ -48,7 +48,7 @@ public sealed partial class Assistant
             case "continue":
                 if (k.Guardian.Halted) { k.Guardian.Resume(Origin.Owner); if (_left == null && _cut == null) return Say("I'm working again.", "Main wapas kaam par hoon.", "मैं फिर से काम पर हूँ।"); }
                 if (_left is { } l) { _left = null; return await Steps(l.Name, l.Left, l.All.Length - l.Left.Length, g, c, l.All); }
-                if (_cut is { } q) { _cut = null; return await Deep(q, Router.Language(q), c); }
+                if (_cut is { } q) { _cut = null; return await Deep(q, Spoken(Router.Language(q)), c); }
                 if (await HandsService.Playing() is { Playing: false, Title.Length: > 0 }) return await Act("media.pause", new { play = true }, "Resume playback", text, x => HandsService.Media(true, x), g, undo: () => HandsService.Media(false), c: c);
                 return Say("Nothing was left unfinished.", "Kuch bhi adhura nahi hai.", "कुछ भी अधूरा नहीं है।");
             case "scroll": return await Scroll(i, text, g, c);
@@ -238,10 +238,20 @@ public sealed partial class Assistant
     {
         place ??= k.Settings.Get("city"); if (string.IsNullOrWhiteSpace(place)) return new(L(g, "Which city? Say “my city is”, and its name, and I'll remember.", "Kaunsa sheher? Boliye “main Pune mein rehta hoon”, main yaad rakhunga.", "कौन सा शहर? बोलिए “मैं पुणे में रहता हूँ”, मैं याद रखूँगा।"), null, g, Ok: false);
         k.Core("open", "Checking the weather"); var w = await Sky.Look(place, c); if (w == null) return new(L(g, $"I can't find a place called {place}.", $"{place} nahi mila.", $"{place} नहीं मिला।"), null, g, Ok: false);
+        if (g == "tr") return TurkishWeather(w);
         var t = w.Days[0]; var rain = t.Rain >= 30 ? L(g, $" {t.Rain} percent chance of rain.", $" Baarish ka {t.Rain} percent chance.", $" बारिश की {t.Rain} प्रतिशत संभावना।") : ""; var facts = new List<FactItem> { new("Feels like", $"{w.Feels:0}°"), new("Today", $"{t.Min:0}° to {t.Max:0}°, rain {t.Rain}%") };
         if (w.Days.Length > 1) facts.Add(new("Tomorrow", $"{w.Days[1].Min:0}° to {w.Days[1].Max:0}°, {Sky.Words(w.Days[1].Code)}, rain {w.Days[1].Rain}%")); facts.Add(new("Humidity", $"{w.Humidity}%"));
         return new(L(g, $"{w.Temp:0} degrees and {Sky.Words(w.Code)} in {w.Place}, up to {t.Max:0} today.{rain}", $"{w.Place} mein abhi {w.Temp:0} degree hai, aaj max {t.Max:0}.{rain}", $"{w.Place} में अभी {w.Temp:0} डिग्री है, आज अधिकतम {t.Max:0}।{rain}"),
             new("knowledge", [new Headline($"{w.Temp:0}°, {Sky.Words(w.Code)}", w.Place), new Facts([.. facts])], "Weather data by Open-Meteo.com", 16), g);
+    }
+
+    static Reply TurkishWeather(Sky.Now w)
+    {
+        var t = w.Days[0]; var rain = t.Rain >= 30 ? $" Yağış olasılığı yüzde {t.Rain}." : "";
+        var facts = new List<FactItem> { new("Hissedilen", $"{w.Feels:0}°"), new("Bugün", $"{t.Min:0}° / {t.Max:0}°, yağış %{t.Rain}") };
+        if (w.Days.Length > 1) facts.Add(new("Yarın", $"{w.Days[1].Min:0}° / {w.Days[1].Max:0}°, {Sky.Turkish(w.Days[1].Code)}, yağış %{w.Days[1].Rain}")); facts.Add(new("Nem", $"%{w.Humidity}"));
+        return new($"{w.Place}: şu an {w.Temp:0} derece, {Sky.Turkish(w.Code)}. Bugün en yüksek {t.Max:0} derece.{rain}",
+            new("knowledge", [new Headline($"{w.Temp:0}°, {Sky.Turkish(w.Code)}", w.Place), new Facts([.. facts])], "Weather data by Open-Meteo.com", 16), "tr");
     }
 
     // ---------------------------------------------------------------- timers and reminders
