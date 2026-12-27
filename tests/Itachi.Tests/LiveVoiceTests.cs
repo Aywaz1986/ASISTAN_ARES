@@ -40,7 +40,7 @@ sealed class FakeSpeaker : ISpeaker { public int Samples, Cuts; TaskCompletionSo
 public class LiveVoiceTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "itachi-live-" + Guid.NewGuid().ToString("n")); readonly FakeGemini g = new(); readonly FakeMic _mic = new(); readonly FakeSpeaker _out = new(); readonly Kernel k; readonly Conversation v;
-    public LiveVoiceTests() { k = new(_dir, minds: _ => [new Scripted("local")]); k.Secrets.Set("gemini", "test-key"); v = new(k, _mic, _out, g.Url); k.Voice = v; }
+    public LiveVoiceTests() { k = new(_dir, minds: _ => [new Scripted("local")]); k.Settings.Set("ui.language", "en", Itachi.Core.Origin.Owner); k.Secrets.Set("gemini", "test-key"); v = new(k, _mic, _out, g.Url); k.Voice = v; }
     public void Dispose() { v.Dispose(); k.Dispose(); g.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
     static async Task Until(Func<bool> f, string what) { for (int i = 0; i < 400; i++) { if (f()) return; await Task.Delay(10); } Assert.Fail("Never happened: " + what); }
 

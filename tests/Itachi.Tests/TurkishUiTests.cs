@@ -15,7 +15,7 @@ public sealed class TurkishUiTests : IDisposable
 
     [Fact] public async Task English_commands_are_answered_in_Turkish()
     {
-        Assert.Equal("Açık göreviniz yok.", await Ask("show my tasks"));
+        Assert.Equal("Kurulu zamanlayıcı veya hatırlatıcı yok.", await Ask("show my timers"));
         Assert.Equal("Zamanlayıcı kuruldu: 10 dakika sonra.", await Ask("set a timer for 10 minutes"));
         Assert.Equal("Onay bekleyen bir şey yok.", await Ask("approve"));
         Assert.StartsWith("Saat 15:10", await Ask("what time is it"));
@@ -24,7 +24,7 @@ public sealed class TurkishUiTests : IDisposable
     [Fact] public async Task The_English_setting_keeps_English()
     {
         k.Settings.Set("ui.language", "en", Origin.Owner);
-        Assert.Equal("You have no open tasks.", await Ask("show my tasks"));
+        Assert.Equal("No timers or reminders are set.", await Ask("show my timers"));
     }
 
     [Theory]
