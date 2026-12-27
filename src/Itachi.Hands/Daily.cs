@@ -5,41 +5,48 @@ using Windows.Media.Control;
 
 namespace Itachi.Hands;
 
-/// <summary>The volume of the default speakers, read and set through Windows itself.</summary>
+/// <summary>
+/// The volume of the default speakers, read and set through Windows itself. The calls go straight to Windows, on a thread of
+/// their own: through .NET's COM wrappers, which the microphone and the speaker share, they failed every other time.
+/// </summary>
 public static class Sound
 {
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerator { }
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnumerator_ { [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out nint all); [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IDevice d); }
-    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IDevice { [PreserveSig] int Activate(ref Guid id, int ctx, nint p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
-    [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IVolume
+    static Guid Enumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E"), Devices = new("A95664D2-9614-4F35-A746-DE8DB63617E6"), Volume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
+    [DllImport("ole32.dll")] static extern int CoCreateInstance(ref Guid clsid, nint outer, int context, ref Guid iid, out nint instance);
+
+    /// <summary>One speaker control: each call is the method at that place in Windows' IAudioEndpointVolume.</summary>
+    readonly unsafe struct Speakers(nint p)
     {
-        [PreserveSig] int RegisterControlChangeNotify(nint p); [PreserveSig] int UnregisterControlChangeNotify(nint p); [PreserveSig] int GetChannelCount(out uint n); [PreserveSig] int SetMasterVolumeLevel(float db, nint ctx); [PreserveSig] int SetMasterVolumeLevelScalar(float v, nint ctx); [PreserveSig] int GetMasterVolumeLevel(out float db); [PreserveSig] int GetMasterVolumeLevelScalar(out float v);
-        [PreserveSig] int SetChannelVolumeLevel(uint c, float db, nint ctx); [PreserveSig] int SetChannelVolumeLevelScalar(uint c, float v, nint ctx); [PreserveSig] int GetChannelVolumeLevel(uint c, out float db); [PreserveSig] int GetChannelVolumeLevelScalar(uint c, out float v); [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool on, nint ctx); [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool on);
+        public float Level() { float x; Check(((delegate* unmanaged[Stdcall]<nint, float*, int>)Slot(p, 9))(p, &x)); return x; }
+        public void Level(float x) => Check(((delegate* unmanaged[Stdcall]<nint, float, Guid*, int>)Slot(p, 7))(p, x, null));
+        public bool Muted() { int m; Check(((delegate* unmanaged[Stdcall]<nint, int*, int>)Slot(p, 15))(p, &m)); return m != 0; }
+        public void Mute(bool on) => Check(((delegate* unmanaged[Stdcall]<nint, int, Guid*, int>)Slot(p, 14))(p, on ? 1 : 0, null));
     }
-    static readonly object Gate = new();
-    /// <summary>One caller at a time, and a second and third try: Windows' sound objects now and then refuse the first, for instance while a device is changing.</summary>
-    static T With<T>(Func<IVolume, T> f)
+    static unsafe nint Slot(nint p, int n) => (*(nint**)p)[n];
+    static void Check(int result) { if (result < 0) throw new InvalidOperationException($"Windows wouldn't give me the volume control (0x{result:X8})."); }
+
+    static unsafe T Once<T>(Func<Speakers, T> f)
     {
-        lock (Gate)
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    var e = (IEnumerator_)new Enumerator(); if (e.GetDefaultAudioEndpoint(0, 1, out var d) != 0) throw new InvalidOperationException("There are no speakers connected.");
-                    var id = typeof(IVolume).GUID; Marshal.ThrowExceptionForHR(d.Activate(ref id, 23, 0, out var o)); return f((IVolume)o);
-                }
-                catch (Exception x) when (x is COMException or InvalidCastException or InvalidComObjectException)
-                {
-                    if (attempt >= 3) throw new InvalidOperationException($"Windows wouldn't give me the volume control ({x.GetType().Name} 0x{x.HResult:X8}).", x);
-                    Thread.Sleep(150);
-                }
-            }
+        nint all = 0, device = 0, volume = 0;
+        try
+        {
+            Check(CoCreateInstance(ref Enumerator, 0, 23, ref Devices, out all));
+            if (((delegate* unmanaged[Stdcall]<nint, int, int, nint*, int>)Slot(all, 4))(all, 0, 1, &device) != 0) throw new InvalidOperationException("There are no speakers connected.");
+            fixed (Guid* id = &Volume) Check(((delegate* unmanaged[Stdcall]<nint, Guid*, int, nint, nint*, int>)Slot(device, 3))(device, id, 23, 0, &volume));
+            return f(new Speakers(volume));
+        }
+        finally { foreach (var x in new[] { volume, device, all }) if (x != 0) Marshal.Release(x); }
     }
-    public static (int Level, bool Muted) Read() => With(v => { v.GetMasterVolumeLevelScalar(out var x); v.GetMute(out var m); return ((int)Math.Round(x * 100), m); });
+    static T With<T>(Func<Speakers, T> f)
+    {
+        T result = default!; System.Runtime.ExceptionServices.ExceptionDispatchInfo? failed = null;
+        var t = new Thread(() => { try { result = Once(f); } catch (Exception e) { failed = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); } });
+        t.SetApartmentState(ApartmentState.MTA); t.Start(); t.Join(); failed?.Throw(); return result;
+    }
+    public static (int Level, bool Muted) Read() => With(v => ((int)Math.Round(v.Level() * 100), v.Muted()));
     public static Outcome Set(int? level = null, bool? mute = null)
     {
-        With(v => { if (level is { } l) { Marshal.ThrowExceptionForHR(v.SetMasterVolumeLevelScalar(Math.Clamp(l, 0, 100) / 100f, 0)); if (l > 0 && mute == null) v.SetMute(false, 0); } if (mute is { } m) Marshal.ThrowExceptionForHR(v.SetMute(m, 0)); return 0; });
+        With(v => { if (level is { } l) { v.Level(Math.Clamp(l, 0, 100) / 100f); if (l > 0 && mute == null) v.Mute(false); } if (mute is { } m) v.Mute(m); return 0; });
         var (now, off) = Read(); var ok = (level == null || Math.Abs(now - Math.Clamp(level.Value, 0, 100)) <= 1) && (mute == null || off == mute); return new(true, off ? "Muted." : mute == false && level == null ? $"Sound is on, at {now} percent." : $"Volume {now} percent.", ok, new { now, off });
     }
 }

@@ -44,6 +44,8 @@ public static class Replies
         R(@"I opened “(.+)” by (.+), but can't confirm it started playing\.", "“$1” ($2) açıldı, ama oynadığını doğrulayamıyorum."),
 
         // sound and players
+        R(@"Windows wouldn't give me the volume control \((.+)\)\.", "Windows ses denetimine erişemedim ($1)."),
+        R(@"There are no speakers connected\.", "Bağlı bir hoparlör yok."),
         R(@"The sound is off\.", "Ses kapalı."),
         R(@"It's at (\d+) percent\.", "Ses yüzde $1."),
         R(@"Muted\.", "Ses kapatıldı."),

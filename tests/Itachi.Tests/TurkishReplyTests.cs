@@ -61,6 +61,12 @@ public sealed class TurkishReplyTests : IDisposable
         await Call("undo", new { }); Assert.Empty(k.Work.All());
     }
 
+    /// <summary>Only reads. A wrong call into Windows would bring the whole test run down.</summary>
+    [Fact] public void The_volume_can_be_read_over_and_over_from_any_thread()
+    {
+        for (var n = 0; n < 20; n++) Task.Run(() => { try { Assert.InRange(Itachi.Hands.Sound.Read().Level, 0, 100); } catch (InvalidOperationException e) { Assert.Equal("There are no speakers connected.", e.Message); } }).Wait();
+    }
+
     [Theory]
     [InlineData("Google Chrome is open.", "Google Chrome açıldı.")]
     [InlineData("Word is open, but Windows wouldn't let me bring it forward.", "Word açık, ama Windows öne getirmeme izin vermedi.")]
