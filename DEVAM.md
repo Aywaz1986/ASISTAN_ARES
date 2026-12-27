@@ -30,7 +30,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 3.3 Temel Türkçe yerel komutlar (`Core/Mind/TurkishCommands.cs`, dal `dilim/3.3-turkce-komut`). Yanıtlar 3.4'e kadar İngilizce. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 3.4 Türkçe yanıtlar: görevler, hatırlatıcılar, zamanlayıcılar, geri al (dal `dilim/3.4-turkce-yanit`, 5.14'ün üstünde). Türkçe söylenen bu komutlar Türkçe cevaplanır; çevrimdışı okuma Windows'un Türkçe sesiyle. Murat test etti, main'e alındı (2026-12-27).
 - [x] 3.5 Uygulama, pencere, web, dosya, ses, medya, tıklama ve kaydırma yanıtları (`Core/Words/Replies.cs`, dal `dilim/3.5-turkce-yanit`, 3.4'ün üstünde). Murat test etti, main'e alındı (2026-12-27).
-- [ ] 3.6 Hata, onay, hava durumu ve diğer yanıtlar. **Sıradaki dilim.**
+- [ ] 3.6 Hata, onay, hava durumu ve diğer yanıtlar (dal `dilim/3.6-turkce-yanit`). Dil ayarı Türkçeyken İngilizce yazılan komut da Türkçe cevaplanır (`Assistant.Spoken`, `Core/Words/Replies.More.cs`). CI yeşil; **Murat'ın testi bekleniyor, main'e alınmadı.** İngilizce kalanlar: video/sponsor planlama listeleri, fikir/araştırma yanıtlarının bir kısmı.
 - [x] 5.1 Gemini Live Türkçe konuşsun (dal `dilim/5.1-turkce-ses`, 3.3'ün üstünde). Dil ayarı Türkçe ise her ses oturumu Türkçe başlar. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [ ] 5.2 Çevrimdışı dinleme Türkçe anlasın (`Voice/Speech.cs`: İngilizce/Hintçe dışını Hintçe çözümlüyor)
 - [ ] 5.3 Çevrimdışı Türkçe ses (Kokoro'da Türkçe yok); 3.4–3.6'dan sonra
@@ -53,7 +53,8 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## 3.6 için hazırlık
 - Türkçe yanıt nasıl çalışıyor: `Core/Mind/Intents.cs` `AnsweredInTurkish` kümesindeki komutlar `tr` olur; yanıtı ya doğrudan Türkçe yazılır ya da `Core/Words/Replies.cs` İngilizce cümleyi çevirir (`Assistant.Fast`).
-- Açık soru (2026-12-27): Dil Türkçeyken İngilizce yazılan komutun yazılı yanıtı İngilizce, sesi Türkçe geliyor. Öneri: yazılı yanıt da hep Türkçe. Murat henüz karar vermedi.
+- Karar (2026-12-27, Murat): Dil Türkçeyken İngilizce yazılan komutun yazılı yanıtı da Türkçe olur. 3.6 dalında yapıldı.
+- Eski testler İngilizce yanıt beklediği için `ui.language=en` ile çalışır.
 - 3.5 testinde eklenenler (main'de): silinen görevi geri getirme (`task.restore`), canlı sese `undo`, `task_restore`, `timers` araçları; ses seviyesi artık Windows'a doğrudan, ayrı iş parçacığında gidiyor (`Hands/Daily.cs` `Sound`).
 
 ## Bekleyen istekler

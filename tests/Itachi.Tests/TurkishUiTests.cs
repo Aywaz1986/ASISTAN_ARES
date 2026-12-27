@@ -19,6 +19,8 @@ public sealed class TurkishUiTests : IDisposable
         Assert.Equal("Zamanlayıcı kuruldu: 10 dakika sonra.", await Ask("set a timer for 10 minutes"));
         Assert.Equal("Onay bekleyen bir şey yok.", await Ask("approve"));
         Assert.StartsWith("Saat 15:10", await Ask("what time is it"));
+        Assert.StartsWith("Bugün ne yapacağınızı sorun", await Ask("help"));
+        Assert.StartsWith("İyiyim.", await Ask("how are you"));
     }
 
     [Fact] public async Task The_English_setting_keeps_English()

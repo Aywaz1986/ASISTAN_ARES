@@ -90,6 +90,13 @@ public static partial class Replies
         S(@"I no longer understand that step\.", "Bu adımı artık anlayamıyorum."),
         S(@"I couldn't reach any sources, so I have nothing reliable to tell you\.", "Hiçbir kaynağa ulaşamadım; güvenilir bir şey söyleyemem."),
 
+        // help and how I am
+        S(@"Ask what to do today, plan a video.*", "Bugün ne yapacağınızı sorun, görev ekleyin veya bitirin, uygulama açın, düğmelere bastırın, bir şey araştırın ya da düşünmem için zor bir iş verin."),
+        S(@"I'm well\. (.+) needs attention\.", "İyiyim. $1 ilgi istiyor."), S(@"I'm well\. (.+) connected\.", "İyiyim. Bağlı: $1."), S(@"I'm well\. No accounts are connected yet\.", "İyiyim. Henüz bağlı hesap yok."),
+        S(@"(.+) didn't open(?:; (.+) did)?\.", m => $"{G(m, 1)} açılmadı.{(m.Groups[2].Success ? $" Açılan: {G(m, 2)}." : "")}"),
+        S(@"Ready for (.+)\. (.+) (?:is|are) open\.", "Hazır. Açılanlar: $2."),
+        S(@"I don't know which apps you use for (\S+) yet\..*", "“$1” için hangi uygulamaları kullandığınızı henüz bilmiyorum. Bir kez “set $1 workspace: …” deyin."),
+
         // several steps
         S(@"(\d+) things to do", "$1 iş"),
         S(@"(?:I|“(.+)”) stopped at “(.+?)”\. (.*?)( I didn't do the .+ after it\. Say “continue” to do (?:it|them) anyway\.)?", m => $"“{G(m, 2)}” adımında durdum. {Turkish(G(m, 3))}{(m.Groups[4].Success ? " Sonraki adımları yapmadım. Yine de yapmam için “continue” deyin." : "")}"),
