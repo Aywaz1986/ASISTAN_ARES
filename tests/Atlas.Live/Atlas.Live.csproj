@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Atlas.Live</RootNamespace>
+    <ApplicationManifest>..\..\src\Atlas.Shell\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Atlas.Hands\Atlas.Hands.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>atlas-cli</AssemblyName><RootNamespace>Atlas.Cli</RootNamespace></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Atlas.Core\Atlas.Core.csproj" /></ItemGroup>
+</Project>

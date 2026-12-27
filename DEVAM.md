@@ -1,4 +1,4 @@
-# ITACHI Türkçe: kaldığımız yer
+# ATLAS Türkçe: kaldığımız yer
 
 Depo: `Aywaz1986/ASISTAN_ARES` (2026-12-24'te ITACHI_derleme'den kopyalandı; bağımsız, fork değil). Kaynak MIT lisanslı: LICENSE ve NOTICE.md korunur.
 
@@ -34,6 +34,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 5.1 Gemini Live Türkçe konuşsun (dal `dilim/5.1-turkce-ses`, 3.3'ün üstünde). Dil ayarı Türkçe ise her ses oturumu Türkçe başlar. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [ ] 5.2 Çevrimdışı dinleme Türkçe anlasın (dal `dilim/5.2-turkce-dinleme`, 3.6'nın üstünde). Dil ayarı Türkçeyken Whisper İngilizce/Türkçe dışını Türkçe çözümler; ara sözler Türkçe; Türkçedeki "bas", "kal" artık Hinglish sayılıp İngilizce cevaplanmaz. **Murat'ın testi bekleniyor.** `setup.ps1` 4 GB+ NVIDIA kart varsa dinleme paketini kendisi kurar (`ItachiCore.exe --install hearing`); kart yoksa atlar. Test PC: RTX 4060. NVIDIA olmayan (ya da 4 GB altı) PC'de `--install hearing.cpu`: Whisper small q5_1 işlemcide (yaklaşık 0,2 GB); NVIDIA ve AMD/Intel koşulları `setup.ps1` çıktısında ve Ayarlar → Çevrimdışı sayfasında yazıyor. İşlemcide Türkçe isabeti ve hızı gerçek PC'de denenmedi.
 - [ ] 5.3 Çevrimdışı Türkçe ses (Kokoro'da Türkçe yok); 3.4–3.6'dan sonra
+- [ ] 5.15 Ürünün adı her yerde ATLAS (dal `dilim/5.15-atlas-ad`, 5.2'nin üstünde): pencereler, programlar (`Atlas*.exe`), kısayollar, klasörler, kod. Eski veritabanı, kurulu veri klasörü ve kısayollar ilk açılışta/kurulumda taşınır. Bilerek eski kalanlar: LICENSE/NOTICE atıfları, anahtar şifreleme ve telefon eşleme sabitleri. **Murat'ın testi bekleniyor.**
 - [x] 5.4 Uyandırma adı "Ares" (dal `dilim/5.4-ares`, 5.1'in üstünde). "Hey Ares" güvenilir; tek başına "Ares" zayıf. Jarvis/Itachi artık uyandırmaz. Uygulamanın görünen adı hâlâ ITACHI. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.5 "Close the Ares" komutu çekirdek dahil her şeyi kapatır (dal `dilim/5.5-ares-kapat`, 5.4'ün üstünde). Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.6 Ad "Atlas" (dal `dilim/5.6-atlas`, 5.5'in üstünde): 5.4 ve 5.5'teki "Ares"in yerine geçer. Murat'ın isteğiyle main'e alındı (2026-12-26).
@@ -47,7 +48,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
-- Bilgisayarda derleme: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`, sonra `Start ITACHI.cmd`. PC'de testler: 502 başarılı, beklenen 8'i düşüyor.
+- Bilgisayarda derleme: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`, sonra `Start ATLAS.cmd`. PC'de testler: 502 başarılı, beklenen 8'i düşüyor.
 - CI (windows-latest) 8 testi dışarıda bırakır: 5 MediaTests (ffmpeg), 3 LiveVoiceTests (ses modelleri). Neden, test koduna bakarak çıkarıldı.
 - İzin bulguları: Türkçe fiil tanınmıyor; uygulamaya verilen "always" izni riskli butonları da kapsıyor; izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi.
 

@@ -13,12 +13,12 @@ jobs:
         with: { dotnet-version: 10.0.x }
       - name: Build
         shell: bash
-        run: for p in src/Itachi.Shell src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
+        run: for p in src/Atlas.Shell src/Atlas.Service src/Atlas.Cli src/Atlas.Control src/Atlas.Spatial tests/Atlas.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
       # The installer is built with the compiler that is part of Windows (C# 5), as scripts/package.ps1 does. Without a payload it is the uninstaller.
       - name: Installer compiles
         shell: pwsh
         run: |
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "/out:$env:RUNNER_TEMP\Uninstall.exe" src\Itachi.Setup\Setup.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "/out:$env:RUNNER_TEMP\Uninstall.exe" src\Atlas.Setup\Setup.cs
           exit $LASTEXITCODE
       # The whole installer, made the way the owner makes it: in Windows PowerShell 5.1. It is then installed and removed without a window.
       - name: Installer packages, installs and removes
@@ -26,18 +26,18 @@ jobs:
         run: |
           & "$env:ProgramFiles\Git\bin\bash.exe" scripts/get-models.sh small; if ($LASTEXITCODE) { throw 'Models failed.' }
           .\scripts\package.ps1
-          $dir = Join-Path $env:RUNNER_TEMP 'itachi'; $exe = (Get-Item dist\release\ITACHI-Setup-*.exe).FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'atlas'; $exe = (Get-Item dist\release\ATLAS-Setup-*.exe).FullName
           if ((Start-Process $exe "/S /N /D=$dir" -Wait -PassThru).ExitCode) { throw 'Install failed.' }
-          if (-not (Test-Path "$dir\app\ItachiSpatial.exe")) { throw 'The program was not installed.' }
+          if (-not (Test-Path "$dir\app\AtlasSpatial.exe")) { throw 'The program was not installed.' }
           Start-Process "$dir\Uninstall.exe" "/S /N" -Wait; Start-Sleep 10
-          if (Test-Path "$dir\app\ItachiSpatial.exe") { throw 'The program was not removed.' }
+          if (Test-Path "$dir\app\AtlasSpatial.exe") { throw 'The program was not removed.' }
       # Eight tests are left out: they need ffmpeg or the voice models, which this runner does not have. Run them on a real PC.
       - name: Test
         shell: pwsh
         env:
           FILTER: "FullyQualifiedName!~MediaTests.Subtitles_are_timed_from_the_recording_and_never_replace_a_file&FullyQualifiedName!~MediaTests.Silence_is_removed_from_a_copy_and_picture_stays_with_sound&FullyQualifiedName!~MediaTests.The_owner_can_ask_for_it_and_for_a_workspace_in_words&FullyQualifiedName!~MediaTests.Two_hundred_cuts_do_not_drift&FullyQualifiedName!~MediaTests.A_file_that_is_not_a_video_is_refused_and_nothing_is_written&FullyQualifiedName!~LiveVoiceTests.The_microphone_is_opened_once_even_if_two_ask_at_the_same_time&FullyQualifiedName!~LiveVoiceTests.A_microphone_that_drops_out_is_opened_again&FullyQualifiedName!~LiveVoiceTests.The_name_counts_in_the_middle_of_other_sound_and_nothing_said_after_it_is_lost"
         run: |
-          dotnet test tests/Itachi.Tests -c Release --no-build --nologo --filter $env:FILTER --logger "trx;LogFileName=r.trx" --results-directory out --blame-hang-timeout 2m
+          dotnet test tests/Atlas.Tests -c Release --no-build --nologo --filter $env:FILTER --logger "trx;LogFileName=r.trx" --results-directory out --blame-hang-timeout 2m
           $code = $LASTEXITCODE
           if (Test-Path out/r.trx) {
             [xml]$x = Get-Content out/r.trx
@@ -45,7 +45,7 @@ jobs:
             Write-Output "::notice title=Tests::total=$($c.total) passed=$($c.passed) failed=$($c.failed)"
             $x.TestRun.Results.UnitTestResult | Where-Object outcome -eq 'Failed' | ForEach-Object {
               $m = ($_.Output.ErrorInfo.Message -replace '%', '%25' -replace "`r?`n", '%0A')
-              Write-Output "::error title=$($_.testName -replace '^Itachi\.Tests\.', '')::$m"
+              Write-Output "::error title=$($_.testName -replace '^Atlas\.Tests\.', '')::$m"
             }
           }
           exit $code
