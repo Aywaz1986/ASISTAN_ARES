@@ -53,6 +53,18 @@ static class Setup
         { "ATLAS is removed. Your data is still in {0}", "ATLAS kaldırıldı. Verileriniz hâlâ burada: {0}" },
         { "ATLAS is installed. Find it in the Start menu.", "ATLAS kuruldu. Başlat menüsünde bulabilirsiniz." },
         { "Close", "Kapat" },
+        { "Fix what's missing", "Eksikleri gider" },
+        { "Follow the windows that opened, then press Check again.", "Açılan pencerelerdeki adımları tamamlayın, sonra Yeniden denetle'ye basın." },
+        { "FFmpeg", "FFmpeg" },
+        { "Only for removing silence and making subtitles.", "Yalnız sessizlikleri atmak ve altyazı çıkarmak için." },
+        { "Smart App Control", "Akıllı Uygulama Denetimi" },
+        { "It is on and can block ATLAS, which isn't signed.", "Açık; imzasız olan ATLAS'ı engelleyebilir." },
+        { "Microphone test", "Mikrofon denemesi" },
+        { "Speak and watch the bar move.", "Konuşun ve çubuğun hareket ettiğini görün." },
+        { "I hear you.", "Sizi duyuyorum." },
+        { "Nothing yet. Speak a little louder.", "Henüz ses yok. Biraz daha yüksek konuşun." },
+        { "The microphone couldn't be opened.", "Mikrofon açılamadı." },
+        { "Play a sound", "Ses çal" },
         { "Before installing", "Kurulumdan önce" },
         { "Checking this PC before anything is installed.", "Bir şey kurulmadan önce bu bilgisayar denetleniyor." },
         { "Free disk space", "Boş disk alanı" },
@@ -238,7 +250,8 @@ sealed class Checks : Form
         foreach (var old in Controls.Cast<Control>().ToArray()) old.Dispose(); Controls.Clear(); AutoScrollPosition = new Point(0, 0);
         Say(Setup.T("Before installing"), 32, 18, 18, Ice); Say(Setup.T("Checking this PC before anything is installed."), 34, 56, 10, Mist);
         var y = 92; var blocked = false;
-        foreach (var i in Look())
+        var items = Look().ToList();
+        foreach (var i in items)
         {
             var item = i; blocked |= item.Blocks && item.Ok == false;
             Say(item.Ok == null ? "•" : item.Ok.Value ? "✓" : "!", 34, y, 12, item.Ok == null ? Blue : item.Ok.Value ? Green : Amber);
@@ -247,6 +260,7 @@ sealed class Checks : Form
             if (item.Ok != true && item.Fix != null) Press(Setup.T(item.Button), 500, y + 4, 100, false).Click += delegate { try { item.Fix(); } catch (Exception e) { MessageBox.Show(this, e.Message, "ATLAS"); } };
             y += 44;
         }
+        if (items.Any(i => i.Ok == false && i.Fix != null)) Press(Setup.T("Fix what's missing"), 32, y + 12, 180, false).Click += delegate { FixAll(items); };
         Press(Setup.T("Check again"), 322, y + 12, 150, false).Click += delegate { Fill(); };
         var go = Press(Setup.T("Continue"), 484, y + 12, 116, true); go.Enabled = !blocked; go.Click += delegate { DialogResult = DialogResult.OK; }; AcceptButton = go;
         ClientSize = new Size(640, Math.Min(y + 62, Screen.PrimaryScreen.WorkingArea.Height - 60));
@@ -256,6 +270,35 @@ sealed class Checks : Form
     Button Press(string t, int x, int y, int w, bool main) { var b = new Button { Text = t, Left = x, Top = y, Width = w, Height = 32, FlatStyle = FlatStyle.Flat, ForeColor = main ? Ground : Ice, BackColor = main ? Blue : Ground }; b.FlatAppearance.BorderColor = main ? Blue : Color.FromArgb(60, 72, 86); Controls.Add(b); return b; }
     static void Start(string what) { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true }); }
 
+    // Windows' own installer, in a window the owner can watch. A PC without it gets Microsoft's download instead.
+    static void Winget(params string[] ids)
+    {
+        var there = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe"));
+        if (there) Process.Start(new ProcessStartInfo("cmd.exe", "/k " + string.Join(" & ", ids.Select(i => "winget install -e --id " + i))) { UseShellExecute = true });
+        else Start(ids[0].StartsWith("Microsoft") ? "https://aka.ms/vs/17/release/vc_redist.x64.exe" : "https://www.gyan.dev/ffmpeg/builds/");
+    }
+
+    /// <summary>Everything that can be put right by itself, then the first setting of Windows that only the owner can change.</summary>
+    void FixAll(List<Item> items)
+    {
+        Func<string, bool> missing = name => items.Any(i => i.Name == name && i.Ok == false);
+        var programs = new List<string>(); if (missing(Setup.T("Visual C++ runtime"))) programs.Add("Microsoft.VCRedist.2015+.x64"); if (missing("FFmpeg")) programs.Add("Gyan.FFmpeg");
+        try
+        {
+            foreach (var p in Running()) try { p.Kill(); p.WaitForExit(4000); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+            if (programs.Count > 0) Winget(programs.ToArray());
+            if (missing(Setup.T("Microphone permission"))) Start("ms-settings:privacy-microphone"); else if (missing(Setup.T("Turkish voice"))) Start("ms-settings:speech"); else if (missing(Setup.T("Microphone")) || missing(Setup.T("Speakers"))) Start("ms-settings:sound");
+            MessageBox.Show(this, Setup.T("Follow the windows that opened, then press Check again."), "ATLAS");
+        }
+        catch (Exception e) { MessageBox.Show(this, e.Message, "ATLAS"); }
+        Fill();
+    }
+    static bool AppControlOn()
+    {
+        using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+        using (var k = root.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Policy")) return k != null && 1.Equals(k.GetValue("VerifiedAndReputablePolicyState"));
+    }
+
     IEnumerable<Item> Look()
     {
         var free = new DriveInfo(Path.GetPathRoot(Setup.Home)).AvailableFreeSpace;
@@ -264,12 +307,15 @@ sealed class Checks : Form
         var running = Running();
         yield return new Item { Name = Setup.T("No other copy running"), Note = Setup.T("An older ATLAS or ITACHI is still running."), Ok = running.Count == 0, Button = "Stop it", Fix = delegate { foreach (var p in Running()) try { p.Kill(); p.WaitForExit(4000); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } Fill(); } };
         var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
-        yield return new Item { Name = Setup.T("Visual C++ runtime"), Note = Setup.T("Speech needs it."), Ok = File.Exists(Path.Combine(system, "vcruntime140.dll")) && File.Exists(Path.Combine(system, "msvcp140.dll")), Button = "Get", Fix = delegate { Start("https://aka.ms/vs/17/release/vc_redist.x64.exe"); } };
+        yield return new Item { Name = Setup.T("Visual C++ runtime"), Note = Setup.T("Speech needs it."), Ok = File.Exists(Path.Combine(system, "vcruntime140.dll")) && File.Exists(Path.Combine(system, "msvcp140.dll")), Button = "Get", Fix = delegate { Winget("Microsoft.VCRedist.2015+.x64"); } };
         yield return new Item { Name = Setup.T("Microphone"), Note = Setup.T("Plug in or connect a microphone."), Ok = waveInGetNumDevs() > 0, Button = "Open", Fix = delegate { Start("ms-settings:sound"); } };
         yield return new Item { Name = Setup.T("Microphone permission"), Note = Setup.T("Allow desktop apps to use the microphone."), Ok = Allowed(), Button = "Open", Fix = delegate { Start("ms-settings:privacy-microphone"); } };
         yield return new Item { Name = Setup.T("Speakers"), Note = Setup.T("Plug in or connect speakers or a headset."), Ok = waveOutGetNumDevs() > 0, Button = "Open", Fix = delegate { Start("ms-settings:sound"); } };
         yield return new Item { Name = Setup.T("Turkish voice"), Note = Setup.T("Add Turkish under Speech so I can talk."), Ok = TurkishVoice(), Button = "Open", Fix = delegate { Start("ms-settings:speech"); } };
-        yield return new Item { Name = Setup.T("Try the sound"), Note = Setup.T("Listen for the sound, then speak and watch the input level."), Button = "Try", Fix = delegate { System.Media.SystemSounds.Asterisk.Play(); Start("ms-settings:sound"); } };
+        yield return new Item { Name = Setup.T("Try the sound"), Note = Setup.T("Listen for the sound, then speak and watch the input level."), Button = "Try", Fix = delegate { using (var m = new Meter()) m.ShowDialog(this); } };
+        var path = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+        yield return new Item { Name = "FFmpeg", Note = Setup.T("Only for removing silence and making subtitles."), Ok = path.Any(d => File.Exists(d.Trim('"') + "\\ffmpeg.exe")), Button = "Get", Fix = delegate { Winget("Gyan.FFmpeg"); } };
+        yield return new Item { Name = Setup.T("Smart App Control"), Note = Setup.T("It is on and can block ATLAS, which isn't signed."), Ok = !AppControlOn(), Button = "Open", Fix = delegate { Start("windowsdefender://appbrowser"); } };
         yield return new Item { Name = Setup.T("Sleep while plugged in"), Note = Setup.T("So that I can hear you, set it to Never."), Button = "Open", Fix = delegate { Start("ms-settings:powersleep"); } };
     }
 
@@ -289,6 +335,53 @@ sealed class Checks : Form
     {
         using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
         using (var k = root.OpenSubKey(@"SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens")) return k != null && k.GetSubKeyNames().Any(n => n.IndexOf("trTR", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+}
+
+/// <summary>A live level from the microphone Windows uses, so the owner sees that they are heard. Nothing is kept.</summary>
+sealed class Meter : Form
+{
+    [StructLayout(LayoutKind.Sequential)] struct Format { public ushort Tag, Channels; public uint Rate, Bytes; public ushort Align, Bits, Extra; }
+    [StructLayout(LayoutKind.Sequential)] struct Header { public IntPtr Data; public uint Length, Recorded; public IntPtr User; public uint Flags, Loops; public IntPtr Next, Reserved; }
+    [DllImport("winmm.dll")] static extern int waveInOpen(out IntPtr h, int device, ref Format f, IntPtr callback, IntPtr instance, int flags);
+    [DllImport("winmm.dll")] static extern int waveInPrepareHeader(IntPtr h, IntPtr header, int size);
+    [DllImport("winmm.dll")] static extern int waveInUnprepareHeader(IntPtr h, IntPtr header, int size);
+    [DllImport("winmm.dll")] static extern int waveInAddBuffer(IntPtr h, IntPtr header, int size);
+    [DllImport("winmm.dll")] static extern int waveInStart(IntPtr h);
+    [DllImport("winmm.dll")] static extern int waveInReset(IntPtr h);
+    [DllImport("winmm.dll")] static extern int waveInClose(IntPtr h);
+    const int Bytes = 3200; // a tenth of a second
+    IntPtr _in, _header, _data; readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = 50 }; bool _heard;
+
+    public Meter()
+    {
+        Text = Setup.T("Microphone test"); AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi; ClientSize = new Size(440, 190); BackColor = Color.FromArgb(10, 13, 18); ForeColor = Color.FromArgb(241, 246, 249); Font = new Font("Segoe UI", 10.5f); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterParent;
+        var say = new Label { Text = Setup.T("Speak and watch the bar move."), Left = 24, Top = 22, AutoSize = true }; var bar = new Panel { Left = 26, Top = 60, Width = 388, Height = 12, BackColor = Color.FromArgb(30, 38, 48) }; var fill = new Panel { Width = 0, Height = 12, BackColor = Color.FromArgb(90, 190, 255) }; bar.Controls.Add(fill);
+        var verdict = new Label { Text = Setup.T("Nothing yet. Speak a little louder."), Left = 24, Top = 86, AutoSize = true, ForeColor = Color.FromArgb(169, 176, 181) };
+        var sound = new Button { Text = Setup.T("Play a sound"), Left = 26, Top = 134, Width = 130, Height = 32, FlatStyle = FlatStyle.Flat }; sound.Click += delegate { System.Media.SystemSounds.Asterisk.Play(); };
+        var close = new Button { Text = Setup.T("Close"), Left = 314, Top = 134, Width = 100, Height = 32, FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.OK };
+        Controls.AddRange(new Control[] { say, bar, verdict, sound, close }); CancelButton = close;
+        if (!Open()) verdict.Text = Setup.T("The microphone couldn't be opened.");
+        _timer.Tick += delegate
+        {
+            if (_in == IntPtr.Zero) return; var h = (Header)Marshal.PtrToStructure(_header, typeof(Header)); if ((h.Flags & 1) == 0) return;
+            var top = 0; for (var i = 0; i + 1 < h.Recorded; i += 2) top = Math.Max(top, Math.Abs((int)Marshal.ReadInt16(_data, i)));
+            fill.Width = Math.Min(bar.Width, (int)(bar.Width * Math.Sqrt(top / 32768.0))); if (top > 1500) _heard = true; if (_heard) verdict.Text = Setup.T("I hear you.");
+            waveInAddBuffer(_in, _header, Marshal.SizeOf(typeof(Header)));
+        };
+        _timer.Start();
+    }
+    bool Open()
+    {
+        var f = new Format { Tag = 1, Channels = 1, Rate = 16000, Bytes = 32000, Align = 2, Bits = 16 }; if (waveInOpen(out _in, -1, ref f, IntPtr.Zero, IntPtr.Zero, 0) != 0) { _in = IntPtr.Zero; return false; }
+        _data = Marshal.AllocHGlobal(Bytes); _header = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(Header))); Marshal.StructureToPtr(new Header { Data = _data, Length = Bytes }, _header, false);
+        var size = Marshal.SizeOf(typeof(Header)); return waveInPrepareHeader(_in, _header, size) == 0 && waveInAddBuffer(_in, _header, size) == 0 && waveInStart(_in) == 0;
+    }
+    protected override void Dispose(bool disposing)
+    {
+        _timer.Dispose();
+        if (_in != IntPtr.Zero) { waveInReset(_in); waveInUnprepareHeader(_in, _header, Marshal.SizeOf(typeof(Header))); waveInClose(_in); _in = IntPtr.Zero; Marshal.FreeHGlobal(_header); Marshal.FreeHGlobal(_data); }
+        base.Dispose(disposing);
     }
 }
 
@@ -326,7 +419,12 @@ sealed class Window : Form
             else
             {
                 _at = Setup.Proper(_dir.Text); _dir.Text = _at; bool desk = _a.Checked, boot = _b.Checked; var last = -1; Action<int> step = n => { if (n == last) return; last = n; BeginInvoke((Action)(() => _fill.Width = _bar.Width * n / 100)); };
-                await Task.Run(() => Setup.Install(_at, true, desk, boot, step)); _say.Text = Setup.T("ATLAS is installed. Find it in the Start menu."); if (_c.Checked) Process.Start(new ProcessStartInfo(Path.Combine(_at, "app", "AtlasSpatial.exe")) { UseShellExecute = false, WorkingDirectory = Path.Combine(_at, "app") });
+                await Task.Run(() => Setup.Install(_at, true, desk, boot, step)); _say.Text = Setup.T("ATLAS is installed. Find it in the Start menu."); if (_c.Checked)
+                {
+                    var app = Path.Combine(_at, "app"); Process.Start(new ProcessStartInfo(Path.Combine(app, "AtlasSpatial.exe")) { UseShellExecute = false, WorkingDirectory = app });
+                    // ATLAS's own check, with downloads and the key, follows the one the installer made.
+                    var settings = Path.Combine(app, "AtlasSettings.exe"); if (File.Exists(settings)) Process.Start(new ProcessStartInfo(settings, "\"System check\"") { UseShellExecute = false, WorkingDirectory = app });
+                }
             }
             _done = true; _go.Text = Setup.T("Close");
         }

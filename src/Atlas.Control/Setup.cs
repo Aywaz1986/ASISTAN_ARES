@@ -16,6 +16,8 @@ sealed partial class Window_
 {
     static void Web(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
     static Button Link(string word, string url) => Do(word, () => { Web(url); return Task.CompletedTask; });
+    /// <summary>Windows' own installer, in a window the owner can watch and answer.</summary>
+    static void Winget(params string[] ids) => Process.Start(new ProcessStartInfo("cmd.exe", "/k " + string.Join(" & ", ids.Select(i => "winget install -e --id " + i))) { UseShellExecute = true })?.Dispose();
     /// <summary>The written guide that came with this copy.</summary>
     static void Guide(string name) { for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent) { var f = Path.Combine(d.FullName, "docs", name); if (File.Exists(f)) { Process.Start(new ProcessStartInfo("notepad.exe") { ArgumentList = { f }, UseShellExecute = false })?.Dispose(); return; } } Say?.Invoke(L.T("The guide isn't next to this copy. It is in the docs folder of the source code.")); }
     static StackPanel Side(params UIElement[] e) { var p = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; foreach (var x in e) { if (p.Children.Count > 0 && x is FrameworkElement f) f.Margin = new(20, 0, 0, 0); if (x is FrameworkElement m) m.VerticalAlignment = VerticalAlignment.Center; p.Children.Add(x); } return p; }
@@ -89,6 +91,15 @@ sealed partial class Window_
         var missing = list.EnumerateArray().Count(c => c.Str("state") == "missing");
         Put(Text(missing == 0 ? L.T("Everything ATLAS needs is here.") : L.F("{0} things need your attention.", missing), 19, missing == 0 ? Good : Amber));
         Put(Do(L.T("Check again"), () => Go("System check")).Gap(t: 8));
+        // One press for everything that can be installed or downloaded by itself; a setting of Windows is only opened.
+        var wanting = list.EnumerateArray().Where(c => c.Str("state") == "missing").Select(c => c.Str("action") ?? "").Where(a => a.Length > 0).ToArray();
+        if (wanting.Length > 0) Put(Do(L.T("Fix what's missing"), async () =>
+        {
+            var programs = wanting.Where(a => a.StartsWith("winget:")).Select(a => a[7..]).ToArray(); if (programs.Length > 0) Winget(programs);
+            foreach (var p in wanting.Where(a => a.StartsWith("part:"))) await Call("parts.get", new { id = p[5..] });
+            if (wanting.FirstOrDefault(a => a.StartsWith("ms-settings:") || a.StartsWith("https:")) is { } open) Web(open);
+            Say?.Invoke(L.T("Follow the windows that opened, then press “Check again”."));
+        }).Gap(t: 8));
         var group = "";
         foreach (var c in list.EnumerateArray())
         {
@@ -102,6 +113,8 @@ sealed partial class Window_
         async Task Act(string action)
         {
             if (action.StartsWith("page:")) await Go(action[5..]);
+            else if (action.StartsWith("winget:")) Winget(action[7..]);
+            else if (action == "try:gemini") { Say?.Invoke(L.T("Asking it one question.")); var r = await Call("ai.try", new { id = "gemini" }); Say?.Invoke(L.F("The key works: answered in {0:0.0} seconds.", r.Num("ms") / 1000)); }
             else if (action.StartsWith("part:")) { await Call("parts.get", new { id = action[5..] }); await Go("Offline"); }
             else Web(action);
         }

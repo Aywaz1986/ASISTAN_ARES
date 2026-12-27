@@ -17,11 +17,18 @@ public sealed class SystemCheckTests
         Assert.Equal("part:hearing", One(Ready with { HearingCard = false }, "Offline hearing").Action);
     }
 
+    [Fact] public void What_can_be_installed_or_tried_has_a_button_that_does_it()
+    {
+        Assert.Equal("winget:Microsoft.VCRedist.2015+.x64", One(Bare, "Microsoft Visual C++ runtime").Action); Assert.Equal("winget:Gyan.FFmpeg", One(Bare, "FFmpeg").Action);
+        Assert.Equal("try:gemini", One(Ready, "Gemini key").Action); Assert.Equal("page:AI", One(Bare, "Gemini key").Action);
+        Assert.Equal("optional", One(Ready with { AppControl = true }, "Smart App Control").State);
+    }
+
     [Fact] public void A_card_whose_driver_is_silent_is_reported() => Assert.Equal("missing", One(Ready with { Nvidia = null }, "NVIDIA driver").State);
 
     [Fact] public void Every_sentence_on_the_page_has_a_Turkish_one()
     {
-        var all = new[] { Ready, Bare, Ready with { Nvidia = null }, Ready with { HearingCard = false, HearingCpu = true } }.SelectMany(SystemCheck.Judge);
+        var all = new[] { Ready, Bare, Ready with { AppControl = true }, Ready with { Nvidia = null }, Ready with { HearingCard = false, HearingCpu = true } }.SelectMany(SystemCheck.Judge);
         var words = all.SelectMany(c => new[] { c.Group, c.Note, c.Button, c.Name is "FFmpeg" or "Internet" ? "" : c.Name }).Where(s => s.Length > 0 && s is not ("Windows Update" or "Microsoft Visual C++ runtime"));
         Assert.Empty(words.Where(s => !L.Turkish.ContainsKey(s)).Distinct());
     }

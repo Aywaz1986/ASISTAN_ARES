@@ -8,7 +8,7 @@ using Microsoft.Win32;
 namespace Atlas.Service;
 
 /// <summary>What was found on this PC. Gathered once per look, then judged.</summary>
-public sealed record Machine(int Build, bool Runtime, string[] Cards, string? Nvidia, double NvidiaGb, string? Driver, bool HearingCard, bool HearingCpu, bool Mind, bool OfflineVoice, bool TurkishVoice, int Microphones, int Speakers, bool MicrophoneAllowed, bool SoundFiles, bool GeminiKey, bool AnyAi, bool Internet, bool Ffmpeg, double FreeGb);
+public sealed record Machine(int Build, bool Runtime, string[] Cards, string? Nvidia, double NvidiaGb, string? Driver, bool HearingCard, bool HearingCpu, bool Mind, bool OfflineVoice, bool TurkishVoice, int Microphones, int Speakers, bool MicrophoneAllowed, bool SoundFiles, bool GeminiKey, bool AnyAi, bool Internet, bool Ffmpeg, double FreeGb, bool AppControl = false);
 
 /// <summary>One requirement. <see cref="State"/> is "ok", "missing" (something won't work) or "optional" (only an extra is absent).</summary>
 public sealed record Check(string Group, string Name, string State, string Value, string Note = "", string Button = "", string Action = "");
@@ -17,7 +17,7 @@ public sealed record Check(string Group, string Name, string State, string Value
 public static class SystemCheck
 {
     public const string Windows = "Windows and programs", Card = "Graphics card", Sound = "Sound and microphone", Offline = "Without the internet", Online = "Online";
-    const string VcUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe", DriverUrl = "https://www.nvidia.com/drivers";
+    const string DriverUrl = "https://www.nvidia.com/drivers";
 
     public static List<Check> Judge(Machine m)
     {
@@ -25,8 +25,9 @@ public static class SystemCheck
         void Add(string group, string name, bool ok, string value, string note = "", string button = "", string action = "", bool optional = false) => made.Add(new(group, name, ok ? "ok" : optional ? "optional" : "missing", value, ok ? "" : note, ok ? "" : button, ok ? "" : action));
 
         Add(Windows, "Windows version", m.Build >= 19041, $"build {m.Build}", "Windows 11, or Windows 10 version 2004 or newer, is needed.", "Windows Update", "ms-settings:windowsupdate");
-        Add(Windows, "Microsoft Visual C++ runtime", m.Runtime, "", "Offline hearing and offline AI don't start without it.", "Get it from Microsoft", VcUrl);
-        Add(Windows, "FFmpeg", m.Ffmpeg, "", "Only for removing silence and making subtitles. In PowerShell: winget install Gyan.FFmpeg", optional: true);
+        Add(Windows, "Microsoft Visual C++ runtime", m.Runtime, "", "Offline hearing and offline AI don't start without it.", "Install", "winget:Microsoft.VCRedist.2015+.x64");
+        Add(Windows, "FFmpeg", m.Ffmpeg, "", "Only for removing silence and making subtitles. Restart ATLAS after installing it.", "Install", "winget:Gyan.FFmpeg", optional: true);
+        Add(Windows, "Smart App Control", !m.AppControl, "", "It is on and can block ATLAS, which isn't signed. If a part doesn't start, this is the likely reason.", "Open", "windowsdefender://appbrowser", optional: true);
 
         var cards = string.Join(", ", m.Cards);
         if (m.Nvidia != null) Add(Card, "NVIDIA driver", true, $"{m.Nvidia}, {m.NvidiaGb:0} GB, {m.Driver}");
@@ -49,7 +50,9 @@ public static class SystemCheck
         Add(Offline, "Room on the disk", m.FreeGb >= 3, $"{m.FreeGb:0} GB", "Less than 3 GB is free where the large files are kept.", "Choose another folder", "page:Offline");
 
         Add(Online, "Internet", m.Internet, "", "Google's address doesn't answer. Online talking and search need it.", "Network settings", "ms-settings:network");
-        Add(Online, "Gemini key", m.GeminiKey, "", "The natural talking voice needs it. It has a free tier.", "Enter the key", "page:AI", optional: m.AnyAi || m.Mind);
+        // A key that is there may still be wrong, so it can be tried from the same line.
+        if (m.GeminiKey) made.Add(new(Online, "Gemini key", "ok", "", "", "Try it", "try:gemini"));
+        else Add(Online, "Gemini key", false, "", "The natural talking voice needs it. It has a free tier.", "Enter the key", "page:AI", optional: m.AnyAi || m.Mind);
         return made;
     }
 
@@ -63,7 +66,7 @@ public static class SystemCheck
         return Judge(new(Environment.OSVersion.Version.Build, Parts.Runtime, Cards(), nvidia, gb, driver, Has("hearing"), Has("hearing.cpu"),
             Parts.Standard.Any(p => p.Id.StartsWith("mind.") && Parts.Has(p)) || k.Settings.Get("mind.path") is { Length: > 0 } own && File.Exists(own),
             Has("voice"), Turkish(), await Count(global::Windows.Devices.Enumeration.DeviceClass.AudioCapture), await Count(global::Windows.Devices.Enumeration.DeviceClass.AudioRender), MicrophoneAllowed(),
-            File.Exists(Where.Audio("silero_vad.onnx")) && File.Exists(Where.Kws("tokens.txt")), k.Secrets.Has("gemini"), k.Cortex.Available(), await Reachable(), OnPath("ffmpeg.exe"), free));
+            File.Exists(Where.Audio("silero_vad.onnx")) && File.Exists(Where.Kws("tokens.txt")), k.Secrets.Has("gemini"), k.Cortex.Available(), await Reachable(), OnPath("ffmpeg.exe"), free, AppControlOn()));
     }
 
     static (string?, double, string?) Nvidia()
@@ -93,6 +96,8 @@ public static class SystemCheck
         bool Denied(RegistryKey root, string at) { using var k = root.OpenSubKey(at); return k?.GetValue("Value") as string == "Deny"; }
         return !(Denied(Registry.LocalMachine, key) || Denied(Registry.CurrentUser, key) || Denied(Registry.CurrentUser, key + @"\NonPackaged"));
     }
+
+    static bool AppControlOn() { using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Policy"); return k?.GetValue("VerifiedAndReputablePolicyState") is 1; }
 
     static async Task<bool> Reachable()
     {
