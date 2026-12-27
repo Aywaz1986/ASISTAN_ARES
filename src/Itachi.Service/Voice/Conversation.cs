@@ -206,16 +206,31 @@ public sealed class Conversation : IVoice, IDisposable
         _turn.Cancel(); var cts = _turn = new(); var w = Stopwatch.StartNew(); Set(Talk.Thinking);
         try
         {
-            var h = early is { IsFaulted: false, IsCanceled: false } ? await early : await _asr.Read(audio, cts.Token); Took("recognise", w.Elapsed.TotalMilliseconds); var text = Regex.Replace(h.Text, @"^\s*(hey |ok |okay |hi |हे |सुनो )?((ITACHI|Jarvis|Atlas|जार्विस|इताची|एटलस)[,.!?। ]*)+", "", RegexOptions.IgnoreCase).Trim();
+            var h = early is { IsFaulted: false, IsCanceled: false } ? await early : await _asr.Read(audio, cts.Token); Took("recognise", w.Elapsed.TotalMilliseconds); var text = Regex.Replace(h.Text, @"^\s*(hey |ok |okay |hi |merhaba |selam |हे |सुनो )?((ITACHI|Jarvis|Atlas|जार्विस|इताची|एटलस)[,.!?। ]*)+", "", RegexOptions.IgnoreCase).Trim();
             // The spotter is quick and can be fooled; the recogniser has the whole sentence. If the name isn't in it, nobody called.
             if (_named) { _named = false; if (!Called(h.Text)) { Log.Info("woken by something that wasn't the name; ignored"); Rest(); return; } }
-            if (text.Length < 2) { if (h.Text.Length > 0) await Answer("Yes?", "en", w); Set(Talk.Listening); return; }
+            if (text.Length < 2) { if (h.Text.Length > 0) await Answer(TurkishUi ? "Efendim?" : "Yes?", TurkishUi ? "tr" : "en", w); Set(Talk.Listening); return; }
             k.Pipe.Broadcast("sound", new { name = "heard" }); k.Pipe.Broadcast("caption", new { who = "owner", text, more = false });
-            _busy = true; var ask = k.Assistant.Ask(text, "voice", false, cts.Token); if (await Task.WhenAny(ask, Task.Delay(1800, cts.Token)) != ask && !cts.IsCancellationRequested) _ = Answer(k.Local.Starting ? Router.Language(text) switch { "hi" => "मैं अभी जाग रहा हूँ, एक मिनट दीजिए।", "hinglish" => "Main abhi jaag raha hoon, ek minute dijiye.", _ => "I'm still waking up. Give me up to a minute." } : Router.Language(text) switch { "hi" => "एक क्षण।", "hinglish" => "Ek second.", _ => "One moment." }, Router.Language(text), null);
+            _busy = true; var ask = k.Assistant.Ask(text, "voice", false, cts.Token); if (await Task.WhenAny(ask, Task.Delay(1800, cts.Token)) != ask && !cts.IsCancellationRequested) { var (wait, wl) = Filler(text, k.Local.Starting, TurkishUi); _ = Answer(wait, wl, null); }
             var r = await ask; _busy = false; Took("decide", r.Ms); if (r.Text.Length > 0) { k.Pipe.Broadcast("caption", new { who = "itachi", text = r.Text, more = false }); await Answer(r.Text, r.Lang, w); } if (r.Intent is "stop" or "rest" or "quiet.on" or "hide") { Rest(); return; } if (!cts.IsCancellationRequested) Set(Talk.Listening);
         }
         catch (OperationCanceledException) { if (_turn == cts) { _busy = false; if (State == Talk.Thinking) Set(Talk.Listening); } }
         catch (Exception e) { _busy = false; Log.Error("turn", e); k.Show(new("notice", [new Notice("I couldn't process that. " + e.Message, "warn")], null, 6)); Set(Talk.Listening); }
+    }
+
+    bool TurkishUi => k.Settings.Get("ui.language", "tr") != "en";
+
+    /// <summary>What is said while an answer takes a while, and in which language.</summary>
+    public static (string Text, string Lang) Filler(string said, bool starting, bool turkish)
+    {
+        var l = Router.Language(said); if (turkish && l != "hi") l = "tr";
+        return (l switch
+        {
+            "tr" => starting ? "Hâlâ uyanıyorum, en fazla bir dakika." : "Bir saniye.",
+            "hi" => starting ? "मैं अभी जाग रहा हूँ, एक मिनट दीजिए।" : "एक क्षण।",
+            "hinglish" => starting ? "Main abhi jaag raha hoon, ek minute dijiye." : "Ek second.",
+            _ => starting ? "I'm still waking up. Give me up to a minute." : "One moment.",
+        }, l);
     }
 
     /// <summary>Says text with the best voice available here, starting on the first sentence.</summary>

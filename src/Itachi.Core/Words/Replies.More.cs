@@ -97,6 +97,11 @@ public static partial class Replies
         S(@"Ready for (.+)\. (.+) (?:is|are) open\.", "Hazır. Açılanlar: $2."),
         S(@"I don't know which apps you use for (\S+) yet\..*", "“$1” için hangi uygulamaları kullandığınızı henüz bilmiyorum. Bir kez “set $1 workspace: …” deyin."),
 
+        // listening
+        S(@"The local speech recogniser isn't installed\.", "Yerel konuşma tanıyıcı kurulu değil. Ayarlar → Çevrimdışı bölümünden indirebilirsiniz."),
+        S(@"The speech recogniser (?:stopped while starting|took too long to start)\.", "Konuşma tanıyıcı başlatılamadı."),
+        S(@"I couldn't process that\. (.*)", m => $"Bunu işleyemedim. {Turkish(G(m, 1))}"),
+
         // several steps
         S(@"(\d+) things to do", "$1 iş"),
         S(@"(?:I|“(.+)”) stopped at “(.+?)”\. (.*?)( I didn't do the .+ after it\. Say “continue” to do (?:it|them) anyway\.)?", m => $"“{G(m, 2)}” adımında durdum. {Turkish(G(m, 3))}{(m.Groups[4].Success ? " Sonraki adımları yapmadım. Yine de yapmam için “continue” deyin." : "")}"),

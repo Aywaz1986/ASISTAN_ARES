@@ -25,7 +25,7 @@ public sealed partial class Assistant(Kernel k)
 
     /// <summary>With the screens in Turkish, what is typed or said in English is answered in Turkish too.</summary>
     bool TurkishUi => k.Settings.Get("ui.language", "tr") != "en";
-    string Spoken(string lang) => lang == "en" && TurkishUi ? "tr" : lang;
+    string Spoken(string lang) => lang is "en" or "hinglish" && TurkishUi ? "tr" : lang; // "bas" and "kal" are Turkish words too
     Intent? Spoken(Intent? i) => i == null ? null : i with { Lang = Spoken(i.Lang) };
     static Reply InTurkish(Reply r) => r with { Text = Itachi.Core.Replies.Turkish(r.Text), Scene = r.Scene is { } s ? Itachi.Core.Replies.Turkish(s) : null };
 

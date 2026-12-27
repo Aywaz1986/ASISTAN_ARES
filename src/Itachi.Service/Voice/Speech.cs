@@ -83,7 +83,7 @@ public sealed class Whisper(Settings settings) : IDisposable
     static string Exe => Path.Combine(Paths.Models, "bin", "whisper", "Release", "whisper-server.exe"); static string Model => Path.Combine(Paths.Models, "asr", "ggml-large-v3-turbo-q5_0.bin");
     public static bool Installed => File.Exists(Exe) && File.Exists(Model); public bool Running => _p is { HasExited: false };
     // Names the model would otherwise mishear. It is a hint to the recogniser, nothing more.
-    string Hint => "ITACHI, GitHub, Blender, OBS, YouTube, thumbnail, sponsor, render, script. " + settings.Get("voice.words", "");
+    string Hint => "Atlas, ITACHI, GitHub, Blender, OBS, YouTube, thumbnail, sponsor, render, script. " + settings.Get("voice.words", "");
 
     public async Task Ready(CancellationToken c = default)
     {
@@ -103,14 +103,19 @@ public sealed class Whisper(Settings settings) : IDisposable
     public async Task<Heard> Read(float[] s, CancellationToken c = default)
     {
         var w = Stopwatch.StartNew(); await Ready(c); var (t, l) = await Once(s, "auto", c);
-        // Hindi is often taken for Urdu or a neighbour; this owner speaks English, Hindi and a mix of both.
-        if (l is not ("en" or "english" or "hi" or "hindi")) (t, l) = await Once(s, "hi", c);
-        _used = Environment.TickCount64; return new(Tidy(t), l.StartsWith("hi") ? "hi" : "en", w.Elapsed.TotalMilliseconds);
+        if (!Expected(l, Turkish)) { l = Second(Turkish); (t, _) = await Once(s, l, c); }
+        _used = Environment.TickCount64; return new(Tidy(t), Code(l), w.Elapsed.TotalMilliseconds);
     }
+    bool Turkish => settings.Get("ui.language", "tr") != "en";
+    // A language is often taken for a neighbour. What the owner doesn't speak is read again as what they most likely said:
+    // Turkish with the Turkish setting, otherwise Hindi (English, Hindi and a mix of both).
+    public static bool Expected(string detected, bool turkish) => detected is "en" or "english" || (turkish ? detected is "tr" or "turkish" : detected is "hi" or "hindi");
+    public static string Second(bool turkish) => turkish ? "tr" : "hi";
+    public static string Code(string detected) => detected is "tr" or "turkish" ? "tr" : detected is "hi" or "hindi" ? "hi" : "en";
     /// <summary>What was said and when, for subtitles.</summary>
     public async Task<List<Itachi.Service.Line>> Timed(float[] s, CancellationToken c = default)
     {
-        await Ready(c); var d = await Send(s, "auto", c); var l = d.Str("detected_language") ?? d.Str("language") ?? "en"; if (l is not ("en" or "english" or "hi" or "hindi")) d = await Send(s, "hi", c); _used = Environment.TickCount64;
+        await Ready(c); var d = await Send(s, "auto", c); var l = d.Str("detected_language") ?? d.Str("language") ?? "en"; if (!Expected(l, Turkish)) d = await Send(s, Second(Turkish), c); _used = Environment.TickCount64;
         if (!d.TryGetProperty("segments", out var g)) return []; var made = new List<Itachi.Service.Line>();
         // A segment that doesn't begin with a space continues the word before it, so the two belong together.
         foreach (var x in g.EnumerateArray()) { var t = x.Str("text") ?? ""; if (made.Count > 0 && t.Length > 0 && !char.IsWhiteSpace(t[0])) made[^1] = made[^1] with { To = x.Num("end") ?? made[^1].To, Text = made[^1].Text + t }; else made.Add(new(x.Num("start") ?? 0, x.Num("end") ?? 0, t)); }
@@ -128,7 +133,7 @@ public sealed class Whisper(Settings settings) : IDisposable
     /// <summary>Drops the phrases Whisper invents from silence, and repairs the ways it spells the name.</summary>
     public static string Tidy(string t)
     {
-        t = Regex.Replace(t, @"\[[^\]]*\]|\([^)]*\)|♪", "").ReplaceLineEndings(" "); t = Regex.Replace(t, @"\s+", " ").Trim(); if (Regex.IsMatch(t, @"^(thank you( for watching| very much)?|thanks for watching|bye|you|\.+|please subscribe.*|subtitles by.*|धन्यवाद|सब्सक्राइब.*)[.! ।]*$", RegexOptions.IgnoreCase)) return "";
+        t = Regex.Replace(t, @"\[[^\]]*\]|\([^)]*\)|♪", "").ReplaceLineEndings(" "); t = Regex.Replace(t, @"\s+", " ").Trim(); if (Regex.IsMatch(t, @"^(thank you( for watching| very much)?|thanks for watching|bye|you|\.+|please subscribe.*|subtitles by.*|धन्यवाद|सब्सक्राइब.*|altyazı.*|(izlediğiniz|dinlediğiniz) için teşekkür.*|abone olmayı unutmayın.*|teşekkür(ler| ederim))[.! ।]*$", RegexOptions.IgnoreCase)) return "";
         t = Regex.Replace(t, @"\b(j[ae]r?[vw][iae]s|jarviz|jarvish)\b|जार?्?विस|जार्विस|जारविस|जाविस", "Jarvis", RegexOptions.IgnoreCase);
         return Regex.Replace(t, @"\b(it+[aā]+[ck]?h?[iey]+|etachi|hitachi|a?tachi|ittaki|itatchi)\b|इटाची|इताची|इट्टाची|ईटाची", "ITACHI", RegexOptions.IgnoreCase);
     }
