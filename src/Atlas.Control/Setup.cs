@@ -81,6 +81,32 @@ sealed partial class Window_
     }
     string? _open;
 
+    // ------------------------------------------------------------------ everything ATLAS needs, on one page
+
+    async Task Checks()
+    {
+        Put(Text(L.T("Checking."), 15, Mist)); var turn = _turn; var list = await Call("check"); if (turn != _turn) return; _page.Children.Clear();
+        var missing = list.EnumerateArray().Count(c => c.Str("state") == "missing");
+        Put(Text(missing == 0 ? L.T("Everything ATLAS needs is here.") : L.F("{0} things need your attention.", missing), 19, missing == 0 ? Good : Amber));
+        Put(Do(L.T("Check again"), () => Go("System check")).Gap(t: 8));
+        var group = "";
+        foreach (var c in list.EnumerateArray())
+        {
+            if (c.Str("group") != group) { group = c.Str("group")!; Put(Head(L.T(group))); }
+            var (word, ink) = c.Str("state") switch { "ok" => (L.T("Ready"), Good), "missing" => (L.T("Missing"), Amber), _ => (L.T("Not installed, optional"), Faint) };
+            var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; right.Children.Add(Text(word, 16, ink));
+            if (c.Str("action") is { Length: > 0 } action) right.Children.Add(Do(L.T(c.Str("button")!), () => Act(action)).Gap(20));
+            var about = string.Join("\n", new[] { L.T(c.Str("value") ?? ""), L.T(c.Str("note") ?? "") }.Where(x => x.Length > 0));
+            Put(Row(L.T(c.Str("name")!), about.Length > 0 ? about : null, right));
+        }
+        async Task Act(string action)
+        {
+            if (action.StartsWith("page:")) await Go(action[5..]);
+            else if (action.StartsWith("part:")) { await Call("parts.get", new { id = action[5..] }); await Go("Offline"); }
+            else Web(action);
+        }
+    }
+
     // ------------------------------------------------------------------ what runs on this PC
 
     async Task Offline()
