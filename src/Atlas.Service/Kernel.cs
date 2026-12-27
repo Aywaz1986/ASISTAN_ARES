@@ -97,7 +97,8 @@ public sealed class Kernel : IDisposable
 
     // ---- presentation: the one place where things become visible or audible
     public void Show(Scene s) => Pipe.Broadcast("scene", new { scene = (Settings.Get("ui.language", "tr") != "en" ? Replies.Turkish(s) : s).Checked(Paths.In("media")) });
-    public void Core(string state, string? step = null) => Pipe.Broadcast("core", new { state, step });
+    public void Core(string state, string? step = null) => Pipe.Broadcast("core", new { state, step = step != null && TurkishUi ? Replies.Turkish(step) : step });
+    bool TurkishUi => Settings.Get("ui.language", "tr") != "en";
     /// <summary>The steps of something being done, as they really happen. <paramref name="at"/> is the one in progress; past the end means finished.</summary>
     public void Steps(string title, IReadOnlyList<string> items, int at, string state = "working") => Pipe.Broadcast("task", new { title, items, at, state });
     public void Sound(string name) { if (Attention.Mode(Presence).Mode is Quiet.None or Quiet.Break) Pipe.Broadcast("sound", new { name }); }
@@ -111,7 +112,7 @@ public sealed class Kernel : IDisposable
         Events.Publish("attention.decided", new { key, severity, speak, show, why });
         if (!speak && !show) return;
         Attention.Said(key); if (speak) Sound(severity == Severity.Info ? sound : "warn"); Show(scene ?? new("notice", [new Notice(text, severity == Severity.Info ? "normal" : "warn")], null, 10));
-        if (speak && Voice != null) await Voice.Say(text, Settings.Get("lang", "en"));
+        if (speak && Voice != null) await Voice.Say(TurkishUi ? Replies.Turkish(text) : text, TurkishUi ? "tr" : Settings.Get("lang", "en"));
     }
 
     // ---- requests from the overlay, the command line and the settings window

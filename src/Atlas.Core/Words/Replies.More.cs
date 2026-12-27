@@ -9,6 +9,9 @@ public static partial class Replies
     static (Regex, Func<Match, string>) S(string english, string turkish) => S(english, m => m.Result(turkish));
     static (Regex, Func<Match, string>) S(string english, Func<Match, string> turn) => (new("^" + english + "$", RegexOptions.CultureInvariant | RegexOptions.Singleline), turn);
     static string G(Match m, int n) => m.Groups[n].Value;
+    // Days and lengths of time as the planner words them.
+    static string When(string day) => day switch { "today" => "bugün", "tomorrow" => "yarın", "yesterday" => "dün", "Monday" => "pazartesi", "Tuesday" => "salı", "Wednesday" => "çarşamba", "Thursday" => "perşembe", "Friday" => "cuma", "Saturday" => "cumartesi", "Sunday" => "pazar", _ => day };
+    static string Span(string length) => length.Replace("an hour and a half", "bir buçuk saat").Replace("and a half hours", "buçuk saat").Replace("an hour", "1 saat").Replace("a minute", "1 dakika").Replace("hours", "saat").Replace("minutes", "dakika");
 
     /// <summary>What an action is called, put as the question asked before doing it. An unknown one stays as it was.</summary>
     static readonly (Regex, Func<Match, string>)[] Actions =
@@ -37,6 +40,36 @@ public static partial class Replies
 
     static readonly (Regex, Func<Match, string>)[] More =
     [
+        // what the planner warns about
+        S(@"(.+) is on course to miss (.+)\.", m => $"“{G(m, 1)}” teslimine yetişmeyecek gibi görünüyor ({When(G(m, 2))})."),
+        S(@"About (.+) of work remains and it runs over by (.+) of working time\.", m => $"Yaklaşık {Span(G(m, 1))} iş kaldı; çalışma süresini {Span(G(m, 2))} aşıyor."),
+        S(@"Move “(.+)” after it, and start with “(.+)”\.", "“$1” işini sonraya alın, “$2” ile başlayın."),
+        S(@"Start “(.+)” now, or ask for a later date\.", "“$1” işine şimdi başlayın ya da daha geç bir tarih isteyin."),
+        S(@"(.+) has almost no slack before (.+)\.", m => $"“{G(m, 1)}” için neredeyse hiç boşluk yok ({When(G(m, 2))})."),
+        S(@"Keep today clear for it\.", "Bugünü ona ayırın."),
+        S(@"(.+) still has no thumbnail\.", "“$1” için küçük resim hâlâ yok."),
+        S(@"Make it before the final export\.", "Son dışa aktarmadan önce hazırlayın."),
+        S(@"Still waiting(?: on (.+?))?: (.+)\.", m => G(m, 1).Length > 0 ? $"Hâlâ {G(m, 1)} bekleniyor: {G(m, 2)}." : $"Hâlâ bekleniyor: {G(m, 2)}."),
+        S(@"Send a short follow-up\.", "Kısa bir hatırlatma gönderin."),
+        S(@"(.+) is waiting for your reply\.", "$1 cevabınızı bekliyor."),
+        S(@"Answer today\.", "Bugün cevaplayın."),
+        S(@"(.+)’s terms aren’t confirmed\.", "$1 ile şartlar onaylanmadı."),
+        S(@"Check the deliverables and date\.", "Teslim edilecekleri ve tarihi kontrol edin."),
+        S(@"(.+) has a deadline but no video yet\.", "$1 için teslim tarihi var ama henüz video yok."),
+        S(@"Choose the video for it\.", "Bunun için bir video seçin."),
+        S(@"(.+) hasn’t paid (.+)\.", "$1 henüz $2 ödemedi."),
+        S(@"Only (\d+) GB free on your working drive\.", "Çalışma diskinizde yalnız $1 GB boş yer var."),
+        S(@"Clear old render folders before the next export\.", "Sonraki dışa aktarmadan önce eski render klasörlerini temizleyin."),
+        S(@"(.+) stopped syncing\.", "$1 eşitlemeyi durdurdu."),
+        S(@"Reconnect it\.", "Yeniden bağlayın."),
+        // stopping, voice and the steps shown while working
+        S(@"Everything is stopped\. Say or type “resume” when you want me back\.", "Her şey durduruldu. Devam etmemi istediğinizde “resume” yazın ya da söyleyin."),
+        S(@"Voice isn't running\. Type with Ctrl\+Alt\+Space, or Ctrl\+Alt\+I if that one is taken\.", "Ses çalışmıyor. Ctrl+Alt+Space ile yazın; o tuş doluysa Ctrl+Alt+I."),
+        S(@"Ctrl\+Alt\+X dismisses this for half an hour\.", "Ctrl+Alt+X bunu yarım saat susturur."),
+        S(@"Checking the weather", "Hava durumuna bakılıyor"), S(@"Looking at the screen", "Ekrana bakılıyor"), S(@"Preparing your workspace", "Çalışma alanınız hazırlanıyor"),
+        S(@"Finding (.+)", "$1 aranıyor"), S(@"Looking for (.+)", "$1 aranıyor"), S(@"Removing pauses from (.+)", "$1 içindeki duraklamalar siliniyor"),
+        S(@"Writing subtitles for (.+)", "$1 için altyazı yazılıyor"), S(@"Writing subtitles, (.+)", "Altyazı yazılıyor, $1"), S(@"Writing from (\d+) sources", "$1 kaynaktan yazılıyor"), S(@"Weighing (\d+) signals", "$1 işaret değerlendiriliyor"),
+        S(@"Checking the claims", "İddialar kontrol ediliyor"), S(@"Choosing the best match", "En uygunu seçiliyor"), S(@"Gathering sources", "Kaynaklar toplanıyor"), S(@"Opening (.+)", "$1 açılıyor"), S(@"Pressing “(.+)”", "“$1” basılıyor"),
         // approvals and permission
         S(@"(.+)\? I need your approval\.", m => $"{Question(G(m, 1))} Onayınız gerekiyor."),
         S(@"There's nothing waiting for approval\.", "Onay bekleyen bir şey yok."),

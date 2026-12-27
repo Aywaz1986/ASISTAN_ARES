@@ -332,7 +332,7 @@ public class SceneTests
 
     [Fact] public void Briefing_says_only_what_is_true()
     {
-        using var r = new Rig(); var b = new Briefer(r.Settings, r.Db, r.Clock);
+        using var r = new Rig(); var b = new Briefer(r.Settings, r.Db, r.Clock); r.Settings.Set("ui.language", "en", Origin.Owner);
         Assert.Contains("Nothing is on my list yet", b.Start(r.Plan(), [], null, null).Spoken);
         r.Work.StartVideo("Rushed", r.At(19, 17), sponsored: true); var p = r.Plan(); var issues = new Predictor(r.Memory).Look(p, [], [], new());
         var s = b.Start(p, issues, null, null); Assert.StartsWith("Good afternoon, sir.", s.Spoken); Assert.Contains("Rushed", s.Spoken); Assert.True(s.Serious); s.Scene.Checked(Path.GetTempPath());

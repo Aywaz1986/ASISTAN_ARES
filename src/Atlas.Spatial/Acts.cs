@@ -90,17 +90,17 @@ public sealed partial class App
         {
             case "today":
                 if (_live && _online) { _ = Send("ask", new { text = "what should I do today", via = "screen", speak = false }); return; }
-                Open(new Today(_e, _t) { Demo = true, Items = [new("Finish the script for “iPhone 18 review”", "3 – 5 pm", "The hook and the battery section are still open."), new("Film the b-roll", "5:30 pm", "Daylight ends at 5:50."), new("Reply to the sponsor", "by 8 pm", "They asked for a rate on Tuesday.", "warn")],
-                    Line_ = new(d0, d0.AddHours(9), [new(d0.AddHours(2), d0.AddHours(4), "Finish the script"), new(d0.AddHours(4.5), d0.AddHours(5.25), "Film the b-roll"), new(d0.AddHours(7), null, "Reply to the sponsor", "warn")]) }); break;
+                Open(new Today(_e, _t) { Demo = true, Items = [new(L.T("Finish the script for “iPhone 18 review”"), L.T("3 – 5 pm"), L.T("The hook and the battery section are still open.")), new(L.T("Film the b-roll"), L.T("5:30 pm"), L.T("Daylight ends at 5:50.")), new(L.T("Reply to the sponsor"), L.T("by 8 pm"), L.T("They asked for a rate on Tuesday."), "warn")],
+                    Line_ = new(d0, d0.AddHours(9), [new(d0.AddHours(2), d0.AddHours(4), L.T("Finish the script")), new(d0.AddHours(4.5), d0.AddHours(5.25), L.T("Film the b-roll")), new(d0.AddHours(7), null, L.T("Reply to the sponsor"), "warn")]) }); break;
             case "knowledge":
                 if (_live && _online) { _ = Send("ask", new { text = "who was Mahatma Gandhi", via = "screen", speak = false }); return; }
                 var img = Path.Combine(Assets.Root, "demo", "gandhi.jpg");
-                Open(new Knowledge(_e, _t) { Demo = true, Title = "Mahatma Gandhi", Line_ = "Leader of India's independence movement", Image = File.Exists(img) ? img : null, Facts = [new("Born", "2 October 1869, Porbandar"), new("Died", "30 January 1948, New Delhi"), new("Known for", "Nonviolent resistance"), new("हिन्दी", "मोहनदास करमचंद गांधी")], Source = "Text: Wikipedia", Credit = "Photo: public domain, Wikimedia Commons" }); break;
+                Open(new Knowledge(_e, _t) { Demo = true, Title = "Mahatma Gandhi", Line_ = L.T("Leader of India's independence movement"), Image = File.Exists(img) ? img : null, Facts = [new(L.T("Born"), L.T("2 October 1869, Porbandar")), new(L.T("Died"), L.T("30 January 1948, New Delhi")), new(L.T("Known for"), L.T("Nonviolent resistance"))], Source = L.T("Text: Wikipedia"), Credit = L.T("Photo: public domain, Wikimedia Commons") }); break;
             case "system": Open(new Instrument(_e, _t)); break;
             case "research":
-                _s.Play("research", .8f); Open(new Research(_e, _t) { Demo = true, Question = "Does the new phone slow down?", Finding = "It slows by about a fifth after ten minutes of 4K recording. Short clips are unaffected.", From = [("Lab test", "Frame rate drops after 10 minutes at 25 °C", true), ("Owner forum", "Says it never slows; no test given", false), ("Maker's notes", "Thermal limit applies above 4K 60", true)] }); break;
+                _s.Play("research", .8f); Open(new Research(_e, _t) { Demo = true, Question = L.T("Does the new phone slow down?"), Finding = L.T("It slows by about a fifth after ten minutes of 4K recording. Short clips are unaffected."), From = [(L.T("Lab test"), L.T("Frame rate drops after 10 minutes at 25 °C"), true), (L.T("Owner forum"), L.T("Says it never slows; no test given"), false), (L.T("Maker's notes"), L.T("Thermal limit applies above 4K 60"), true)] }); break;
             case "steps":
-                Open(new Steps(_e, _t) { Demo = true, Title = "Play the latest video", Items = ["Open Chrome", "Go to YouTube", "Find the channel", "Start the newest upload"] }); _demoSteps = 4; _demoAt = _now + 2.0; _s.Play("task", .7f); Demonstrate(0); break;
+                Open(new Steps(_e, _t) { Demo = true, Title = L.T("Play the latest video"), Items = [L.T("Open Chrome"), L.T("Go to YouTube"), L.T("Find the channel"), L.T("Start the newest upload")] }); _demoSteps = 4; _demoAt = _now + 2.0; _s.Play("task", .7f); Demonstrate(0); break;
         }
     }
 
