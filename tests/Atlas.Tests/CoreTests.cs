@@ -291,7 +291,7 @@ public class LanguageTests
     public void Understands(string said, string intent, string lang) { var i = Router.Read(said); Assert.Equal(intent, i?.Name); if (said != "Mahatma Gandhi kaun the") Assert.Equal(lang, i!.Lang); }
 
     [Theory]
-    [InlineData("close everything", "all")] [InlineData("Jarvis, close all the windows", "all")] [InlineData("clear the screen", "all")] [InlineData("sab band karo", "all")] [InlineData("सब बंद करो", "all")]
+    [InlineData("close everything", "all")] [InlineData("Atlas, close all the windows", "all")] [InlineData("clear the screen", "all")] [InlineData("sab band karo", "all")] [InlineData("सब बंद करो", "all")]
     [InlineData("close this window", "last")] [InlineData("hide the system window", "shut")] [InlineData("show the system status", "open")] [InlineData("show prototype controls", "open")]
     public void Controls_its_own_windows_by_voice(string said, string slot) { var i = Router.Read(said); Assert.Equal("panels", i?.Name); Assert.NotNull(i![slot]); }
     [Theory] [InlineData("close chrome")] [InlineData("show my sponsors")] [InlineData("what should I do today")] public void Other_requests_are_not_window_commands(string said) => Assert.NotEqual("panels", Router.Read(said)?.Name);

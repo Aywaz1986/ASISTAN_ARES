@@ -143,7 +143,7 @@ public static class Router
         ("knowledge", @"^(tell me about|who (is|was|are)|what (is|are|was)( an?| the)?|explain|define)\s+(?<topic>.+?)[?.!]*$|^(?<topic>.+?) (kaun (hai|the|tha|thi)|kya (hai|hota hai|hoti hai)|ke baare mein batao|ke bare me batao|कौन (है|थे|था|थी)|क्या (है|होता है|होती है)|के बारे में बताओ)[?.!।]*$"),
     }).Select(r => (r.Item1, new Regex(r.Item2.Normalize(), O))).ToArray();
 
-    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(atlas|एटलस|jarvis|जार्विस|जारविस)(?![\w'’])[ ,.!:।]*)+", O);
+    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(atlas|एटलस)(?![\w'’])[ ,.!:।]*)+", O);
     // The ways its own name comes back from speech: heard as written, run into "at last", or with a Turkish ending.
     const string Me = @"(?:atlas+|at ?last?|atlus|etlas|एटलस)";
     const string Kind = @"(?:app|application|program|assistant|uygulama\w*|program\w*|asistan\w*)";

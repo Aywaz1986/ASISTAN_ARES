@@ -145,7 +145,7 @@ public sealed class Whisper(Settings settings) : IDisposable
     public static string Tidy(string t)
     {
         t = Regex.Replace(t, @"\[[^\]]*\]|\([^)]*\)|♪", "").ReplaceLineEndings(" "); t = Regex.Replace(t, @"\s+", " ").Trim(); if (Regex.IsMatch(t, @"^(thank you( for watching| very much)?|thanks for watching|bye|you|\.+|please subscribe.*|subtitles by.*|धन्यवाद|सब्सक्राइब.*|altyazı.*|(izlediğiniz|dinlediğiniz) için teşekkür.*|abone olmayı unutmayın.*|teşekkür(ler| ederim))[.! ।]*$", RegexOptions.IgnoreCase)) return "";
-        return Regex.Replace(t, @"\b(j[ae]r?[vw][iae]s|jarviz|jarvish)\b|जार?्?विस|जार्विस|जारविस|जाविस", "Jarvis", RegexOptions.IgnoreCase);
+        return t;
     }
     public void Trim(TimeSpan idle) { if (Running && Environment.TickCount64 - _used > idle.TotalMilliseconds) Stop(); }
     public void Stop() { var p = _p; _p = null; if (p is { HasExited: false }) { p.Kill(); p.WaitForExit(3000); } p?.Dispose(); }

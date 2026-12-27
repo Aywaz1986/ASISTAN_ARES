@@ -8,15 +8,15 @@ public class CommandTests
 {
     public static TheoryData<string, string> Said => new()
     {
-        { "Jarvis, stop.", "stop" }, { "Wait, stop.", "stop" }, { "Cancel everything.", "stop" },
-        { "Jarvis, close that window.", "panels" }, { "close chrome", "window" }, { "minimize chrome", "window" }, { "maximise this window", "window" }, { "chrome band karo", "window" }, { "put chrome on the left", "window" }, { "show the desktop", "window" },
-        { "Jarvis, turn the volume down.", "volume" }, { "volume up", "volume" }, { "set the volume to 40", "volume" }, { "awaaz kam karo", "volume" }, { "आवाज़ कम करो", "volume" }, { "mute the sound", "volume" },
-        { "Jarvis, continue what you were doing.", "continue" }, { "continue", "continue" }, { "carry on", "continue" },
-        { "Jarvis, show me today's schedule.", "agenda" }, { "Tell me what work I have to finish today.", "agenda" }, { "aaj kya karna hai", "agenda" },
+        { "Atlas, stop.", "stop" }, { "Wait, stop.", "stop" }, { "Cancel everything.", "stop" },
+        { "Atlas, close that window.", "panels" }, { "close chrome", "window" }, { "minimize chrome", "window" }, { "maximise this window", "window" }, { "chrome band karo", "window" }, { "put chrome on the left", "window" }, { "show the desktop", "window" },
+        { "Atlas, turn the volume down.", "volume" }, { "volume up", "volume" }, { "set the volume to 40", "volume" }, { "awaaz kam karo", "volume" }, { "आवाज़ कम करो", "volume" }, { "mute the sound", "volume" },
+        { "Atlas, continue what you were doing.", "continue" }, { "continue", "continue" }, { "carry on", "continue" },
+        { "Atlas, show me today's schedule.", "agenda" }, { "Tell me what work I have to finish today.", "agenda" }, { "aaj kya karna hai", "agenda" },
         { "Pause it for a second.", "media.pause" }, { "pause", "media.pause" }, { "play it", "media.pause" }, { "video roko", "media.pause" }, { "next song", "media.skip" }, { "previous track", "media.skip" }, { "skip 30 seconds", "media.skip" }, { "go back 10 seconds", "media.skip" },
-        { "Jarvis, open YouTube and play the latest video from MKBHD.", "youtube" }, { "play Kesariya on youtube", "youtube" }, { "MKBHD ka latest video chalao", "youtube" }, { "play the latest video from Technical Guruji", "youtube" },
+        { "Atlas, open YouTube and play the latest video from MKBHD.", "youtube" }, { "play Kesariya on youtube", "youtube" }, { "MKBHD ka latest video chalao", "youtube" }, { "play the latest video from Technical Guruji", "youtube" },
         { "open my latest recording", "file.open" }, { "open my downloads folder", "file.open" }, { "open the file budget 2026", "file.open" }, { "find the file budget 2026", "file.find" }, { "No, I meant yesterday's recording.", "file.open" },
-        { "prepare my editing workspace", "workspace" }, { "Jarvis, open my previous project.", "workspace" },
+        { "prepare my editing workspace", "workspace" }, { "Atlas, open my previous project.", "workspace" },
         { "remind me in 20 minutes to check the render", "remind" }, { "set a timer for 10 minutes", "remind" }, { "20 minute baad yaad dilana render check karna", "remind" }, { "remind me to call the editor tomorrow at 5 pm", "remind" },
         { "remind me to finish the script", "task.add" },
         { "scroll down", "scroll" }, { "neeche scroll karo", "scroll" }, { "press enter", "keys" }, { "press ctrl s", "keys" }, { "new tab", "keys" }, { "close this tab", "keys" }, { "go back", "keys" }, { "press the export button", "click" },
@@ -43,7 +43,7 @@ public class CommandTests
 
     [Theory]
     [InlineData("Pause it for a second. Tell me what work I have to finish today.", "Pause it for a second|Tell me what work I have to finish today")]
-    [InlineData("Jarvis, prepare my editing workspace and open my latest recording.", "prepare my editing workspace|open my latest recording")]
+    [InlineData("Atlas, prepare my editing workspace and open my latest recording.", "prepare my editing workspace|open my latest recording")]
     [InlineData("open chrome, open notepad and turn the volume down", "open chrome|open notepad|turn the volume down")]
     [InlineData("open obs then remind me to buy milk and eggs", "open obs|remind me to buy milk and eggs")]
     [InlineData("chrome kholo aur volume kam karo", "chrome kholo|volume kam karo")]
@@ -52,7 +52,7 @@ public class CommandTests
 
     [Theory]
     [InlineData("give me information about RTX 5060 in visual style", "RTX 5060")] [InlineData("explain black holes visually", "black holes")] [InlineData("show me the Taj Mahal in a visual way", "Taj Mahal")] [InlineData("RTX 5060 ke baare mein visual style mein batao", "RTX 5060")]
-    [InlineData("RTX 5060 की जानकारी विजुअल स्टाइल में दे", "RTX 5060")] [InlineData("मुझे ताज महल के बारे में विज़ुअल स्टाइल में बताओ", "ताज महल")] [InlineData("Jarvis, tell me about Virat Kohli in visual style", "Virat Kohli")]
+    [InlineData("RTX 5060 की जानकारी विजुअल स्टाइल में दे", "RTX 5060")] [InlineData("मुझे ताज महल के बारे में विज़ुअल स्टाइल में बताओ", "ताज महल")] [InlineData("Atlas, tell me about Virat Kohli in visual style", "Virat Kohli")]
     [InlineData("add visual effects to my task list", null)] [InlineData("open visual studio code", null)] [InlineData("who was Mahatma Gandhi", null)] [InlineData("remind me to improve the visuals tomorrow", null)]
     public void Asking_for_something_visual_opens_the_explainer(string said, string? topic) { var i = Router.Read(said); if (topic == null) Assert.NotEqual("explain", i?.Name); else { Assert.Equal("explain", i?.Name); Assert.Equal(topic.Normalize(), i!["topic"]); } }
 
@@ -60,7 +60,7 @@ public class CommandTests
     public void The_details_are_heard_too()
     {
         static string? S(string t, string n) => Router.Read(t)?[n];
-        Assert.Equal("MKBHD", S("Jarvis, open YouTube and play the latest video from MKBHD.", "channel")); Assert.Equal("my favorite channel", S("Jarvis, open YouTube and play the latest video from my favorite channel.", "channel")); Assert.Equal("Technical Guruji", S("Technical Guruji ka latest video chalao", "channel"));
+        Assert.Equal("MKBHD", S("Atlas, open YouTube and play the latest video from MKBHD.", "channel")); Assert.Equal("my favorite channel", S("Atlas, open YouTube and play the latest video from my favorite channel.", "channel")); Assert.Equal("Technical Guruji", S("Technical Guruji ka latest video chalao", "channel"));
         Assert.Equal("40", S("set the volume to 40", "set")); Assert.Equal("down", S("turn the volume down", "dir")); Assert.Equal("yesterday", S("No, I meant yesterday's recording.", "when")); Assert.Equal("1", S("No, I meant yesterday's recording.", "fix")); Assert.Equal("chrome", S("put chrome on the left side", "app")); Assert.Equal("left", S("put chrome on the left side", "op"));
         Assert.Equal("budget 2026", S("open the file budget 2026", "name")); Assert.Equal("Pune", S("what's the weather in Pune today", "place")); Assert.Equal("other", S("Actually, open the other video.", "n")); Assert.Equal("10", S("go back 10 seconds", "n")); Assert.NotNull(S("go back 10 seconds", "back")); Assert.NotNull(S("next song", "next")); Assert.Null(S("previous song", "next"));
         Assert.Equal("Pune", S("main Pune mein rehta hoon", "place")); Assert.Equal("ctrl s", S("press ctrl s", "combo"));
