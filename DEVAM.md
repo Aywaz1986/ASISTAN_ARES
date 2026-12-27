@@ -13,7 +13,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- 3.3 ve 5.1–5.10 main'de (2026-12-26). Sıradaki: 5.11 görev kartı, sonra 3.4.
+- 5.1–5.14 ve 3.3–3.5 main'de (2026-12-27). Sıradaki: 3.6 (main'den `dilim/3.6-turkce-yanit` dalı).
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
@@ -28,9 +28,9 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 3.1 tr-TR i/İ ı/I ve arama. Arama için dört harf tek sayılır (`Core/Basics.cs` `Letters`); servis kültürü sabitlendi. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 3.2 Türkçe tarih ve saat (`Core/Mind/TurkishWhen.cs`, dal `dilim/3.2-turkce-tarih`, 3.1'in üstünde). Murat onayladı, main'e alındı (2026-12-25). Komutlar henüz İngilizce ("remind me …"); Türkçe komut 3.3'te. Saat kuralları: "saat 1–6" öğleden sonra; 7–11 bugün geçmişse akşam; gün söylenip saat söylenmezse 21:00.
 - [x] 3.3 Temel Türkçe yerel komutlar (`Core/Mind/TurkishCommands.cs`, dal `dilim/3.3-turkce-komut`). Yanıtlar 3.4'e kadar İngilizce. Murat'ın isteğiyle main'e alındı (2026-12-26).
-- [ ] 3.4 Türkçe yanıtlar: görevler, hatırlatıcılar, zamanlayıcılar, geri al (dal `dilim/3.4-turkce-yanit`, 5.14'ün üstünde). Türkçe söylenen bu komutlar Türkçe cevaplanır; çevrimdışı okuma Windows'un Türkçe sesiyle. Murat'ın testi bekleniyor.
-- [ ] 3.5 Uygulama, pencere, web, dosya, ses, medya, tıklama ve kaydırma yanıtları (`Core/Words/Replies.cs`, dal `dilim/3.5-turkce-yanit`, 3.4'ün üstünde). Murat'ın testi bekleniyor.
-- [ ] 3.6 Hata, onay, hava durumu ve diğer yanıtlar
+- [x] 3.4 Türkçe yanıtlar: görevler, hatırlatıcılar, zamanlayıcılar, geri al (dal `dilim/3.4-turkce-yanit`, 5.14'ün üstünde). Türkçe söylenen bu komutlar Türkçe cevaplanır; çevrimdışı okuma Windows'un Türkçe sesiyle. Murat test etti, main'e alındı (2026-12-27).
+- [x] 3.5 Uygulama, pencere, web, dosya, ses, medya, tıklama ve kaydırma yanıtları (`Core/Words/Replies.cs`, dal `dilim/3.5-turkce-yanit`, 3.4'ün üstünde). Murat test etti, main'e alındı (2026-12-27).
+- [ ] 3.6 Hata, onay, hava durumu ve diğer yanıtlar. **Sıradaki dilim.**
 - [x] 5.1 Gemini Live Türkçe konuşsun (dal `dilim/5.1-turkce-ses`, 3.3'ün üstünde). Dil ayarı Türkçe ise her ses oturumu Türkçe başlar. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [ ] 5.2 Çevrimdışı dinleme Türkçe anlasın (`Voice/Speech.cs`: İngilizce/Hintçe dışını Hintçe çözümlüyor)
 - [ ] 5.3 Çevrimdışı Türkçe ses (Kokoro'da Türkçe yok); 3.4–3.6'dan sonra
@@ -40,16 +40,21 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 5.7 Sesli "Close the Atlas" kapatmıyordu ("açık değil" diyordu): canlı ses isteği pencere aracına veriyordu. Atlas'ın kendi adı artık her yoldan iki programı da kapatır (aynı dal, 5.6). Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.9 Uyanınca ilk cümle kayboluyordu (canlı ses bağlanırken PC'deki tanıyıcıya gidiyordu; günlükte "speech recogniser isn't installed"). Unutulmuş oturumda hemen yenisi açılıyor. Kısık ses için uyandırma eşiği .03 ve yeni yazılışlar (sentetik seslerle ölçüldü; yanlış uyanma biraz artabilir). Aynı dal. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.8 Sesli "uykuya geç" ve yeni söyleyişler; 5.10 görevleri Türkçe listele, kapat, sil, ertele. Murat'ın isteğiyle main'e alındı (2026-12-26).
-- [ ] 5.11 Görevler penceresi: alt menüde Görevler düğmesi; tamamla, ertele, sil, adını değiştir, ekle (dal `dilim/5.11-gorev-karti`). Ekran çizimi CI'da yalnız derlenir; Murat'ın testi bekleniyor.
-- [ ] 5.12 Sözlü onay: onay sesle sorulur; sesle/tuşla/ekranda cevaplanınca kutu kapanır, sıradaki soru gelir, canlı ses işe devam eder; "Atlas onayla", "tamam onayla" da anlaşılır (dal `dilim/5.12-sozlu-onay`, 5.11'in üstünde). Murat'ın testi bekleniyor.
-- [ ] 5.13 Bulma ve açma: uygulama ancak kendi penceresi görülünce "açık" sayılır; dosya/klasör araması seviye seviye yapılır, 8 saniye sürer, yarım kalırsa "yok" demez (dal `dilim/5.13-bulma-acma`, 5.12'nin üstünde). Murat'ın testi bekleniyor.
-- [ ] 5.14 Sesle görev yönetimi: canlı sesin görev aracı aynı adlı görevlerin hepsini siler/tamamlar/taşır (hatırlatmalarıyla); aynı görev iki kez eklenmez (dal `dilim/5.14-ses-gorev`, 5.13'ün üstünde). Murat'ın testi bekleniyor.
+- [x] 5.11 Görevler penceresi: alt menüde Görevler düğmesi; tamamla, ertele, sil, adını değiştir, ekle (dal `dilim/5.11-gorev-karti`). Ekran çizimi CI'da yalnız derlenir; Murat test etti, main'e alındı (2026-12-27).
+- [x] 5.12 Sözlü onay: onay sesle sorulur; sesle/tuşla/ekranda cevaplanınca kutu kapanır, sıradaki soru gelir, canlı ses işe devam eder; "Atlas onayla", "tamam onayla" da anlaşılır (dal `dilim/5.12-sozlu-onay`, 5.11'in üstünde). Murat test etti, main'e alındı (2026-12-27).
+- [x] 5.13 Bulma ve açma: uygulama ancak kendi penceresi görülünce "açık" sayılır; dosya/klasör araması seviye seviye yapılır, 8 saniye sürer, yarım kalırsa "yok" demez (dal `dilim/5.13-bulma-acma`, 5.12'nin üstünde). Murat test etti, main'e alındı (2026-12-27).
+- [x] 5.14 Sesle görev yönetimi: canlı sesin görev aracı aynı adlı görevlerin hepsini siler/tamamlar/taşır (hatırlatmalarıyla); aynı görev iki kez eklenmez (dal `dilim/5.14-ses-gorev`, 5.13'ün üstünde). Murat test etti, main'e alındı (2026-12-27).
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar
 - Bilgisayarda derleme: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`, sonra `Start ITACHI.cmd`. PC'de testler: 502 başarılı, beklenen 8'i düşüyor.
 - CI (windows-latest) 8 testi dışarıda bırakır: 5 MediaTests (ffmpeg), 3 LiveVoiceTests (ses modelleri). Neden, test koduna bakarak çıkarıldı.
 - İzin bulguları: Türkçe fiil tanınmıyor; uygulamaya verilen "always" izni riskli butonları da kapsıyor; izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi.
+
+## 3.6 için hazırlık
+- Türkçe yanıt nasıl çalışıyor: `Core/Mind/Intents.cs` `AnsweredInTurkish` kümesindeki komutlar `tr` olur; yanıtı ya doğrudan Türkçe yazılır ya da `Core/Words/Replies.cs` İngilizce cümleyi çevirir (`Assistant.Fast`).
+- Açık soru (2026-12-27): Dil Türkçeyken İngilizce yazılan komutun yazılı yanıtı İngilizce, sesi Türkçe geliyor. Öneri: yazılı yanıt da hep Türkçe. Murat henüz karar vermedi.
+- 3.5 testinde eklenenler (main'de): silinen görevi geri getirme (`task.restore`), canlı sese `undo`, `task_restore`, `timers` araçları; ses seviyesi artık Windows'a doğrudan, ayrı iş parçacığında gidiyor (`Hands/Daily.cs` `Sound`).
 
 ## Bekleyen istekler
 - Hata (2026-12-24, Murat): "Windows wouldn't let me bring Chrome forward". `Hands/Win.cs` `Focus` güçlendirildi (1.1 dalı); Murat'ın testi bekleniyor. Başka Windows erişim hatası çıkarsa mesajı buraya yazılacak.
