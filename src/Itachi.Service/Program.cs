@@ -12,11 +12,12 @@ namespace Itachi.Service;
 
 public static class Program
 {
-    public static async Task<int> Main()
+    public static async Task<int> Main(string[] args)
     {
         // On a Turkish PC "I" and "i" are different letters to a case-blind search, so "Install" would not match "install".
         // Everything here that compares or parses text expects the plain rules; what the owner reads takes its language from L.
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        if (args is ["--install", var part]) return await Installer.Run(part);
         using var one = new Mutex(true, @"Local\ItachiCore-" + Peer.Name, out var mine); if (!mine) return 0;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
         // Only the owner's own ITACHI may touch the PC's power. A trial copy runs on borrowed data or another pipe.

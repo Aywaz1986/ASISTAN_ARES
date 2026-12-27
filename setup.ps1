@@ -29,5 +29,20 @@ if ($sdk) {
     Write-Host "Building"; foreach ($p in 'Itachi.Shell', 'Itachi.Service', 'Itachi.Cli', 'Itachi.Control') { dotnet build (Join-Path $root "src\$p") -c Release -v q --nologo -o (Join-Path $root 'dist\app'); if ($LASTEXITCODE) { throw "Building $p failed." } }
     dotnet build (Join-Path $root 'src\Itachi.Spatial') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the screen failed.' }
 }
+# Offline hearing is part of the installation wherever the PC can run it: an NVIDIA card with 4 GB.
+$smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+$vram = if ($smi) { [int]("0" + (& $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits 2>$null | Select-Object -First 1)).Trim() } else { 0 }
+if ($vram -ge 3900) {
+    $core = Join-Path $root 'dist\app\ItachiCore.exe'; if (-not (Test-Path $core)) { $core = Join-Path $root 'dist\v2\ItachiCore.exe' }
+    if (-not (Test-Path $core)) { throw 'ItachiCore.exe was not built, so offline hearing could not be installed.' }
+    Write-Host "Offline hearing (about 1.3 GB the first time)"
+    # Piping the output makes PowerShell wait for the program and shows its progress.
+    & $core --install hearing | Out-Host; if ($LASTEXITCODE) { throw 'Offline hearing could not be installed. Run this again; the download continues where it stopped.' }
+    Say $true "offline hearing"
+    $missing = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.dll' | Where-Object { -not (Test-Path (Join-Path ([Environment]::SystemDirectory) $_)) }
+    if ($missing) { Say $false "Microsoft Visual C++ runtime, needed by offline hearing: https://aka.ms/vs/17/release/vc_redist.x64.exe" }
+} else {
+    Say $false "offline hearing skipped: it needs an NVIDIA card with 4 GB. Talking still works online (Gemini key); typing works without it."
+}
 Add-Link $links.Menu; if ($Desktop) { Add-Link $links.Desktop }; if ($StartWithWindows) { Add-Link $links.Startup '--quiet-start --rest' }
 Write-Host "Ready. Open ITACHI from the Start menu, then press Ctrl+Alt+Space to type (Ctrl+Alt+I if another program uses that) or Ctrl+Alt+V to talk."
