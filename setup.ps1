@@ -35,7 +35,14 @@ if ($Models) { if (-not $bash) { throw 'Downloading the models needs Git for Win
 # Build every time the SDK is here: skipping an existing build left updated code unbuilt. A running copy would hold the files.
 if (-not $sdk -and -not (Test-Path $exe)) { throw 'ATLAS is not built yet, and building needs the .NET 10 SDK.' }
 if ($sdk) {
-    $cli = Join-Path $root 'dist\app\atlas-cli.exe'; if ((Test-Path $cli) -and (Get-Process Atlas -ErrorAction SilentlyContinue)) { & $cli quit | Out-Null; Start-Sleep -Seconds 3 }
+    # Every part that is running from this folder is closed: the screen and the core run without Atlas.exe, and left open they keep the old version.
+    $mine = { Get-Process Atlas, AtlasCore, AtlasSpatial, AtlasSettings -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } }
+    if (& $mine) {
+        $cli = Join-Path $root 'dist\app\atlas-cli.exe'; if (Test-Path $cli) { try { & $cli quit | Out-Null } catch { } ; Start-Sleep -Seconds 3 }
+        & $mine | Stop-Process -Force; Start-Sleep -Seconds 1
+    }
+    # A copy somewhere else (an installed one) would answer instead of this build.
+    Get-Process AtlasCore -ErrorAction SilentlyContinue | Where-Object { $_.Path -and -not $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Say $false "another ATLAS is running, close it: $($_.Path)" }
     # A copy under the old name is asked to close, then its programs are removed from the build folders.
     $was = Join-Path $root 'dist\app\itachi-cli.exe'; if ((Test-Path $was) -and (Get-Process Itachi* -ErrorAction SilentlyContinue)) { & $was quit | Out-Null; Start-Sleep -Seconds 3 }
     Get-Process Itachi* -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force; Start-Sleep -Seconds 1
@@ -69,4 +76,6 @@ $missing = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.d
 if ($missing) { Say $false "Microsoft Visual C++ runtime, needed by offline hearing: https://aka.ms/vs/17/release/vc_redist.x64.exe" }
 foreach ($l in $old.Values) { if (Test-Path $l) { Remove-Item $l } }
 Add-Link $links.Menu; if ($Desktop) { Add-Link $links.Desktop }; if ($StartWithWindows) { Add-Link $links.Startup '--quiet-start --rest' }
+# Which version was just built, so it can be checked against what was expected.
+if (Get-Command git -ErrorAction SilentlyContinue) { $at = git -C $root log -1 --format="%h  %s" 2>$null; $on = git -C $root branch --show-current 2>$null; if ($at) { Write-Host "Sürüm: $on  $at" -ForegroundColor Cyan } }
 Write-Host "Ready. Open ATLAS from the Start menu, then press Ctrl+Alt+Space to type (Ctrl+Alt+I if another program uses that) or Ctrl+Alt+V to talk."
