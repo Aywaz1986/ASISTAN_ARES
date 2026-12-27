@@ -53,6 +53,7 @@ static class Setup
         { "ATLAS is removed. Your data is still in {0}", "ATLAS kaldırıldı. Verileriniz hâlâ burada: {0}" },
         { "ATLAS is installed. Find it in the Start menu.", "ATLAS kuruldu. Başlat menüsünde bulabilirsiniz." },
         { "Close", "Kapat" },
+        { "Helper for the Piper Turkish voices.", "Piper Türkçe sesleri için yardımcı." },
         { "Fix what's missing", "Eksikleri gider" },
         { "Follow the windows that opened, then press Check again.", "Açılan pencerelerdeki adımları tamamlayın, sonra Yeniden denetle'ye basın." },
         { "FFmpeg", "FFmpeg" },
@@ -275,14 +276,14 @@ sealed class Checks : Form
     {
         var there = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe"));
         if (there) Process.Start(new ProcessStartInfo("cmd.exe", "/k " + string.Join(" & ", ids.Select(i => "winget install -e --id " + i))) { UseShellExecute = true });
-        else Start(ids[0].StartsWith("Microsoft") ? "https://aka.ms/vs/17/release/vc_redist.x64.exe" : "https://www.gyan.dev/ffmpeg/builds/");
+        else Start(ids[0].StartsWith("Microsoft") ? "https://aka.ms/vs/17/release/vc_redist.x64.exe" : ids[0].StartsWith("eSpeak") ? "https://github.com/espeak-ng/espeak-ng/releases" : "https://www.gyan.dev/ffmpeg/builds/");
     }
 
     /// <summary>Everything that can be put right by itself, then the first setting of Windows that only the owner can change.</summary>
     void FixAll(List<Item> items)
     {
         Func<string, bool> missing = name => items.Any(i => i.Name == name && i.Ok == false);
-        var programs = new List<string>(); if (missing(Setup.T("Visual C++ runtime"))) programs.Add("Microsoft.VCRedist.2015+.x64"); if (missing("FFmpeg")) programs.Add("Gyan.FFmpeg");
+        var programs = new List<string>(); if (missing(Setup.T("Visual C++ runtime"))) programs.Add("Microsoft.VCRedist.2015+.x64"); if (missing("FFmpeg")) programs.Add("Gyan.FFmpeg"); if (missing("eSpeak NG")) programs.Add("eSpeak-NG.eSpeak-NG");
         try
         {
             foreach (var p in Running()) try { p.Kill(); p.WaitForExit(4000); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
@@ -315,6 +316,8 @@ sealed class Checks : Form
         yield return new Item { Name = Setup.T("Try the sound"), Note = Setup.T("Listen for the sound, then speak and watch the input level."), Button = "Try", Fix = delegate { using (var m = new Meter()) m.ShowDialog(this); } };
         var path = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
         yield return new Item { Name = "FFmpeg", Note = Setup.T("Only for removing silence and making subtitles."), Ok = path.Any(d => File.Exists(d.Trim('"') + "\\ffmpeg.exe")), Button = "Get", Fix = delegate { Winget("Gyan.FFmpeg"); } };
+        var espeak = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }.Any(f => File.Exists(Path.Combine(Environment.GetFolderPath(f), @"eSpeak NG\espeak-ng.exe")));
+        yield return new Item { Name = "eSpeak NG", Note = Setup.T("Helper for the Piper Turkish voices."), Ok = espeak, Button = "Get", Fix = delegate { Winget("eSpeak-NG.eSpeak-NG"); } };
         yield return new Item { Name = Setup.T("Smart App Control"), Note = Setup.T("It is on and can block ATLAS, which isn't signed."), Ok = !AppControlOn(), Button = "Open", Fix = delegate { Start("windowsdefender://appbrowser"); } };
         yield return new Item { Name = Setup.T("Sleep while plugged in"), Note = Setup.T("So that I can hear you, set it to Never."), Button = "Open", Fix = delegate { Start("ms-settings:powersleep"); } };
     }

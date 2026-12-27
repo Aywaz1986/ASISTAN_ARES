@@ -17,7 +17,7 @@ public enum Talk { Off, Waiting, Listening, Thinking, Speaking }
 /// </summary>
 public sealed class Conversation : IVoice, IDisposable
 {
-    readonly Kernel k; readonly IMic _mic; readonly ISpeaker _out; readonly Whisper _asr; readonly LocalVoice _local; readonly WindowsVoice _last = new(); readonly string? _endpoint;
+    readonly Kernel k; readonly IMic _mic; readonly ISpeaker _out; readonly Whisper _asr; readonly LocalVoice _local; readonly WindowsVoice _last = new(); readonly TurkishTalk _turkish; readonly string? _endpoint;
     Ears? _ears; LiveSession? _live; readonly BlockingCollection<float[]> _frames = new(400); CancellationTokenSource _turn = new(); CancellationTokenSource _say = new(); readonly SemaphoreSlim _mouth = new(1), _door = new(1); readonly Timer _tick;
     DateTime _again; int _tries; DateTime _until, _rest, _wokeAt, _speechAt, _heardAt; string _said = "", _heard = "", _why = ""; volatile bool _wake, _wokenNow, _named, _replying, _busy, _gone; float _echo; Run _run = new(); readonly Continuity _thread = new(); readonly Queue<(string Stage, double Ms)> _lat = new(); long _levelAt;
     public Talk State { get; private set; } = Talk.Off; public string Provider => _live?.Open == true ? "gemini-live" : "local";
@@ -25,7 +25,7 @@ public sealed class Conversation : IVoice, IDisposable
 
     public Conversation(Kernel kernel, IMic? mic = null, ISpeaker? speaker = null, string? endpoint = null)
     {
-        k = kernel; _endpoint = endpoint; _mic = mic ?? new Mic(() => Route.Microphone(k.Settings)); var sp = speaker ?? new Speaker(() => Route.Speakers(k.Settings), () => k.Settings.Flag("mute") ? 0 : k.Settings.Number("volume.voice", .9)); _out = sp; _asr = new(k.Settings); _local = new(k.Settings);
+        k = kernel; _endpoint = endpoint; _mic = mic ?? new Mic(() => Route.Microphone(k.Settings)); var sp = speaker ?? new Speaker(() => Route.Speakers(k.Settings), () => k.Settings.Flag("mute") ? 0 : k.Settings.Number("volume.voice", .9)); _out = sp; _asr = new(k.Settings); _local = new(k.Settings); _turkish = new(k.Settings);
         _mic.Heard += f => { if (!_frames.IsAddingCompleted) _frames.TryAdd(f); }; new Thread(Listening) { IsBackground = true, Name = "ears", Priority = ThreadPriority.AboveNormal }.Start(); _tick = new(_ => Tick(), null, 1000, 500);
         _level = Sensitivity;
         if (sp is Speaker s) s.Levelled += v => Level(v, true);
@@ -145,7 +145,7 @@ public sealed class Conversation : IVoice, IDisposable
     async Task Rehearse() { foreach (var (t, l) in new[] { ("One moment.", "en"), ("Yes?", "en"), ("एक क्षण।", "hi") }) await foreach (var _ in _local.Speak(t, l, default)) { } }
     bool Cloud => k.Settings.Get("voice.provider", "gemini") == "gemini" && k.Secrets.Has("gemini");
     void Rest() { _open = _named = false; _held = null; Pause(); _turn.Cancel(); Set(Talk.Off); State = _wake ? Talk.Waiting : Talk.Off; if (!_wake) Mic_(false); k.Core("close"); }
-    public void Release() { Hush(); _asr.Trim(TimeSpan.Zero); _local.Trim(TimeSpan.Zero); }
+    public void Release() { Hush(); _asr.Trim(TimeSpan.Zero); _local.Trim(TimeSpan.Zero); _turkish.Trim(TimeSpan.Zero); }
     public void Hush() { Pause(); _say.Cancel(); _out.Cut(); }
 
     // ------------------------------------------------------------ talking through the explainer
@@ -206,7 +206,7 @@ public sealed class Conversation : IVoice, IDisposable
             Reroute(); Reopen(); if (State == Talk.Listening && DateTime.UtcNow > _until) Rest();
             if (_sleepBy is { } by && DateTime.UtcNow > by) { _sleepBy = null; Rest(); }
             if (_live is { Open: true } l && State is Talk.Off or Talk.Waiting && DateTime.UtcNow > _until.AddSeconds(50)) { _live?.Close(); _live = null; } // a forgotten session would spend the free allowance
-            if (State is Talk.Off or Talk.Waiting) { var idle = TimeSpan.FromMinutes(k.Settings.Number("voice.release", 6)); _asr.Trim(idle); _local.Trim(idle); }
+            if (State is Talk.Off or Talk.Waiting) { var idle = TimeSpan.FromMinutes(k.Settings.Number("voice.release", 6)); _asr.Trim(idle); _local.Trim(idle); _turkish.Trim(idle); }
             if (_live is { Leaving: true } g && State is Talk.Listening && _ears?.Hearing != true) { g.Close(); _ = Task.Run(Live); }
         }
         catch (Exception e) { Log.Error("voice tick", e); }
@@ -252,13 +252,22 @@ public sealed class Conversation : IVoice, IDisposable
     }
 
     /// <summary>Says text with the best voice available here, starting on the first sentence.</summary>
+    /// <summary>Lets the owner hear the Turkish voice they chose. Returns what to tell them when it can't.</summary>
+    public string Preview()
+    {
+        var chosen = k.Settings.Get("voice.local.tr", "windows");
+        if (!TurkishTalk.HasModel(chosen)) return "Download this voice on the Offline page first.";
+        if (TurkishTalk.Choice(chosen).Engine == "piper" && Espeak.Find() == null) return "This voice needs eSpeak NG. Install it on the System check page.";
+        _ = Task.Run(() => Answer("Merhaba, ben Atlas. Seçtiğiniz ses bu. Size nasıl yardımcı olabilirim?", "tr", null)); return "";
+    }
+
     async Task Answer(string text, string lang, Stopwatch? since)
     {
         await _mouth.WaitAsync(); var c = _say = new(); var started = false; if (State is Talk.Off or Talk.Waiting) _open = false; if (since != null && State == Talk.Listening) Set(Talk.Thinking);
         try
         {
-            // The offline voice knows no Turkish and would mangle it, so Turkish goes to Windows' own Turkish voice; with none installed the reply stays on screen.
-            ITalk[] mouths = lang != "tr" ? [_local, _last] : _last.Speaks("tr") ? [_last] : [];
+            // Kokoro knows no Turkish and would mangle it, so Turkish goes to the chosen Turkish voice, or to Windows' own; with neither the reply stays on screen.
+            ITalk[] mouths = lang != "tr" ? [_local, _last] : _last.Speaks("tr") ? [_turkish, _last] : [_turkish];
             foreach (var v in mouths)
             {
                 if (!v.Available) continue;
@@ -398,5 +407,5 @@ public sealed class Conversation : IVoice, IDisposable
             """;
     }
 
-    public void Dispose() { _gone = true; _tick.Dispose(); _frames.CompleteAdding(); _live?.Dispose(); _mic.Dispose(); _out.Dispose(); _ears?.Dispose(); _asr.Dispose(); _local.Dispose(); }
+    public void Dispose() { _gone = true; _tick.Dispose(); _frames.CompleteAdding(); _live?.Dispose(); _mic.Dispose(); _out.Dispose(); _ears?.Dispose(); _asr.Dispose(); _local.Dispose(); _turkish.Dispose(); }
 }

@@ -38,6 +38,7 @@ public sealed class Host : IDisposable
         k.On("hello", Hello); k.On("awake", _ => { Greet(); return Done; });
         k.On("ask", async a => await k.Assistant.Ask(a.Str("text") ?? throw new ArgumentException("Say what you need."), a.Str("via") ?? "typed", a.Bool("speak") != false));
         k.On("listen", async _ => { if (k.Voice == null) { k.Show(new("notice", [new Notice("Voice isn't running. Type with Ctrl+Alt+Space, or Ctrl+Alt+I if that one is taken.", "quiet")], null, 5)); return null; } await k.Voice.Listen(); return null; });
+        k.On("voice.preview", _ => Task.FromResult<object?>(new { problem = k.Voice?.Preview() ?? "" }));
         k.On("dismissed", _ => { k.Voice?.Hush(); k.Keeper.Dismiss(); return Done; });
         k.On("approve", async a => Shown(await k.Assistant.Decide(a.Str("id")!, true))); k.On("decline", async a => Shown(await k.Assistant.Decide(a.Str("id")!, false)));
         k.On("tasks", _ => Task.FromResult<object?>(k.Assistant.Board())); k.On("tasks.do", async a => new { said = await k.Assistant.Manage(a.Str("op") ?? "", a.Str("id"), a.Str("value")) });

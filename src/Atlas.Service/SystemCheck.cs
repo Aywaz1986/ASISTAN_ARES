@@ -8,7 +8,7 @@ using Microsoft.Win32;
 namespace Atlas.Service;
 
 /// <summary>What was found on this PC. Gathered once per look, then judged.</summary>
-public sealed record Machine(int Build, bool Runtime, string[] Cards, string? Nvidia, double NvidiaGb, string? Driver, bool HearingCard, bool HearingCpu, bool Mind, bool OfflineVoice, bool TurkishVoice, int Microphones, int Speakers, bool MicrophoneAllowed, bool SoundFiles, bool GeminiKey, bool AnyAi, bool Internet, bool Ffmpeg, double FreeGb, bool AppControl = false);
+public sealed record Machine(int Build, bool Runtime, string[] Cards, string? Nvidia, double NvidiaGb, string? Driver, bool HearingCard, bool HearingCpu, bool Mind, bool OfflineVoice, bool TurkishVoice, int Microphones, int Speakers, bool MicrophoneAllowed, bool SoundFiles, bool GeminiKey, bool AnyAi, bool Internet, bool Ffmpeg, double FreeGb, bool AppControl = false, bool Espeak = false, string Voice = "windows", bool VoiceHere = false, bool Winget = true);
 
 /// <summary>One requirement. <see cref="State"/> is "ok", "missing" (something won't work) or "optional" (only an extra is absent).</summary>
 public sealed record Check(string Group, string Name, string State, string Value, string Note = "", string Button = "", string Action = "");
@@ -16,7 +16,7 @@ public sealed record Check(string Group, string Name, string State, string Value
 /// <summary>Everything ATLAS needs to run, on one list, with what to do about each thing that isn't there.</summary>
 public static class SystemCheck
 {
-    public const string Windows = "Windows and programs", Card = "Graphics card", Sound = "Sound and microphone", Offline = "Without the internet", Online = "Online";
+    public const string Windows = "Windows and programs", Helpers = "Helper programs", Card = "Graphics card", Sound = "Sound and microphone", Offline = "Without the internet", Online = "Online";
     const string DriverUrl = "https://www.nvidia.com/drivers";
 
     public static List<Check> Judge(Machine m)
@@ -25,8 +25,11 @@ public static class SystemCheck
         void Add(string group, string name, bool ok, string value, string note = "", string button = "", string action = "", bool optional = false) => made.Add(new(group, name, ok ? "ok" : optional ? "optional" : "missing", value, ok ? "" : note, ok ? "" : button, ok ? "" : action));
 
         Add(Windows, "Windows version", m.Build >= 19041, $"build {m.Build}", "Windows 11, or Windows 10 version 2004 or newer, is needed.", "Windows Update", "ms-settings:windowsupdate");
-        Add(Windows, "Microsoft Visual C++ runtime", m.Runtime, "", "Offline hearing and offline AI don't start without it.", "Install", "winget:Microsoft.VCRedist.2015+.x64");
-        Add(Windows, "FFmpeg", m.Ffmpeg, "", "Only for removing silence and making subtitles. Restart ATLAS after installing it.", "Install", "winget:Gyan.FFmpeg", optional: true);
+        Add(Helpers, "Windows package installer (winget)", m.Winget, "", "The “Install” buttons use it.", "Get it from Microsoft", "ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1", optional: true);
+        Add(Helpers, "Microsoft Visual C++ runtime", m.Runtime, "", "Offline hearing and offline AI don't start without it.", "Install", "winget:Microsoft.VCRedist.2015+.x64");
+        Add(Helpers, "FFmpeg", m.Ffmpeg, "", "Only for removing silence and making subtitles. Restart ATLAS after installing it.", "Install", "winget:Gyan.FFmpeg", optional: true);
+        var piper = m.Voice.StartsWith("piper:");
+        Add(Helpers, "eSpeak NG", m.Espeak, "", "The Piper Turkish voices need it to pronounce words.", "Install", "winget:eSpeak-NG.eSpeak-NG", optional: !piper);
         Add(Windows, "Smart App Control", !m.AppControl, "", "It is on and can block ATLAS, which isn't signed. If a part doesn't start, this is the likely reason.", "Open", "windowsdefender://appbrowser", optional: true);
 
         var cards = string.Join(", ", m.Cards);
@@ -46,6 +49,8 @@ public static class SystemCheck
         Add(Offline, "Offline hearing", heard, on, "Speech isn't understood without the internet until it is downloaded.", "Download", "part:" + (card ? "hearing" : "hearing.cpu"));
         if (card && !m.HearingCard && m.HearingCpu) made.Add(new(Offline, "Faster hearing on the graphics card", "optional", "", "This PC's card can do it faster and more exactly.", "Download", "part:hearing"));
         Add(Offline, "Offline voice", m.OfflineVoice, "", "Speaks English and Hindi without the internet. Turkish uses the Windows voice.", "Download", "part:voice", optional: true);
+        Add(Offline, "Natural Turkish voice", m.VoiceHere, "", m.Voice == "windows" ? "Turkish answers use the Windows voice without the internet." : "The chosen voice isn't downloaded yet.", "Download",
+            "part:voice.tr" + (piper ? "." + m.Voice[6..] : ""), optional: m.Voice == "windows");
         Add(Offline, "Offline AI", m.Mind, "", "Needs an NVIDIA card with 6 GB or more. An online AI does the same work.", "See the sizes", "page:Offline", optional: true);
         Add(Offline, "Room on the disk", m.FreeGb >= 3, $"{m.FreeGb:0} GB", "Less than 3 GB is free where the large files are kept.", "Choose another folder", "page:Offline");
 
@@ -66,7 +71,8 @@ public static class SystemCheck
         return Judge(new(Environment.OSVersion.Version.Build, Parts.Runtime, Cards(), nvidia, gb, driver, Has("hearing"), Has("hearing.cpu"),
             Parts.Standard.Any(p => p.Id.StartsWith("mind.") && Parts.Has(p)) || k.Settings.Get("mind.path") is { Length: > 0 } own && File.Exists(own),
             Has("voice"), Turkish(), await Count(global::Windows.Devices.Enumeration.DeviceClass.AudioCapture), await Count(global::Windows.Devices.Enumeration.DeviceClass.AudioRender), MicrophoneAllowed(),
-            File.Exists(Where.Audio("silero_vad.onnx")) && File.Exists(Where.Kws("tokens.txt")), k.Secrets.Has("gemini"), k.Cortex.Available(), await Reachable(), OnPath("ffmpeg.exe"), free, AppControlOn()));
+            File.Exists(Where.Audio("silero_vad.onnx")) && File.Exists(Where.Kws("tokens.txt")), k.Secrets.Has("gemini"), k.Cortex.Available(), await Reachable(), OnPath("ffmpeg.exe"), free, AppControlOn(), Espeak.Find() != null, k.Settings.Get("voice.local.tr", "windows"), VoiceHere(k.Settings.Get("voice.local.tr", "windows")),
+            File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "winget.exe"))));
     }
 
     static (string?, double, string?) Nvidia()
@@ -96,6 +102,10 @@ public static class SystemCheck
         bool Denied(RegistryKey root, string at) { using var k = root.OpenSubKey(at); return k?.GetValue("Value") as string == "Deny"; }
         return !(Denied(Registry.LocalMachine, key) || Denied(Registry.CurrentUser, key) || Denied(Registry.CurrentUser, key + @"\NonPackaged"));
     }
+
+    /// <summary>The chosen Turkish voice is on this PC; with Windows' own chosen, whether any natural one is.</summary>
+    static bool VoiceHere(string chosen) => TurkishTalk.Choice(chosen).Engine != "windows" ? TurkishTalk.HasModel(chosen)
+        : new[] { "atlas:0", "piper:fettah", "piper:fahrettin", "piper:dfki" }.Any(TurkishTalk.HasModel);
 
     static bool AppControlOn() { using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Policy"); return k?.GetValue("VerifiedAndReputablePolicyState") is 1; }
 
