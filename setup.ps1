@@ -31,7 +31,9 @@ if ($sdk) {
 }
 # Offline hearing is part of the installation wherever the PC can run it: an NVIDIA card with 4 GB.
 $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
-$vram = if ($smi) { [int]("0" + (& $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits 2>$null | Select-Object -First 1)).Trim() } else { 0 }
+$line = if ($smi) { & $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits | Select-Object -First 1 }
+# A broken driver answers with a sentence instead of a number; that counts as no card.
+$vram = if ("$line" -match '^\s*(\d+)') { [int]$Matches[1] } else { 0 }
 if ($vram -ge 3900) {
     $core = Join-Path $root 'dist\app\ItachiCore.exe'; if (-not (Test-Path $core)) { $core = Join-Path $root 'dist\v2\ItachiCore.exe' }
     if (-not (Test-Path $core)) { throw 'ItachiCore.exe was not built, so offline hearing could not be installed.' }

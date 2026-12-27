@@ -20,5 +20,14 @@ public sealed class InstallerTests
         Assert.Contains("isn't the file I expected", said.ToString());
     }
 
+    /// <summary>The script is run by hand on the owner's PC, so a mistake in its grammar should fail here first. Windows PowerShell reads it, as there.</summary>
+    [Fact] public void The_setup_script_can_be_read_by_PowerShell()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !File.Exists(Path.Combine(d.FullName, "setup.ps1"))) d = d.Parent; Assert.NotNull(d);
+        var ask = "$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($env:SCRIPT, [ref]$null, [ref]$e); $e | ForEach-Object { $_.Message }; exit $e.Count";
+        var i = new System.Diagnostics.ProcessStartInfo("powershell.exe") { UseShellExecute = false, RedirectStandardOutput = true }; foreach (var a in new[] { "-NoProfile", "-Command", ask }) i.ArgumentList.Add(a); i.Environment["SCRIPT"] = Path.Combine(d!.FullName, "setup.ps1");
+        using var p = System.Diagnostics.Process.Start(i)!; var said = p.StandardOutput.ReadToEnd(); p.WaitForExit(); Assert.True(p.ExitCode == 0, said);
+    }
+
     [Fact] public async Task An_unknown_piece_fails() => Assert.Equal(1, await Installer.Get(new Parts(), "nothing", new StringWriter(), TimeSpan.FromSeconds(1)));
 }
