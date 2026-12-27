@@ -16,7 +16,7 @@ public class SpokenAndHeardTests
 {
     [Theory]
     [InlineData("Evet?", "approve")] [InlineData("evet, evet", "approve")] [InlineData("Evet Atlas", "approve")] [InlineData("Tamam evet", "approve")]
-    [InlineData("Evet, yap", "approve")] [InlineData("Onaylıyorum, teşekkürler", null)] [InlineData("onayliyorum", "approve")] [InlineData("Onaylı yorum", "approve")]
+    [InlineData("Evet, yap", "approve")] [InlineData("Onaylıyorum, teşekkürler", "approve")] [InlineData("onayliyorum", "approve")] [InlineData("Onaylı yorum", "approve")]
     [InlineData("Kabul ediyorum", "approve")] [InlineData("İzin veriyorum.", "approve")] [InlineData("Onay veriyorum efendim", "approve")]
     [InlineData("Hayır, istemiyorum", "decline")] [InlineData("Olmaz", "decline")] [InlineData("Vazgeç", "decline")]
     [InlineData("olur", null)] [InlineData("evet ama yarın", null)] [InlineData("evet hayır", null)]

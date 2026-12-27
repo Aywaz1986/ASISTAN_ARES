@@ -51,6 +51,8 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 5.12 Sözlü onay: onay sesle sorulur; sesle/tuşla/ekranda cevaplanınca kutu kapanır, sıradaki soru gelir, canlı ses işe devam eder; "Atlas onayla", "tamam onayla" da anlaşılır (dal `dilim/5.12-sozlu-onay`, 5.11'in üstünde). Murat test etti, main'e alındı (2026-12-27).
 - [x] 5.13 Bulma ve açma: uygulama ancak kendi penceresi görülünce "açık" sayılır; dosya/klasör araması seviye seviye yapılır, 8 saniye sürer, yarım kalırsa "yok" demez (dal `dilim/5.13-bulma-acma`, 5.12'nin üstünde). Murat test etti, main'e alındı (2026-12-27).
 - [x] 5.14 Sesle görev yönetimi: canlı sesin görev aracı aynı adlı görevlerin hepsini siler/tamamlar/taşır (hatırlatmalarıyla); aynı görev iki kez eklenmez (dal `dilim/5.14-ses-gorev`, 5.13'ün üstünde). Murat test etti, main'e alındı (2026-12-27).
+- [ ] 5.17 Sözlü onay ve uyandırma: daha çok söyleyiş, onay beklerken Türkçe dinleme, mikrofon yükseltme ve "Mikrofon hassasiyeti" ayarı, adın yakın yazılışları; ATLAS-Setup kurulumdan önce denetim penceresi açar (dal `dilim/5.17-ses-ve-kurulum`). CI yeşil; Murat'ın testi bekleniyor.
+- [ ] 5.18 Bluetooth kulaklık: bağlanınca mikrofon ve hoparlör ona geçer, gidince bilgisayara döner; ayardan kapatılır (aynı dal). Gerçek kulaklıkla denenmedi.
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
 ## Notlar

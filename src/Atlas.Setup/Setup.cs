@@ -53,6 +53,36 @@ static class Setup
         { "ATLAS is removed. Your data is still in {0}", "ATLAS kaldırıldı. Verileriniz hâlâ burada: {0}" },
         { "ATLAS is installed. Find it in the Start menu.", "ATLAS kuruldu. Başlat menüsünde bulabilirsiniz." },
         { "Close", "Kapat" },
+        { "Before installing", "Kurulumdan önce" },
+        { "Checking this PC before anything is installed.", "Bir şey kurulmadan önce bu bilgisayar denetleniyor." },
+        { "Free disk space", "Boş disk alanı" },
+        { "At least 2 GB is needed.", "En az 2 GB gerekir." },
+        { "Internet connection", "İnternet bağlantısı" },
+        { "Needed for the Gemini voice and the downloads.", "Gemini sesi ve indirmeler için gerekir." },
+        { "No other copy running", "Çalışan başka kopya yok" },
+        { "An older ATLAS or ITACHI is still running.", "Eski bir ATLAS veya ITACHI hâlâ çalışıyor." },
+        { "Visual C++ runtime", "Visual C++ çalışma zamanı" },
+        { "Speech needs it.", "Ses için gerekir." },
+        { "Microphone", "Mikrofon" },
+        { "Plug in or connect a microphone.", "Bir mikrofon takın veya bağlayın." },
+        { "Microphone permission", "Mikrofon izni" },
+        { "Allow desktop apps to use the microphone.", "Masaüstü uygulamalarının mikrofonu kullanmasına izin verin." },
+        { "Speakers", "Hoparlör" },
+        { "Plug in or connect speakers or a headset.", "Hoparlör veya kulaklık takın." },
+        { "Turkish voice", "Türkçe ses" },
+        { "Add Turkish under Speech so I can talk.", "Konuşabilmem için Konuşma ayarlarından Türkçeyi ekleyin." },
+        { "Try the sound", "Sesi deneyin" },
+        { "Listen for the sound, then speak and watch the input level.", "Sesi duyun, sonra konuşup giriş seviyesine bakın." },
+        { "Sleep while plugged in", "Fişteyken uyku" },
+        { "So that I can hear you, set it to Never.", "Sizi duyabilmem için Asla yapın." },
+        { "Open", "Aç" },
+        { "Get", "İndir" },
+        { "Try", "Dene" },
+        { "Stop it", "Kapat" },
+        { "Check again", "Yeniden denetle" },
+        { "Continue", "Devam" },
+        { "Ready", "Hazır" },
+        { "Missing", "Eksik" },
     };
     public static string T(string english) { string t; return !_english && Turkish.TryGetValue(english, out t) ? t : english; }
 
@@ -91,7 +121,9 @@ static class Setup
                 if (silent) { Remove(here, a.Contains("/ALL"), plain); return 0; } Application.Run(new Window(true, here)); return 0;
             }
             if (!Environment.Is64BitOperatingSystem || Build() < 19041) throw new InvalidOperationException(Setup.T("ATLAS needs 64-bit Windows 11, or Windows 10 version 2004 or newer."));
-            if (silent) { Install(at ?? Default(), !plain, !plain, false, delegate { }); return 0; } Application.Run(new Window(false, at ?? Default())); return 0;
+            if (silent) { Install(at ?? Default(), !plain, !plain, false, delegate { }); return 0; }
+            using (var first = new Checks()) if (first.ShowDialog() != DialogResult.OK) return 0;
+            Application.Run(new Window(false, at ?? Default())); return 0;
         }
         catch (Exception e) { if (silent) { Console.Error.WriteLine(e.Message); File.WriteAllText(Path.Combine(Path.GetTempPath(), "ATLAS-setup-error.txt"), e.ToString()); } else MessageBox.Show(e.Message, "ATLAS", MessageBoxButtons.OK, MessageBoxIcon.Warning); return 1; }
     }
@@ -184,6 +216,79 @@ static class Setup
         foreach (var f in File.ReadAllLines(list).Where(x => x.Length > 0)) Delete(root, f); foreach (var log in new[] { "app\\spatial.log", "app\\shell.log" }) Delete(root, log); Delete(root, List); if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
         if (!plain) { Unlink(Menu, dir); Unlink(Desk, dir); Unlink(Boot, dir); Registry.CurrentUser.DeleteSubKeyTree(Key, false); }
         if (all && !plain) foreach (var home in new[] { Home, Path.Combine(Path.GetDirectoryName(Home), Before) }) foreach (var d in new[] { "data", "models" }) { var p = Path.Combine(home, d); if (Directory.Exists(p)) Directory.Delete(p, true); }
+    }
+}
+
+/// <summary>What this PC is missing, shown before anything is installed. Only a full disk stops the installation; the rest can be put right later.</summary>
+sealed class Checks : Form
+{
+    sealed class Item { public string Name, Note, Button; public bool? Ok; public bool Blocks; public Action Fix; }
+    static readonly Color Ground = Color.FromArgb(10, 13, 18), Ice = Color.FromArgb(241, 246, 249), Mist = Color.FromArgb(169, 176, 181), Blue = Color.FromArgb(90, 190, 255), Amber = Color.FromArgb(245, 184, 92), Green = Color.FromArgb(110, 214, 150);
+    [DllImport("winmm.dll")] static extern int waveInGetNumDevs();
+    [DllImport("winmm.dll")] static extern int waveOutGetNumDevs();
+
+    public Checks()
+    {
+        Text = Setup.T("ATLAS Setup"); AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi; ClientSize = new Size(640, 640); BackColor = Ground; ForeColor = Ice; Font = new Font("Segoe UI", 10f); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; AutoScroll = true;
+        Fill();
+    }
+
+    void Fill()
+    {
+        foreach (var old in Controls.Cast<Control>().ToArray()) old.Dispose(); Controls.Clear(); AutoScrollPosition = new Point(0, 0);
+        Say(Setup.T("Before installing"), 32, 18, 18, Ice); Say(Setup.T("Checking this PC before anything is installed."), 34, 56, 10, Mist);
+        var y = 92; var blocked = false;
+        foreach (var i in Look())
+        {
+            var item = i; blocked |= item.Blocks && item.Ok == false;
+            Say(item.Ok == null ? "•" : item.Ok.Value ? "✓" : "!", 34, y, 12, item.Ok == null ? Blue : item.Ok.Value ? Green : Amber);
+            Say(item.Name + (item.Ok == null ? "" : ": " + Setup.T(item.Ok.Value ? "Ready" : "Missing")), 60, y, 10.5f, Ice);
+            if (item.Ok != true) Say(item.Note, 60, y + 20, 9, Mist);
+            if (item.Ok != true && item.Fix != null) Press(Setup.T(item.Button), 500, y + 4, 100, false).Click += delegate { try { item.Fix(); } catch (Exception e) { MessageBox.Show(this, e.Message, "ATLAS"); } };
+            y += 44;
+        }
+        Press(Setup.T("Check again"), 322, y + 12, 150, false).Click += delegate { Fill(); };
+        var go = Press(Setup.T("Continue"), 484, y + 12, 116, true); go.Enabled = !blocked; go.Click += delegate { DialogResult = DialogResult.OK; }; AcceptButton = go;
+        ClientSize = new Size(640, Math.Min(y + 62, Screen.PrimaryScreen.WorkingArea.Height - 60));
+    }
+
+    Label Say(string t, int x, int y, float size, Color c) { var l = new Label { Text = t, Left = x, Top = y, AutoSize = true, ForeColor = c, Font = new Font("Segoe UI", size) }; Controls.Add(l); return l; }
+    Button Press(string t, int x, int y, int w, bool main) { var b = new Button { Text = t, Left = x, Top = y, Width = w, Height = 32, FlatStyle = FlatStyle.Flat, ForeColor = main ? Ground : Ice, BackColor = main ? Blue : Ground }; b.FlatAppearance.BorderColor = main ? Blue : Color.FromArgb(60, 72, 86); Controls.Add(b); return b; }
+    static void Start(string what) { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true }); }
+
+    IEnumerable<Item> Look()
+    {
+        var free = new DriveInfo(Path.GetPathRoot(Setup.Home)).AvailableFreeSpace;
+        yield return new Item { Name = Setup.T("Free disk space"), Note = Setup.T("At least 2 GB is needed."), Ok = free > 2000000000L, Blocks = true };
+        yield return new Item { Name = Setup.T("Internet connection"), Note = Setup.T("Needed for the Gemini voice and the downloads."), Ok = System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable() };
+        var running = Running();
+        yield return new Item { Name = Setup.T("No other copy running"), Note = Setup.T("An older ATLAS or ITACHI is still running."), Ok = running.Count == 0, Button = "Stop it", Fix = delegate { foreach (var p in Running()) try { p.Kill(); p.WaitForExit(4000); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } Fill(); } };
+        var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        yield return new Item { Name = Setup.T("Visual C++ runtime"), Note = Setup.T("Speech needs it."), Ok = File.Exists(Path.Combine(system, "vcruntime140.dll")) && File.Exists(Path.Combine(system, "msvcp140.dll")), Button = "Get", Fix = delegate { Start("https://aka.ms/vs/17/release/vc_redist.x64.exe"); } };
+        yield return new Item { Name = Setup.T("Microphone"), Note = Setup.T("Plug in or connect a microphone."), Ok = waveInGetNumDevs() > 0, Button = "Open", Fix = delegate { Start("ms-settings:sound"); } };
+        yield return new Item { Name = Setup.T("Microphone permission"), Note = Setup.T("Allow desktop apps to use the microphone."), Ok = Allowed(), Button = "Open", Fix = delegate { Start("ms-settings:privacy-microphone"); } };
+        yield return new Item { Name = Setup.T("Speakers"), Note = Setup.T("Plug in or connect speakers or a headset."), Ok = waveOutGetNumDevs() > 0, Button = "Open", Fix = delegate { Start("ms-settings:sound"); } };
+        yield return new Item { Name = Setup.T("Turkish voice"), Note = Setup.T("Add Turkish under Speech so I can talk."), Ok = TurkishVoice(), Button = "Open", Fix = delegate { Start("ms-settings:speech"); } };
+        yield return new Item { Name = Setup.T("Try the sound"), Note = Setup.T("Listen for the sound, then speak and watch the input level."), Button = "Try", Fix = delegate { System.Media.SystemSounds.Asterisk.Play(); Start("ms-settings:sound"); } };
+        yield return new Item { Name = Setup.T("Sleep while plugged in"), Note = Setup.T("So that I can hear you, set it to Never."), Button = "Open", Fix = delegate { Start("ms-settings:powersleep"); } };
+    }
+
+    /// <summary>Programs of ours, under either name, still running from any folder.</summary>
+    static List<Process> Running()
+    {
+        var names = new[] { "AtlasCore", "AtlasSpatial", "AtlasSettings", "Atlas", "ItachiCore", "ItachiSpatial", "ItachiSettings", "Itachi" };
+        return Process.GetProcesses().Where(p => { try { if (!names.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)) return false; var at = Path.GetDirectoryName(p.MainModule.FileName); return File.Exists(Path.Combine(at, "atlas-cli.exe")) || File.Exists(Path.Combine(at, "itachi-cli.exe")) || p.ProcessName.EndsWith("Spatial", StringComparison.OrdinalIgnoreCase); } catch { return false; } }).ToList();
+    }
+    static bool Allowed()
+    {
+        foreach (var path in new[] { @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone", @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged" })
+            using (var k = Registry.CurrentUser.OpenSubKey(path)) if (k != null && string.Equals(k.GetValue("Value") as string, "Deny", StringComparison.OrdinalIgnoreCase)) return false;
+        return true;
+    }
+    static bool TurkishVoice()
+    {
+        using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+        using (var k = root.OpenSubKey(@"SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens")) return k != null && k.GetSubKeyNames().Any(n => n.IndexOf("trTR", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 }
 
