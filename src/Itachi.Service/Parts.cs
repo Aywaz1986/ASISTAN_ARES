@@ -34,6 +34,12 @@ public sealed class Parts(HttpClient? http = null, Download[]? list = null)
             new(HF + "/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin", 574041195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", "asr/ggml-large-v3-turbo-q5_0.bin"),
             new(GH + "/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-12.4.0-x64.zip", 735571214, "34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039", "bin/whisper", "bin/whisper/Release/whisper-server.exe"),
         ], 4),
+        // For PCs without an NVIDIA card (AMD, Intel): a smaller model and the processor's own build of the same program.
+        new("hearing.cpu", "Offline hearing on the processor", "For AMD, Intel and other PCs without NVIDIA. Slower, and it understands less exactly.", "No graphics card needed.",
+        [
+            new(HF + "/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin", 190085487, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb", "asr/ggml-small-q5_1.bin"),
+            new(GH + "/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip", 9168428, "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b", "bin/whisper-cpu", "bin/whisper-cpu/Release/whisper-server.exe"),
+        ]),
         new("mind.small", "Offline AI, small", "Gemma 4 E2B. For simple requests; it makes more mistakes.", "An NVIDIA card with 6 GB.", [.. Runner, new(HF + "/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/main/gemma-4-E2B_q4_0-it.gguf", 3349516256, "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", Small)], 6),
         new("mind.medium", "Offline AI, medium", "Gemma 4 E4B. A middle way.", "An NVIDIA card with 8 GB.", [.. Runner, new(HF + "/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B_q4_0-it.gguf", 5154941280, "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", Medium)], 8),
         new("mind.large", "Offline AI, large", "Gemma 4 12B, the one ITACHI was built and tested with.", "An NVIDIA card with 12 GB or more.", [.. Runner, new(HF + "/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/main/gemma-4-12b-it-qat-q4_0.gguf", 6975879296, "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b", Large)], 12),

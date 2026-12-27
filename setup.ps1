@@ -1,4 +1,4 @@
-# Checks this PC, builds ITACHI (again after every update), and adds shortcuts. Safe to run again. Needs no administrator rights.
+﻿# Checks this PC, builds ITACHI (again after every update), and adds shortcuts. Safe to run again. Needs no administrator rights.
 #   .\setup.ps1                     check, build, add a Start menu shortcut
 #   .\setup.ps1 -Desktop            also a desktop shortcut
 #   .\setup.ps1 -StartWithWindows   also start when you sign in
@@ -17,7 +17,11 @@ $build = [Environment]::OSVersion.Version.Build; Say ($build -ge 19041) "Windows
 $sdk = (Get-Command dotnet -ErrorAction SilentlyContinue) -and ((dotnet --list-sdks) -match '^10\.'); $run = (Get-Command dotnet -ErrorAction SilentlyContinue) -and ((dotnet --list-runtimes) -match 'WindowsDesktop\.App 10\.')
 Say ([bool]$run) ".NET 10 desktop runtime (https://dotnet.microsoft.com/download/dotnet/10.0)"
 Say ([bool](Get-Command ffmpeg -ErrorAction SilentlyContinue)) "FFmpeg, for removing silence and making subtitles"
-$gpu = (Get-Command nvidia-smi -ErrorAction SilentlyContinue) -and [int]((nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | Select-Object -First 1)) -ge 12000; Say ([bool]$gpu) "NVIDIA graphics card with 12 GB or more, for the local model"
+$smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+$line = if ($smi) { & $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits | Select-Object -First 1 }
+# A broken driver answers with a sentence instead of a number; that counts as no card.
+$vram = if ("$line" -match '^\s*(\d+)') { [int]$Matches[1] } else { 0 }
+Say ($vram -ge 12000) "NVIDIA graphics card with 12 GB or more, for the local model"
 Say (Test-Path (Join-Path $root 'models\llm\*.gguf')) "local reasoning model"; Say (Test-Path (Join-Path $root 'models\asr\*.bin')) "speech recognition model"; Say (Test-Path (Join-Path $root 'models\audio\kokoro-multi-lang-v1_0\model.onnx')) "offline voice"
 
 $bash = @("$env:ProgramFiles\Git\bin\bash.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -29,22 +33,29 @@ if ($sdk) {
     Write-Host "Building"; foreach ($p in 'Itachi.Shell', 'Itachi.Service', 'Itachi.Cli', 'Itachi.Control') { dotnet build (Join-Path $root "src\$p") -c Release -v q --nologo -o (Join-Path $root 'dist\app'); if ($LASTEXITCODE) { throw "Building $p failed." } }
     dotnet build (Join-Path $root 'src\Itachi.Spatial') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the screen failed.' }
 }
-# Offline hearing is part of the installation wherever the PC can run it: an NVIDIA card with 4 GB.
-$smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
-$line = if ($smi) { & $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits | Select-Object -First 1 }
-# A broken driver answers with a sentence instead of a number; that counts as no card.
-$vram = if ("$line" -match '^\s*(\d+)') { [int]$Matches[1] } else { 0 }
-if ($vram -ge 3900) {
-    $core = Join-Path $root 'dist\app\ItachiCore.exe'; if (-not (Test-Path $core)) { $core = Join-Path $root 'dist\v2\ItachiCore.exe' }
-    if (-not (Test-Path $core)) { throw 'ItachiCore.exe was not built, so offline hearing could not be installed.' }
-    Write-Host "Offline hearing (about 1.3 GB the first time)"
-    # Piping the output makes PowerShell wait for the program and shows its progress.
-    & $core --install hearing | Out-Host; if ($LASTEXITCODE) { throw 'Offline hearing could not be installed. Run this again; the download continues where it stopped.' }
-    Say $true "offline hearing"
-    $missing = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.dll' | Where-Object { -not (Test-Path (Join-Path ([Environment]::SystemDirectory) $_)) }
-    if ($missing) { Say $false "Microsoft Visual C++ runtime, needed by offline hearing: https://aka.ms/vs/17/release/vc_redist.x64.exe" }
-} else {
-    Say $false "offline hearing skipped: it needs an NVIDIA card with 4 GB. Talking still works online (Gemini key); typing works without it."
-}
+# Offline hearing is part of the installation on every PC: on an NVIDIA card with 4 GB, otherwise on the processor.
+$card = $vram -ge 3900
+$cards = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', '
+Write-Host ""
+Write-Host "Ekran kartı ve çevrimdışı özellikler (lütfen okuyun)" -ForegroundColor Cyan
+if ($cards) { Write-Host "  Bulunan kart: $cards" }
+Write-Host "  NVIDIA: 4 GB ve üstünde dinleme kartta, büyük ve daha isabetli modelle çalışır (yaklaşık 1,3 GB iner)."
+Write-Host "          Çevrimdışı yapay zekâ 6 GB (küçük), 8 GB (orta) veya 12 GB (büyük) ister. NVIDIA sürücüsü kurulu olmalı."
+Write-Host "          4 GB'tan az belleği olan NVIDIA kartta dinleme işlemcide çalışır."
+Write-Host "  AMD / Intel: ITACHI bu kartları kullanmaz. Dinleme küçük modelle işlemcide çalışır (yaklaşık 0,2 GB iner):"
+Write-Host "          cevaplar daha geç gelir, Türkçe daha az isabetle anlaşılır. Buradaki çevrimdışı yapay zekâ paketleri"
+Write-Host "          NVIDIA içindir; çevrimiçi yapay zekâ ya da kendi sunucunuz (Ollama, LM Studio) kullanılabilir."
+Write-Host "  Her kartta: Gemini anahtarı ve internetle konuşma aynı çalışır. İnternetsiz Türkçe sesli cevap için"
+Write-Host "          Windows'ta Türkçe ses yüklü olmalı. Bu bilgiler Ayarlar > Çevrimdışı sayfasında da yazar."
+Write-Host ""
+$core = Join-Path $root 'dist\app\ItachiCore.exe'; if (-not (Test-Path $core)) { $core = Join-Path $root 'dist\v2\ItachiCore.exe' }
+if (-not (Test-Path $core)) { throw 'ItachiCore.exe was not built, so offline hearing could not be installed.' }
+$part = if ($card) { 'hearing' } else { 'hearing.cpu' }
+Write-Host $(if ($card) { "Çevrimdışı dinleme, NVIDIA kartta (ilk seferde yaklaşık 1,3 GB)" } else { "Çevrimdışı dinleme, işlemcide (ilk seferde yaklaşık 0,2 GB)" })
+# Piping the output makes PowerShell wait for the program and shows its progress.
+& $core --install $part | Out-Host; if ($LASTEXITCODE) { throw 'Offline hearing could not be installed. Run this again; the download continues where it stopped.' }
+Say $true $(if ($card) { "offline hearing (NVIDIA)" } else { "offline hearing (processor)" })
+$missing = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.dll' | Where-Object { -not (Test-Path (Join-Path ([Environment]::SystemDirectory) $_)) }
+if ($missing) { Say $false "Microsoft Visual C++ runtime, needed by offline hearing: https://aka.ms/vs/17/release/vc_redist.x64.exe" }
 Add-Link $links.Menu; if ($Desktop) { Add-Link $links.Desktop }; if ($StartWithWindows) { Add-Link $links.Startup '--quiet-start --rest' }
 Write-Host "Ready. Open ITACHI from the Start menu, then press Ctrl+Alt+Space to type (Ctrl+Alt+I if another program uses that) or Ctrl+Alt+V to talk."

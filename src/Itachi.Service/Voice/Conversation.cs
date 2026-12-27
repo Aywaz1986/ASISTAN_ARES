@@ -94,7 +94,7 @@ public sealed class Conversation : IVoice, IDisposable
         var w = Stopwatch.StartNew(); Hush(); Took("interrupt", w.Elapsed.TotalMilliseconds); Set(Talk.Listening); _until = DateTime.UtcNow.AddSeconds(9);
     }
     /// <summary>Starts recognising at the first short gap. If the sentence goes on, the guess is thrown away; if not, the wait was free.</summary>
-    void Guess(float[] s) { if (_live?.Open == true || _connecting || State != Talk.Listening) return; var c = new CancellationTokenSource(); _early = (c, _asr.Read(s, c.Token)); _ = _early.Value.Text.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
+    void Guess(float[] s) { if (_live?.Open == true || _connecting || State != Talk.Listening || !Whisper.Quick) return; var c = new CancellationTokenSource(); _early = (c, _asr.Read(s, c.Token)); _ = _early.Value.Text.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
     (CancellationTokenSource Cts, Task<Heard> Text)? _early;
     volatile bool _connecting; float[]? _pending;
 

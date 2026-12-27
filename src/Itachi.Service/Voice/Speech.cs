@@ -76,12 +76,17 @@ public sealed class Ears : IDisposable
 
 public sealed record Heard(string Text, string Lang, double Ms);
 
-/// <summary>Whisper on the local GPU, as a small server that starts with listening and leaves after a while.</summary>
+/// <summary>Whisper on this PC (the NVIDIA card, or the processor with a smaller model), as a small server that starts with listening and leaves after a while.</summary>
 public sealed class Whisper(Settings settings) : IDisposable
 {
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(120) }; readonly SemaphoreSlim _gate = new(1); Process? _p; int _port; long _used;
-    static string Exe => Path.Combine(Paths.Models, "bin", "whisper", "Release", "whisper-server.exe"); static string Model => Path.Combine(Paths.Models, "asr", "ggml-large-v3-turbo-q5_0.bin");
-    public static bool Installed => File.Exists(Exe) && File.Exists(Model); public bool Running => _p is { HasExited: false };
+    static string Server(string folder) => Path.Combine(Paths.Models, "bin", folder, "Release", "whisper-server.exe"); static string Weights(string name) => Path.Combine(Paths.Models, "asr", name);
+    static bool ForCard => File.Exists(Server("whisper")) && File.Exists(Weights("ggml-large-v3-turbo-q5_0.bin"));
+    static bool ForProcessor => File.Exists(Server("whisper-cpu")) && File.Exists(Weights("ggml-small-q5_1.bin"));
+    /// <summary>The card's version is used when it is here, unless this PC has no card and the processor's version is here too.</summary>
+    public static bool UseCard(bool forCard, bool forProcessor, bool card) => forCard && (card || !forProcessor);
+    static bool OnCard => UseCard(ForCard, ForProcessor, Parts.Gpu.Value != null);
+    public static bool Installed => ForCard || ForProcessor; public bool Running => _p is { HasExited: false };
     // Names the model would otherwise mishear. It is a hint to the recogniser, nothing more.
     string Hint => "Atlas, ITACHI, GitHub, Blender, OBS, YouTube, thumbnail, sponsor, render, script. " + settings.Get("voice.words", "");
 
@@ -92,13 +97,19 @@ public sealed class Whisper(Settings settings) : IDisposable
         {
             _used = Environment.TickCount64; if (Running) return; if (!Installed) throw new InvalidOperationException("The local speech recogniser isn't installed.");
             var l = new TcpListener(System.Net.IPAddress.Loopback, 0); l.Start(); _port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port; l.Stop();
-            var i = new ProcessStartInfo(Exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(Exe)! }; foreach (var a in new[] { "-m", Model, "--host", "127.0.0.1", "--port", _port.ToString(), "-l", "auto", "-fa", "-t", "4" }) i.ArgumentList.Add(a);
+            var card = OnCard; var exe = Server(card ? "whisper" : "whisper-cpu"); var model = Weights(card ? "ggml-large-v3-turbo-q5_0.bin" : "ggml-small-q5_1.bin");
+            var i = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(exe)! };
+            string[] how = card ? ["-fa", "-t", "4"] : ["-t", Math.Clamp(Environment.ProcessorCount / 2, 2, 8).ToString()];
+            foreach (var a in (string[])["-m", model, "--host", "127.0.0.1", "--port", _port.ToString(), "-l", "auto", .. how]) i.ArgumentList.Add(a);
             _p = Process.Start(i)!; Leash.Hold(_p); _p.ErrorDataReceived += (_, _) => { }; _p.OutputDataReceived += (_, _) => { }; _p.BeginErrorReadLine(); _p.BeginOutputReadLine(); var w = Stopwatch.StartNew();
             while (w.Elapsed < TimeSpan.FromSeconds(120)) { if (_p.HasExited) throw new InvalidOperationException("The speech recogniser stopped while starting."); try { (await _http.GetAsync($"http://127.0.0.1:{_port}/", c)).Dispose(); _ = await Once(new float[Mic.Rate], "en", c); Log.Info($"speech recogniser ready in {w.ElapsedMilliseconds} ms"); return; } catch (HttpRequestException) { await Task.Delay(60, c); } }
             Stop(); throw new TimeoutException("The speech recogniser took too long to start.");
         }
         finally { _gate.Release(); }
     }
+
+    /// <summary>Whether guessing ahead of the end of a sentence is cheap enough: on the processor it would only get in the way.</summary>
+    public static bool Quick => OnCard;
 
     public async Task<Heard> Read(float[] s, CancellationToken c = default)
     {
