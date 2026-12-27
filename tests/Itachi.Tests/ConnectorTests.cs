@@ -46,7 +46,7 @@ sealed class FakeGoogle : IDisposable
 public class ConnectorTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "itachi-con-" + Guid.NewGuid().ToString("n")); readonly FakeClock _clock; readonly FakeGoogle g = new(); readonly Scripted _mind = new("local"); readonly Kernel k; readonly Connectors n;
-    public ConnectorTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = new(_dir, _clock, _ => [_mind]); n = k.Connectors = new(k, g.Url, g.Url); k.Settings.Set("ui.language", "en", Itachi.Core.Guardian.Origin.Owner); }
+    public ConnectorTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = new(_dir, _clock, _ => [_mind]); n = k.Connectors = new(k, g.Url, g.Url); k.Settings.Set("ui.language", "en", Itachi.Core.Origin.Owner); }
     public void Dispose() { k.Dispose(); g.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
     void SignedIn(string? scopes = null) { k.Secrets.Set("google.client", "cid"); k.Secrets.Set("google.refresh", "rt"); k.Secrets.Set("google.scopes", scopes ?? g.Scopes); }
     void Form(object o) => _mind.Say(Json.Write(o));

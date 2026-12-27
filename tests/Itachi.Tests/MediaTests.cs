@@ -53,7 +53,7 @@ public class MediaTests : IDisposable
 
     [Fact] public async Task The_owner_can_ask_for_it_and_for_a_workspace_in_words()
     {
-        using var k = new Kernel(Path.Combine(_dir, "data"), minds: _ => [new Scripted("local")]); var folder = Path.Combine(_dir, "videos"); Directory.CreateDirectory(folder); k.Settings.Set("ui.language", "en", Itachi.Core.Guardian.Origin.Owner); File.Move(Make(), Path.Combine(folder, "take.mp4")); k.Settings.Set("recordings.folders", folder, Origin.Owner);
+        using var k = new Kernel(Path.Combine(_dir, "data"), minds: _ => [new Scripted("local")]); var folder = Path.Combine(_dir, "videos"); Directory.CreateDirectory(folder); k.Settings.Set("ui.language", "en", Itachi.Core.Origin.Owner); File.Move(Make(), Path.Combine(folder, "take.mp4")); k.Settings.Set("recordings.folders", folder, Origin.Owner);
         Assert.Contains("take.tight.mp4", (await k.Assistant.Ask("remove the silence from my recording", "cli", false)).Text); Assert.Contains("OBS", (await k.Assistant.Ask("set recording workspace: OBS, Chrome and Discord", "cli", false)).Text); Assert.Equal("OBS, Chrome, Discord", k.Settings.Get("workspace.recording"));
     }
 }

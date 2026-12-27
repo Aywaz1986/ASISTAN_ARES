@@ -21,7 +21,7 @@ sealed class Scripted(string id, bool isPrivate = true) : IMind
 public class ServiceTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "itachi-svc-" + Guid.NewGuid().ToString("n")); readonly FakeClock _clock; readonly Scripted _mind = new("local"); Kernel k;
-    public ServiceTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = Make(_mind); k.Settings.Set("ui.language", "en", Itachi.Core.Guardian.Origin.Owner); }
+    public ServiceTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = Make(_mind); k.Settings.Set("ui.language", "en", Itachi.Core.Origin.Owner); }
     Kernel Make(params IMind[] m) => new(_dir, _clock, _ => m);
     Task<Reply> Ask(string t) => k.Assistant.Ask(t, "cli", false);
     public void Dispose() { k.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }

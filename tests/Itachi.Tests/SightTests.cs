@@ -12,7 +12,7 @@ namespace Itachi.Tests;
 public class SightTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "itachi-sight-" + Guid.NewGuid().ToString("n")); readonly Scripted _mind = new("local"); readonly Kernel k;
-    public SightTests() { k = new(_dir, null, _ => [_mind]); k.Settings.Set("ui.language", "en", Itachi.Core.Guardian.Origin.Owner); }
+    public SightTests() { k = new(_dir, null, _ => [_mind]); k.Settings.Set("ui.language", "en", Itachi.Core.Origin.Owner); }
     public void Dispose() { k.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
 
     [Theory]
