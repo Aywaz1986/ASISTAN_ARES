@@ -181,7 +181,7 @@ public static class Match
     public static bool Names(string said, string title) { var x = Norm(said).Split(' '); var y = Norm(title).Split(' '); return x.Length > 1 && x.All(y.Contains); }
 
     /// <summary>"The folder", with no name.</summary>
-    public static bool AnyFolder(string said) { var x = Norm(said); return x is "dosya gezgini" or "file explorer" || x.Length > 0 && x.Split(' ').All(w => Around.Contains(w) || w is "açık" or "o" or "bu") && Folderish(x); }
+    public static bool AnyFolder(string said) { var x = Norm(said); return x is "dosya gezgini" or "file explorer" || x.Length > 0 && x.Split(' ').All(w => Around.Contains(w) || w is "açik" or "o" or "bu") && Folderish(x); }
 
     public static bool Folderish(string said) => Norm(said).Split(' ').Any(w => w.StartsWith("klasör") || w.StartsWith("klasor") || w == "folder");
 
