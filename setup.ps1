@@ -31,6 +31,12 @@ Say ($vram -ge 12000) "NVIDIA graphics card with 12 GB or more, for the local mo
 Say (Test-Path (Join-Path $root 'models\llm\*.gguf')) "local reasoning model"; Say (Test-Path (Join-Path $root 'models\asr\*.bin')) "speech recognition model"; Say (Test-Path (Join-Path $root 'models\audio\kokoro-multi-lang-v1_0\model.onnx')) "offline voice"
 
 $bash = @("$env:ProgramFiles\Git\bin\bash.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+# The small files that hearing and the wake word need are not in the repository, so a fresh copy fetches them here.
+$smallFiles = 'silero_vad.onnx', 'gtcrn_simple.onnx', 'sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01\tokens.txt'
+if (-not $Models -and ($smallFiles | Where-Object { -not (Test-Path (Join-Path $root "models\audio\$_")) })) {
+    if ($bash) { Write-Host "Downloading the small voice files (wake word)"; & $bash (Join-Path $root 'scripts/get-models.sh') small; Say ($LASTEXITCODE -eq 0) "small voice files; if it says need, run this again" }
+    else { Say $false "small voice files (wake word): install Git for Windows, then run this again" }
+}
 if ($Models) { if (-not $bash) { throw 'Downloading the models needs Git for Windows.' }; & $bash (Join-Path $root 'scripts/get-models.sh') all; if ($LASTEXITCODE) { throw 'A download failed. Run this again; it continues where it stopped.' } }
 # Build every time the SDK is here: skipping an existing build left updated code unbuilt. A running copy would hold the files.
 if (-not $sdk -and -not (Test-Path $exe)) { throw 'ATLAS is not built yet, and building needs the .NET 10 SDK.' }
