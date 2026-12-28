@@ -18,7 +18,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## Durum
 - [x] 1.0 Hazırlık: CI testleri, DEVAM.md. Murat test edip onayladı, main'e alındı (2026-12-24).
-- 3.3–3.6, 5.1, 5.2 ve 5.4–5.16 main'de (2026-12-28). 5.17 ve 5.18 `dilim/5.17-ses-ve-kurulum` dalında, Murat'ın testi bekleniyor.
+- 5.18'e kadar bütün dilimler ve 5.3 main'de (2026-12-28). Açık dal kalmadı; sıradaki dilim 6.
 - [x] 1.1 Türkçe emir ve olumsuz fiiller. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 1.2 Türkçe riskli buton adları. Murat onayladı, main'e alındı (2026-12-25).
 - [x] 4.1 Dil kataloğu (`Core/Words`) ve ayarlar penceresinin ana sayfaları. Dil seçimi: Davranış → Dil / Language (`ui.language`, varsayılan tr). Murat onayladı, main'e alındı (2026-12-25).
@@ -38,7 +38,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 3.6 Hata, onay, hava durumu ve diğer yanıtlar (dal `dilim/3.6-turkce-yanit`). Dil ayarı Türkçeyken İngilizce yazılan komut da Türkçe cevaplanır (`Assistant.Spoken`, `Core/Words/Replies.More.cs`).  İngilizce kalanlar: video/sponsor planlama listeleri, fikir/araştırma yanıtlarının bir kısmı. Murat'ın isteğiyle main'e alındı (2026-12-28).
 - [x] 5.1 Gemini Live Türkçe konuşsun (dal `dilim/5.1-turkce-ses`, 3.3'ün üstünde). Dil ayarı Türkçe ise her ses oturumu Türkçe başlar. Murat'ın isteğiyle main'e alındı (2026-12-26).
 - [x] 5.2 Çevrimdışı dinleme Türkçe anlasın (dal `dilim/5.2-turkce-dinleme`, 3.6'nın üstünde). Dil ayarı Türkçeyken Whisper İngilizce/Türkçe dışını Türkçe çözümler; ara sözler Türkçe; Türkçedeki "bas", "kal" artık Hinglish sayılıp İngilizce cevaplanmaz.  `setup.ps1` 4 GB+ NVIDIA kart varsa dinleme paketini kendisi kurar (`ItachiCore.exe --install hearing`); kart yoksa atlar. Test PC: RTX 4060. NVIDIA olmayan (ya da 4 GB altı) PC'de `--install hearing.cpu`: Whisper small q5_1 işlemcide (yaklaşık 0,2 GB); NVIDIA ve AMD/Intel koşulları `setup.ps1` çıktısında ve Ayarlar → Çevrimdışı sayfasında yazıyor. İşlemcide Türkçe isabeti ve hızı gerçek PC'de denenmedi. Murat'ın isteğiyle main'e alındı (2026-12-28).
-- [ ] 5.3 Çevrimdışı Türkçe ses (dal `dilim/5.3-turkce-ses`, 5.17'nin üstünde): Supertonic'in 10 sesi ve Piper Fettah, Fahrettin, DFKI (yalnız kişisel kullanım); Piper için yardımcı program eSpeak NG. Ayarlar → Ses'te seçim ve Dinle; Sistem denetimi'nde "Yardımcı uygulamalar". CI yeşil; Murat'ın testi bekleniyor. eSpeak ile okunuş Linux'ta denendi, Windows'ta denenmedi.
+- [x] 5.3 Çevrimdışı Türkçe ses (dal `dilim/5.3-turkce-ses`, 5.17'nin üstünde): Supertonic'in 10 sesi ve Piper Fettah, Fahrettin, DFKI (yalnız kişisel kullanım); Piper için yardımcı program eSpeak NG. Ayarlar → Ses'te seçim ve Dinle; Sistem denetimi'nde "Yardımcı uygulamalar". Murat denedi, çalışıyor; main'e alındı (2026-12-28).
 - [x] 5.15 Ürünün adı her yerde ATLAS (dal `dilim/5.15-atlas-ad`, 5.2'nin üstünde): pencereler, programlar (`Atlas*.exe`), kısayollar, klasörler, kod. Eski veritabanı, kurulu veri klasörü ve kısayollar ilk açılışta/kurulumda taşınır. Bilerek eski kalanlar: LICENSE/NOTICE atıfları, anahtar şifreleme ve telefon eşleme sabitleri.  Jarvis adı koddan tamamen kaldırıldı; yalnız Atlas. Açılış karşılaması, gün sonu, hatırlatma dürtmeleri, plan uyarıları ve ilerleme yazıları Türkçe (Murat'ın bildirdiği İngilizce karşılama ekranı). Murat'ın isteğiyle main'e alındı (2026-12-28).
 - [x] 5.16 Sistem denetimi (dal `dilim/5.16-sistem-denetimi`, 5.15'in üstünde): Ayarlar → Sistem denetimi; sürücü, ses, mikrofon izni, indirilen parçalar, internet ve anahtar tek ekranda, eksikler için düğme (`SystemCheck.cs`, `atlas-cli check`). Murat'ın isteğiyle main'e alındı (2026-12-28).
 - [x] 5.4 Uyandırma adı "Ares" (dal `dilim/5.4-ares`, 5.1'in üstünde). "Hey Ares" güvenilir; tek başına "Ares" zayıf. Jarvis/Itachi artık uyandırmaz. Uygulamanın görünen adı hâlâ ITACHI. Murat'ın isteğiyle main'e alındı (2026-12-26).
@@ -51,9 +51,14 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 5.12 Sözlü onay: onay sesle sorulur; sesle/tuşla/ekranda cevaplanınca kutu kapanır, sıradaki soru gelir, canlı ses işe devam eder; "Atlas onayla", "tamam onayla" da anlaşılır (dal `dilim/5.12-sozlu-onay`, 5.11'in üstünde). Murat test etti, main'e alındı (2026-12-27).
 - [x] 5.13 Bulma ve açma: uygulama ancak kendi penceresi görülünce "açık" sayılır; dosya/klasör araması seviye seviye yapılır, 8 saniye sürer, yarım kalırsa "yok" demez (dal `dilim/5.13-bulma-acma`, 5.12'nin üstünde). Murat test etti, main'e alındı (2026-12-27).
 - [x] 5.14 Sesle görev yönetimi: canlı sesin görev aracı aynı adlı görevlerin hepsini siler/tamamlar/taşır (hatırlatmalarıyla); aynı görev iki kez eklenmez (dal `dilim/5.14-ses-gorev`, 5.13'ün üstünde). Murat test etti, main'e alındı (2026-12-27).
-- [ ] 5.17 Sözlü onay ve uyandırma: daha çok söyleyiş, onay beklerken Türkçe dinleme, mikrofon yükseltme ve "Mikrofon hassasiyeti" ayarı, adın yakın yazılışları; ATLAS-Setup kurulumdan önce denetim penceresi açar; "Eksikleri gider" (kurulumda ve Sistem denetiminde), mikrofon seviye denemesi, Gemini anahtarı denemesi, Akıllı Uygulama Denetimi uyarısı, kurulumdan sonra Sistem denetimi açılır (dal `dilim/5.17-ses-ve-kurulum`). CI yeşil; Murat'ın testi bekleniyor.
-- [ ] 5.18 Bluetooth kulaklık: bağlanınca mikrofon ve hoparlör ona geçer, gidince bilgisayara döner; ayardan kapatılır (aynı dal). Gerçek kulaklıkla denenmedi.
+- [x] 5.17 Sözlü onay ve uyandırma: daha çok söyleyiş, onay beklerken Türkçe dinleme, mikrofon yükseltme ve "Mikrofon hassasiyeti" ayarı, adın yakın yazılışları; ATLAS-Setup kurulumdan önce denetim penceresi açar; "Eksikleri gider" (kurulumda ve Sistem denetiminde), mikrofon seviye denemesi, Gemini anahtarı denemesi, Akıllı Uygulama Denetimi uyarısı, kurulumdan sonra Sistem denetimi açılır (dal `dilim/5.17-ses-ve-kurulum`). Murat denedi, çalışıyor; main'e alındı (2026-12-28).
+- [x] 5.18 Bluetooth kulaklık: bağlanınca mikrofon ve hoparlör ona geçer, gidince bilgisayara döner; ayardan kapatılır (aynı dal). Murat denedi, çalışıyor; main'e alındı (2026-12-28).
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
+
+## 6 için hazırlık
+- İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
+- Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
+- Murat karmaşık işlerde kodlamadan önce tasarım görmek ister.
 
 ## Notlar
 - Bilgisayarda derleme: `powershell -ExecutionPolicy Bypass -File .\setup.ps1`, sonra `Start ATLAS.cmd`. PC'de testler: 502 başarılı, beklenen 8'i düşüyor.
@@ -76,14 +81,14 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Hata (2026-12-24, günlük): "The local speech recogniser isn't installed". Çevrimiçi (Gemini) ses bağlantısı yokken sesli komut kayboluyor; yeni derlemeden sonra tekrar bakılacak.
 - Bulgu (2026-12-25): `assets/fonts/Anek.ttf` ğ, ş, İ içermiyor. Ana ekranda Türkçede Segoe UI kullanılıyor (4.3); ayarlar penceresinde harfler farklı görünüyorsa aynı düzeltme yapılacak.
 - Bulgu (2026-12-25, 3.2 sırasında): hatırlatıcı ve görev başlığının ilk harfi `ToUpperInvariant` ile büyütülüyor; "ilacı al" → "Ilacı al" olur (İ olmalı). Henüz düzeltilmedi. 3.3'te Türkçe hatırlatıcılarda düzeltildi; İngilizce komutla yazılanlarda sürüyor.
-- Hata (2026-12-28, Murat): "ayarlar" Windows ayarlarını açıyordu, "Atlas'ın ayarları" bulunamıyordu. "Ayarlar" artık ATLAS'ın ayarları; bilgisayarınkiler "Windows / bilgisayar ayarları" (5.3 dalı); Murat'ın testi bekleniyor.
+- Hata (2026-12-28, Murat): "ayarlar" Windows ayarlarını açıyordu, "Atlas'ın ayarları" bulunamıyordu. "Ayarlar" artık ATLAS'ın ayarları; bilgisayarınkiler "Windows / bilgisayar ayarları" (5.3 dalı). Murat denedi, çalışıyor; main'e alındı (2026-12-28).
 
 ## Uyandırma: kısık ses ve kulaklık (dilim/5.3-turkce-ses)
 
-- [ ] Murat test edecek. Uyandırma sözüne yeni yazılışlar; NVIDIA kartlı bilgisayarda “ikinci kulak” (Whisper) kısa cümlelerde “Hey Atlas”ı da arar (`voice.wake.second`, Ayarlar → Ses). Ses bilgisayardan çıkmaz; Whisper uyandırma açıkken ekran kartında yüklü kalır.
+- [x] Murat denedi, çalışıyor; main'e alındı (2026-12-28). Uyandırma sözüne yeni yazılışlar; NVIDIA kartlı bilgisayarda “ikinci kulak” (Whisper) kısa cümlelerde “Hey Atlas”ı da arar (`voice.wake.second`, Ayarlar → Ses). Ses bilgisayardan çıkmaz; Whisper uyandırma açıkken ekran kartında yüklü kalır.
 - Ölçüm yapay Türkçe seslerle yapıldı (kısık, fısıltıya yakın, kulaklık benzeri, uzaktan): eski hal 88 çağrının 20'sini, yeni hal 61'ini duydu; ikinci kulak 182 başka cümlede hiç yanlış uyanmadı. Gerçek mikrofon ve kulaklıkta denenmedi.
 
 ## Kulaklık tuşu ve ses listesi (dilim/5.3-turkce-ses)
 
-- [ ] Murat test edecek. Bluetooth kulaklık bağlıyken tuş (Oynat/Duraklat): beklerken uyandırır, konuşurken susturup dinler, dinlerken kapatır (`voice.headset.button`, Ayarlar → Ses). Murat denemesinde tuşun mikrofon açıkken de 0xB3 gönderdiğini gördü. Klavyenin aynı tuşu ayırt edilmiyor.
+- [x] Murat denedi, çalışıyor; main'e alındı (2026-12-28). Bluetooth kulaklık bağlıyken tuş (Oynat/Duraklat): beklerken uyandırır, konuşurken susturup dinler, dinlerken kapatır (`voice.headset.button`, Ayarlar → Ses). Murat denemesinde tuşun mikrofon açıkken de 0xB3 gönderdiğini gördü. Klavyenin aynı tuşu ayırt edilmiyor.
 - Türkçe sesler alt alta; sese tıklayınca seçilir ve karşılama cümlesiyle dinletir.
