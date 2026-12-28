@@ -83,6 +83,8 @@ public static class Route
         headsetFirst && here.FirstOrDefault(d => d.Bluetooth) is { } headset ? headset.Id : chosen;
     /// <summary>True while the microphone in use is a Bluetooth one.</summary>
     public static bool OnHeadset { get; private set; }
+    /// <summary>Whether a Bluetooth headset's microphone is there now, in use or not.</summary>
+    public static bool HeadsetHere() => Here(1).Any(d => d.Bluetooth);
     static List<Endpoint> Here(int flow) { try { return Wasapi.Endpoints(flow); } catch (Exception e) when (e is COMException or InvalidCastException) { return []; } }
     public static string? Microphone(Atlas.Core.Store.Settings s)
     {

@@ -58,6 +58,17 @@ static class Kit
         }
         return p;
     }
+    /// <summary>A choice among many, one under another, so none runs off the window. Choosing the lit one again counts too.</summary>
+    public static StackPanel Column(string name, (string Value, string Word)[] of, string now, Func<string, Task> set)
+    {
+        var p = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 6, 0, 10) }; AutomationProperties.SetName(p, name); var all = new List<(RadioButton B, TextBlock T)>(); var group = Guid.NewGuid().ToString("n");
+        foreach (var (v, w) in of)
+        {
+            var t = Text(w, 16, v == now ? Signal : Faint); var b = new RadioButton { Content = t, Template = Bare, Cursor = Cursors.Hand, GroupName = group, IsChecked = v == now, Margin = new(0, 3, 0, 3), HorizontalAlignment = HorizontalAlignment.Left }; AutomationProperties.SetName(b, $"{name}: {w}"); all.Add((b, t)); p.Children.Add(b);
+            b.Click += async (_, _) => { foreach (var (x, y) in all) y.Foreground = x == b ? Signal : Faint; try { await set(v); } catch (Exception e) { Say?.Invoke(e.Message); } };
+        }
+        return p;
+    }
     public static StackPanel Switch(string name, bool on, Func<string, Task> set) => Pick(name, [("true", L.T("On")), ("false", L.T("Off"))], on ? "true" : "false", set);
 
     public static FrameworkElement Field(string name, string now, Func<string, Task> set, double width = 260, bool secret = false)

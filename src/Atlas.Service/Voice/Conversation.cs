@@ -28,6 +28,8 @@ public sealed class Conversation : IVoice, IDisposable
         k = kernel; _endpoint = endpoint; _mic = mic ?? new Mic(() => Route.Microphone(k.Settings)); var sp = speaker ?? new Speaker(() => Route.Speakers(k.Settings), () => k.Settings.Flag("mute") ? 0 : k.Settings.Number("volume.voice", .9)); _out = sp; _asr = new(k.Settings); _local = new(k.Settings); _turkish = new(k.Settings);
         _mic.Heard += f => { if (!_frames.IsAddingCompleted) _frames.TryAdd(f); }; new Thread(Listening) { IsBackground = true, Name = "ears", Priority = ThreadPriority.AboveNormal }.Start(); _tick = new(_ => Tick(), null, 1000, 500);
         _level = Sensitivity;
+        // Only for a real microphone: a test or a bench takes no key from Windows.
+        if (mic == null) _button = new(() => _ = Task.Run(Pressed));
         if (sp is Speaker s) s.Levelled += v => Level(v, true);
         k.Events.Subscribe("settings.changed", e => { if (e.Payload.Str("key") is "voice.wake" or "voice.wake.second") Arm(); if (e.Payload.Str("key") is "voice.sensitivity") _level = Sensitivity; return Task.CompletedTask; });
     }
@@ -120,6 +122,20 @@ public sealed class Conversation : IVoice, IDisposable
         if (_connecting) { _early = null; _pending = s; return; }
         if (State is Talk.Off or Talk.Waiting) { _early = null; Overhear(s); return; }
         if (_live?.Open == true || State is not (Talk.Listening or Talk.Thinking)) { _early = null; return; } var g = _early; _early = null; _ = Task.Run(() => Turn(s, g?.Text));
+    }
+
+    // ------------------------------------------------------------ the headset's button
+
+    readonly HeadsetButton? _button; DateTime _asked;
+
+    /// <summary>Waiting: wakes. Talking: stops and listens. Listening: stops listening.</summary>
+    async Task Pressed() { try { Log.Info("headset button pressed"); _wokenNow = false; await Listen(); } catch (Exception e) { Log.Error("headset button", e); } }
+
+    void WatchButton()
+    {
+        if (_button == null || DateTime.UtcNow < _asked) return; _asked = DateTime.UtcNow.AddSeconds(2);
+        var setting = k.Settings.Get("voice.headset.button", "on");
+        _button.Want(HeadsetButton.Wanted(setting, setting != "off" && Route.HeadsetHere()));
     }
 
     // ------------------------------------------------------------ the second ear
@@ -238,7 +254,7 @@ public sealed class Conversation : IVoice, IDisposable
             if (State == Talk.Speaking || State == Talk.Thinking || _ears?.Hearing == true) _until = DateTime.UtcNow.AddSeconds(Math.Max(5, k.Settings.Number("voice.followup", 8)));
             // A question just asked is still waiting for its yes or no, so sleep holds off for a minute.
             if (State == Talk.Listening && k.Guardian.Pending().Any(p => k.Clock.Now - p.Created < TimeSpan.FromSeconds(60))) _until = DateTime.UtcNow.AddSeconds(Math.Max(5, k.Settings.Number("voice.followup", 8)));
-            Reroute(); Reopen(); if (State == Talk.Listening && DateTime.UtcNow > _until) Rest();
+            WatchButton(); Reroute(); Reopen(); if (State == Talk.Listening && DateTime.UtcNow > _until) Rest();
             if (_sleepBy is { } by && DateTime.UtcNow > by) { _sleepBy = null; Rest(); }
             if (_live is { Open: true } l && State is Talk.Off or Talk.Waiting && DateTime.UtcNow > _until.AddSeconds(50)) { _live?.Close(); _live = null; } // a forgotten session would spend the free allowance
             if (State is Talk.Off or Talk.Waiting) { var idle = TimeSpan.FromMinutes(k.Settings.Number("voice.release", 6)); if (!SecondEar) _asr.Trim(idle); _local.Trim(idle); _turkish.Trim(idle); }
@@ -293,6 +309,8 @@ public sealed class Conversation : IVoice, IDisposable
         var chosen = k.Settings.Get("voice.local.tr", "windows");
         if (!TurkishTalk.HasModel(chosen)) return "Download this voice on the Offline page first.";
         if (TurkishTalk.Choice(chosen).Engine == "piper" && Espeak.Find() == null) return "This voice needs eSpeak NG. Install it on the System check page.";
+        // Trying one voice after another cuts the one before.
+        if (State == Talk.Speaking) Hush();
         _ = Task.Run(() => Answer("Merhaba, ben Atlas. Seçtiğiniz ses bu. Size nasıl yardımcı olabilirim?", "tr", null)); return "";
     }
 
@@ -442,5 +460,5 @@ public sealed class Conversation : IVoice, IDisposable
             """;
     }
 
-    public void Dispose() { _gone = true; _tick.Dispose(); _frames.CompleteAdding(); _live?.Dispose(); _mic.Dispose(); _out.Dispose(); _ears?.Dispose(); _asr.Dispose(); _local.Dispose(); _turkish.Dispose(); }
+    public void Dispose() { _gone = true; _tick.Dispose(); _button?.Dispose(); _frames.CompleteAdding(); _live?.Dispose(); _mic.Dispose(); _out.Dispose(); _ears?.Dispose(); _asr.Dispose(); _local.Dispose(); _turkish.Dispose(); }
 }

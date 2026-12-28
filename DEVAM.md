@@ -82,3 +82,8 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 - [ ] Murat test edecek. Uyandırma sözüne yeni yazılışlar; NVIDIA kartlı bilgisayarda “ikinci kulak” (Whisper) kısa cümlelerde “Hey Atlas”ı da arar (`voice.wake.second`, Ayarlar → Ses). Ses bilgisayardan çıkmaz; Whisper uyandırma açıkken ekran kartında yüklü kalır.
 - Ölçüm yapay Türkçe seslerle yapıldı (kısık, fısıltıya yakın, kulaklık benzeri, uzaktan): eski hal 88 çağrının 20'sini, yeni hal 61'ini duydu; ikinci kulak 182 başka cümlede hiç yanlış uyanmadı. Gerçek mikrofon ve kulaklıkta denenmedi.
+
+## Kulaklık tuşu ve ses listesi (dilim/5.3-turkce-ses)
+
+- [ ] Murat test edecek. Bluetooth kulaklık bağlıyken tuş (Oynat/Duraklat): beklerken uyandırır, konuşurken susturup dinler, dinlerken kapatır (`voice.headset.button`, Ayarlar → Ses). Murat denemesinde tuşun mikrofon açıkken de 0xB3 gönderdiğini gördü. Klavyenin aynı tuşu ayırt edilmiyor.
+- Türkçe sesler alt alta; sese tıklayınca seçilir ve karşılama cümlesiyle dinletir.
