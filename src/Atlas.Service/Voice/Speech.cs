@@ -58,7 +58,9 @@ public sealed class Ears : IDisposable
     static string Names()
     {
         var known = File.ReadLines(Where.Kws("tokens.txt")).Select(l => l.Split(' ')[0]).ToHashSet();
-        string[] say = ["▁AT LA S", "▁HE Y ▁AT LA S", "▁HE Y ▁OUT ▁P LU S", "▁HE Y ▁A D LES S", "▁AND ▁PA Y ▁UP ▁THIS", "▁HE ▁A LI CE", "▁HE ▁AT LI CE", "▁HE ▁AT ▁LE S S", "▁AT LA S S", "▁AT ▁LE S S", "▁WHAT ▁LE S S", "▁HE ▁O UGH T ▁US", "▁WHAT ▁LO S S", "▁THEY ▁O C C US"];
+        string[] say = ["▁AT LA S", "▁HE Y ▁AT LA S", "▁HE Y ▁OUT ▁P LU S", "▁HE Y ▁A D LES S", "▁AND ▁PA Y ▁UP ▁THIS", "▁HE ▁A LI CE", "▁HE ▁AT LI CE", "▁HE ▁AT ▁LE S S", "▁AT LA S S", "▁AT ▁LE S S", "▁WHAT ▁LE S S", "▁HE ▁O UGH T ▁US", "▁WHAT ▁LO S S", "▁THEY ▁O C C US",
+            // Turkish speakers, and quiet ones, as this model hears them: "hey up less", "hey out less", "but less".
+            "▁HE Y ▁AT ▁LE S S", "▁HE Y ▁UP ▁LE S S", "▁HE Y ▁OUT ▁LE S S", "▁HE Y ▁AT ▁LAST", "▁HE Y ▁AT LA S S", "▁HO T ▁LE S S", "▁PA Y ▁UP ▁LE S S", "▁BUT ▁LE S S", "▁UP LES S", "▁HE Y ▁UP LES S", "▁A R T ▁LE S S"];
         return string.Join('\n', say.Where(s => s.Split(' ').All(known.Contains)).Select(s => s + " @ATLAS"));
     }
 

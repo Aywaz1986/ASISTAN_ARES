@@ -29,10 +29,10 @@ public sealed class Conversation : IVoice, IDisposable
         _mic.Heard += f => { if (!_frames.IsAddingCompleted) _frames.TryAdd(f); }; new Thread(Listening) { IsBackground = true, Name = "ears", Priority = ThreadPriority.AboveNormal }.Start(); _tick = new(_ => Tick(), null, 1000, 500);
         _level = Sensitivity;
         if (sp is Speaker s) s.Levelled += v => Level(v, true);
-        k.Events.Subscribe("settings.changed", e => { if (e.Payload.Str("key") is "voice.wake") Arm(); if (e.Payload.Str("key") is "voice.sensitivity") _level = Sensitivity; return Task.CompletedTask; });
+        k.Events.Subscribe("settings.changed", e => { if (e.Payload.Str("key") is "voice.wake" or "voice.wake.second") Arm(); if (e.Payload.Str("key") is "voice.sensitivity") _level = Sensitivity; return Task.CompletedTask; });
     }
 
-    public object Status() => new { state = State, provider = Provider, liveModel = _live?.Model, liveConnectMs = _live?.ConnectMs, fallback = _why.Length > 0 ? _why : null, microphone = _mic.Running ? _mic.Name : null, echoCancellation = _mic.Echo, wakeWord = _wake, recogniser = Whisper.Installed ? _asr.Running ? "running" : "ready" : "not installed", offlineVoice = _local.Available ? "kokoro" : "windows", latency = Latency() };
+    public object Status() => new { state = State, provider = Provider, liveModel = _live?.Model, liveConnectMs = _live?.ConnectMs, fallback = _why.Length > 0 ? _why : null, microphone = _mic.Running ? _mic.Name : null, echoCancellation = _mic.Echo, wakeWord = _wake, secondEar = SecondEar, recogniser = Whisper.Installed ? _asr.Running ? "running" : "ready" : "not installed", offlineVoice = _local.Available ? "kokoro" : "windows", latency = Latency() };
     /// <summary>Medians and worst cases of what was really measured in this run.</summary>
     object Latency() { lock (_lat) return _lat.GroupBy(x => x.Stage).ToDictionary(g => g.Key, g => { var o = g.Select(x => x.Ms).Order().ToArray(); return new { n = o.Length, median = Math.Round(o[o.Length / 2]), p95 = Math.Round(o[Math.Min(o.Length - 1, (int)(o.Length * .95))]) }; }); }
     void Took(string stage, double ms) { lock (_lat) { _lat.Enqueue((stage, ms)); while (_lat.Count > 600) _lat.Dequeue(); } k.Events.Publish("voice.latency", new { stage, ms = Math.Round(ms), provider = Provider }); }
@@ -46,7 +46,7 @@ public sealed class Conversation : IVoice, IDisposable
     // ------------------------------------------------------------ the microphone
 
     /// <summary>Opens the microphone only for the wake word, if the owner turned that on, or for a conversation.</summary>
-    public void Arm() { _wake = k.Settings.Flag("voice.wake"); try { if (_wake || _open && State is not (Talk.Off or Talk.Waiting)) Mic_(true); else Mic_(false); if (State is Talk.Off or Talk.Waiting) State = _wake ? Talk.Waiting : Talk.Off; } catch (Exception e) { Log.Error("wake", e); if (_wake) State = Talk.Waiting; } }
+    public void Arm() { _wake = k.Settings.Flag("voice.wake"); try { if (_wake || _open && State is not (Talk.Off or Talk.Waiting)) Mic_(true); else Mic_(false); if (SecondEar) _ = _asr.Ready().ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); if (State is Talk.Off or Talk.Waiting) State = _wake ? Talk.Waiting : Talk.Off; } catch (Exception e) { Log.Error("wake", e); if (_wake) State = Talk.Waiting; } }
 
     volatile bool _open; // the owner started a conversation. Without one, nothing ATLAS says by itself opens the microphone, however many things it says at once
     DateTime _routed;
@@ -76,7 +76,7 @@ public sealed class Conversation : IVoice, IDisposable
                 // My own voice from the speakers is not made louder.
                 if (State != Talk.Speaking) _gain.Apply(f, Gain.Most(_level));
                 var rms = 0f; foreach (var x in f) rms += x * x; rms = MathF.Sqrt(rms / f.Length); Level(rms, false);
-                if (State == Talk.Speaking) _echo = Math.Max(_echo * .995f, _out.Level * .5f);
+                if (State == Talk.Speaking) { _spokeAt = DateTime.UtcNow; _echo = Math.Max(_echo * .995f, _out.Level * .5f); }
                 _past.Enqueue(f); while (_past.Count > 1.6 * Mic.Rate / Mic.Frame) _past.Dequeue();
                 if (_ears is { } e) { e.Level = _level; e.EnableWake(_wake); e.Hear(f); }
                 if (_live is { Open: true } l && State is not (Talk.Off or Talk.Waiting)) { var held = Interlocked.Exchange(ref _held, null) ?? []; if (held.Count == 0 || held[^1] != f) held.Add(f); foreach (var x in held) _ = l.Hear(x).ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
@@ -118,7 +118,42 @@ public sealed class Conversation : IVoice, IDisposable
     {
         // While the live voice is still connecting, what is said is held for it. It is kept here too, in case there is no connection after all.
         if (_connecting) { _early = null; _pending = s; return; }
+        if (State is Talk.Off or Talk.Waiting) { _early = null; Overhear(s); return; }
         if (_live?.Open == true || State is not (Talk.Listening or Talk.Thinking)) { _early = null; return; } var g = _early; _early = null; _ = Task.Run(() => Turn(s, g?.Text));
+    }
+
+    // ------------------------------------------------------------ the second ear
+
+    // The quick listener for the name was trained on English and misses a quiet or Turkish "Hey Atlas". The recogniser on the card
+    // understands Turkish, so while nobody is talking to me it reads short sentences too. It all stays on this PC and nothing is kept.
+    bool SecondEar => _wake && TurkishUi && k.Settings.Get("voice.wake.second", "auto") != "off" && Whisper.Installed && Whisper.Quick;
+    int _overhearing; DateTime _spokeAt;
+
+    void Overhear(float[] s)
+    {
+        var seconds = s.Length / (double)Mic.Rate;
+        // A name with a request fits in a few seconds; longer is a video or people talking to each other.
+        if (!SecondEar || seconds is < .4 or > 9 || k.Attention.Mode(k.Presence).Mode is Quiet.Meeting or Quiet.Recording or Quiet.Privacy) return;
+        // My own voice from the speakers says my name too.
+        if (!_mic.Echo && !Headphones && DateTime.UtcNow - _spokeAt < TimeSpan.FromSeconds(seconds + 1)) return;
+        if (Interlocked.Exchange(ref _overhearing, 1) == 1) return;
+        var at = DateTime.UtcNow;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var h = await _asr.Read(s, default, "tr");
+                if (!WakeWords.Called(h.Text) || State is not (Talk.Off or Talk.Waiting) || !_wake || _wokeAt > at) return;
+                Log.Info("heard the name (second ear)");
+                _held = [.. s.Chunk(Mic.Frame)]; _wokenNow = true; _named = false; _wokeAt = DateTime.UtcNow;
+                await Listen();
+                // The live voice has been given the sound itself. Without it, a request said with the name is answered here.
+                var rest = WakeWords.After(h.Text);
+                if (_live?.Open != true && State == Talk.Listening && rest.Length > 1) await Turn(s, Task.FromResult(h with { Text = "Atlas, " + rest }));
+            }
+            catch (Exception e) { Log.Error("second ear", e); }
+            finally { _overhearing = 0; }
+        });
     }
 
     // ------------------------------------------------------------ starting and stopping
@@ -206,7 +241,7 @@ public sealed class Conversation : IVoice, IDisposable
             Reroute(); Reopen(); if (State == Talk.Listening && DateTime.UtcNow > _until) Rest();
             if (_sleepBy is { } by && DateTime.UtcNow > by) { _sleepBy = null; Rest(); }
             if (_live is { Open: true } l && State is Talk.Off or Talk.Waiting && DateTime.UtcNow > _until.AddSeconds(50)) { _live?.Close(); _live = null; } // a forgotten session would spend the free allowance
-            if (State is Talk.Off or Talk.Waiting) { var idle = TimeSpan.FromMinutes(k.Settings.Number("voice.release", 6)); _asr.Trim(idle); _local.Trim(idle); _turkish.Trim(idle); }
+            if (State is Talk.Off or Talk.Waiting) { var idle = TimeSpan.FromMinutes(k.Settings.Number("voice.release", 6)); if (!SecondEar) _asr.Trim(idle); _local.Trim(idle); _turkish.Trim(idle); }
             if (_live is { Leaving: true } g && State is Talk.Listening && _ears?.Hearing != true) { g.Close(); _ = Task.Run(Live); }
         }
         catch (Exception e) { Log.Error("voice tick", e); }
@@ -224,9 +259,9 @@ public sealed class Conversation : IVoice, IDisposable
         {
             // With a question waiting, the answer is most likely one short Turkish word.
             var asked = TurkishUi && k.Guardian.Pending().Count > 0;
-            var h = !asked && early is { IsFaulted: false, IsCanceled: false } ? await early : await _asr.Read(audio, cts.Token, asked ? "tr" : "auto"); Took("recognise", w.Elapsed.TotalMilliseconds); var text = Regex.Replace(h.Text, @"^\s*(hey |ok |okay |hi |merhaba |selam |हे |सुनो )?((h?[ae][td]+las+|atla[zş]|एटलस)[,.!?। ]*)+", "", RegexOptions.IgnoreCase).Trim();
+            var h = !asked && early is { IsFaulted: false, IsCanceled: false } ? await early : await _asr.Read(audio, cts.Token, asked ? "tr" : "auto"); Took("recognise", w.Elapsed.TotalMilliseconds); var text = Regex.Replace(WakeWords.Plain(h.Text), @"^\s*(hey |ok |okay |hi |merhaba |selam |हे |सुनो )?((h?[ae][td]+las+|atla[zş]|एटलस)[,.!?। ]*)+", "", RegexOptions.IgnoreCase).Trim();
             // The spotter is quick and can be fooled; the recogniser has the whole sentence. If the name isn't in it, nobody called.
-            if (_named) { _named = false; if (!Called(h.Text)) { Log.Info("woken by something that wasn't the name; ignored"); Rest(); return; } }
+            if (_named) { _named = false; if (!WakeWords.Called(h.Text)) { Log.Info("woken by something that wasn't the name; ignored"); Rest(); return; } }
             if (text.Length < 2) { if (h.Text.Length > 0) await Answer(TurkishUi ? "Efendim?" : "Yes?", TurkishUi ? "tr" : "en", w); Set(Talk.Listening); return; }
             k.Pipe.Broadcast("sound", new { name = "heard" }); k.Pipe.Broadcast("caption", new { who = "owner", text, more = false });
             _busy = true; var ask = k.Assistant.Ask(text, "voice", false, cts.Token); if (await Task.WhenAny(ask, Task.Delay(1800, cts.Token)) != ask && !cts.IsCancellationRequested) { var (wait, wl) = Filler(text, k.Local.Starting, TurkishUi); _ = Answer(wait, wl, null); }
