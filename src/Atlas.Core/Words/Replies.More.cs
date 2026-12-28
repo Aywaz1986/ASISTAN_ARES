@@ -88,6 +88,7 @@ public static partial class Replies
         S(@"This follows from something I read, so please check it first\.", "Bu, okuduğum bir şeyden kaynaklanıyor; önce kontrol edin."),
         S(@"I'm in observer mode\.", "Gözlemci modundayım."),
         S(@"That button is a weighty one, so standing permission doesn't cover it\.", "Bu önemli bir düğme; kalıcı izin bunu kapsamaz."),
+        S(@"That presses Enter, which can send, so standing permission doesn't cover it\.", "Bu Enter'a basar ve bir şeyi gönderebilir; kalıcı izin bunu kapsamaz."),
         S(@"This changes something, so it needs your OK\.", "Bu bir şeyi değiştiriyor; onayınız gerekiyor."),
         S(@"You get 40 seconds to change your mind, and apps with unsaved work can still object\.", "Vazgeçmek için 40 saniyeniz var; kaydedilmemiş işi olan uygulamalar itiraz edebilir."),
         S(@"Stopped by you\.", "Siz durdurdunuz."), S(@"Cancelled\.", "İptal edildi."),

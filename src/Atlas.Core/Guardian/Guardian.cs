@@ -92,11 +92,11 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         if (Mode == Autonomy.Observer && r.Origin != Origin.Owner) return new(Verdict.Ask, "I'm in observer mode.");
         if (cap.Risk == Risk.Reversible) return r.Origin == Origin.Owner || Mode != Autonomy.Observer ? new(Verdict.Allow, "Routine and reversible.") : new(Verdict.Ask, "I'm in observer mode.");
         // Standing permission for an app covers its ordinary presses, never a button that sends, pays, deletes and the like.
-        var weighty = WeightyPress(cap, args);
-        if (grant == "always" && !weighty && Mode != Autonomy.Observer) return new(Verdict.Allow, "You gave standing permission for this.");
+        var weighty = WeightyPress(cap, args); var enter = Submits(cap, args); // Enter can send, so it counts like a send button
+        if (grant == "always" && !weighty && !enter && Mode != Autonomy.Observer) return new(Verdict.Allow, "You gave standing permission for this.");
         // A direct command from the owner is the approval for that one step.
         if (r.Origin == Origin.Owner) return new(Verdict.Allow, "You asked for this directly.");
-        return new(Verdict.Ask, weighty && grant == "always" ? "That button is a weighty one, so standing permission doesn't cover it." : "This changes something, so it needs your OK.");
+        return new(Verdict.Ask, enter && grant == "always" ? "That presses Enter, which can send, so standing permission doesn't cover it." : weighty && grant == "always" ? "That button is a weighty one, so standing permission doesn't cover it." : "This changes something, so it needs your OK.");
     }
 
     static bool WeightyPress(Capability cap, string args)
@@ -104,6 +104,14 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         if (cap.Id != "input.act" || !args.StartsWith('{')) return false;
         var a = Json.Read<JsonElement>(args);
         return a.Str("press") is { Length: > 0 } label && Onscreen.Risky(label, a.Str("kind") ?? "button"); // the kind spares a long link title
+    }
+
+    /// <summary>Whether this would press Enter: a key combination with it, or typed text with a line break.</summary>
+    static bool Submits(Capability cap, string args)
+    {
+        if (cap.Id != "input.act" || !args.StartsWith('{')) return false;
+        var a = Json.Read<JsonElement>(args);
+        return a.Str("type")?.Contains('\n') == true || a.Str("keys")?.ToLowerInvariant().Split('+', StringSplitOptions.TrimEntries).Any(x => x is "enter" or "return") == true;
     }
 
     string? Grant(Capability cap, string args)

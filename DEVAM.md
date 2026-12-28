@@ -55,6 +55,13 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [x] 5.18 Bluetooth kulaklık: bağlanınca mikrofon ve hoparlör ona geçer, gidince bilgisayara döner; ayardan kapatılır (aynı dal). Murat denedi, çalışıyor; main'e alındı (2026-12-28).
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
+## Dilim 6: tasarım onaylandı (2026-12-28, Murat)
+- Site izni tıklama, yazma, sekme kapatma içindir. Kartta "Bu sitede hep izin ver" (yalnız ekrandan; riskli düğme ve Enter'da yok). Ayarlar → İzinler → Siteler: liste, elle ekleme, Her zaman/Asla, Kaldır. Genel "Her zaman" tarayıcıları kapsamaz; genel "Asla" her yerde geçerli. Tam alan adı eşleşir (yalnız baştaki www. yok sayılır). Adres anlaşılamazsa kalıcı izin uygulanmaz; "Asla" sitesi varsa doğrudan komutta da sorulur. Adres yalnız adres çubuğundan okunur; onayla iş arasında site değişirse yapılmaz. Ekrana baktıktan sonra sorma koruması kalır.
+- [ ] 6.1 Enter açığı + "klasör açık değil" hatası (dal `dilim/6.1-enter-ve-klasor`). Murat'ın testi bekleniyor.
+- [ ] 6.2 Adres okuma, site izni, Ayarlar listesi (tanınan tarayıcılar listesine chromium, librewolf, waterfox, yandex eklenecek; `tools` page_open host alanına tam adres veriyor, düzeltilecek).
+- [ ] 6.3 Onay kartında "Bu sitede hep izin ver".
+- Hata (2026-12-28, Murat): "Ares isimli klasörü kapat" → açık değil diyordu, birkaç denemeden sonra ekrana bakıp buluyordu. İstek: ekranı görmeden verilen komutlar her seferinde kontrol edilerek yapılsın.
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
