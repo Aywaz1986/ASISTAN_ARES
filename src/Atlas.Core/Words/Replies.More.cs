@@ -166,7 +166,7 @@ public static partial class Replies
         S(@"Which apps\?", "Hangi uygulamalar?"), S(@"Saved\. Your (.+) workspace is (.+)\.", "Kaydedildi. $1 çalışma alanınız: $2."),
         S(@"Saved\. “(.+)” now means: (.+)\.", "Kaydedildi. “$1” artık şu demek: $2."),
         S(@"Forgotten\.", "Silindi."), S(@"I don't have one called “(.+)”\.", "“$1” adında bir kayıt yok."), S(@"None yet\..*", "Henüz yok."),
-        S(@"Settings are open\.", "Ayarlar açıldı."), S(@"Here\.", "İşte burada."),
+        S(@"Settings are open\.", "Ayarlar açıldı."), S(@"Windows settings are open\.", "Windows ayarları açıldı."), S(@"Here\.", "İşte burada."),
         S(@"I found nothing on “(.+)” to show you\.", "“$1” için gösterecek bir şey bulamadım."),
 
         // planning

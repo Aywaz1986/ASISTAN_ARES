@@ -71,3 +71,16 @@ public sealed class TurkishCommandTests
     [Theory] [InlineData("uykuya geç")] [InlineData("Uykuya geç.")] [InlineData("uyku moduna geç")] [InlineData("artık uyu")] [InlineData("Atlas uykuya geçebilirsin")] [InlineData("dinlemeyi bırakabilirsin")] [InlineData("beni dinleme")] [InlineData("go to sleep")]
     public void Ways_of_sending_it_to_sleep(string said) => Assert.Equal("rest", Router.Read(said)?.Name);
 }
+
+public sealed class SettingsWordsTests
+{
+    [Theory] [InlineData("ayarlar", "")] [InlineData("ayarları aç", "")] [InlineData("Atlas ayarları", "")] [InlineData("Atlas'ın ayarlarını aç", "")] [InlineData("kendi ayarlarını göster", "")]
+    [InlineData("Atlasın ayarları", "")] [InlineData("ayarlara git", "")] [InlineData("bilgisayar ayarlarını aç", "windows")] [InlineData("Windows ayarları", "windows")]
+    public void Settings_are_mine_unless_the_pc_is_named(string said, string of)
+    {
+        var made = Atlas.Core.Mind.TurkishCommands.Read(said); Assert.Equal("settings.open", made?.Name); Assert.Equal(of, made!.Value.Slots.GetValueOrDefault("of", ""));
+    }
+
+    [Theory] [InlineData("ATLAS settings", "atlas")] [InlineData("Atlas'ın ayarları", "atlas")] [InlineData("Ayarlar", "atlas")] [InlineData("Windows settings", "windows")] [InlineData("Bilgisayar ayarları", "windows")] [InlineData("Settings", null)] [InlineData("Chrome", null)]
+    public void A_program_name_that_means_settings_is_recognised(string app, string? whose) => Assert.Equal(whose, Atlas.Core.Mind.TurkishCommands.SettingsNamed(app));
+}

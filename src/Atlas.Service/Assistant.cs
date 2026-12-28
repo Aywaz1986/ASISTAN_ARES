@@ -323,6 +323,7 @@ public sealed partial class Assistant(Kernel k)
             case "workspace": return await Workspace(g, text, c, i["which"] is { } wh && Regex.IsMatch(wh, "previous|last|project|प्रोजेक्ट", RegexOptions.IgnoreCase));
             case "settings.open":
             {
+                if (i["of"] == "windows") { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:") { UseShellExecute = true })?.Dispose(); return Say("Windows settings are open.", "Windows settings khol di hain.", "विंडोज़ सेटिंग्स खुल गई हैं।"); }
                 var exe = Path.Combine(AppContext.BaseDirectory, "AtlasSettings.exe"); if (!File.Exists(exe)) return new("The settings window isn't installed next to me.", Note("The settings window isn't installed next to me.", "warn"));
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false })?.Dispose(); return Say("Settings are open.", "Settings khol di hain.", "सेटिंग्स खुल गई हैं।");
             }

@@ -7,7 +7,7 @@ namespace Atlas.Core.Mind;
 /// code runs them and the same permission checks apply. Matching runs on a copy without Turkish letters; names, searches
 /// and titles are taken from the sentence as it was written. Every pattern covers a whole sentence.
 /// </summary>
-static class TurkishCommands
+public static class TurkishCommands
 {
     const string Start = @"^(?:lutfen )?(?:bana )?";
     const string End = @"(?: lutfen)?[.!?]*$";
@@ -41,7 +41,9 @@ static class TurkishCommands
         R("undo", @"(?:(?:onu |bunu |son islemi |yaptigini |sildigini )?geri (?:al|getir)|(?:son )?(?:silineni|sildigini|sildigimi) geri (?:al|getir))"),
         R("quiet.on", @"(?:sessiz ol|sus|sessiz moda gec|sessiz modu ac|rahatsiz etme)"),
         R("quiet.off", @"(?:konusabilirsin|sessiz modu kapat|sesini ac)"),
-        R("settings.open", $@"(?:atlas )?ayarlar(?:i|ini)? {Show}"),
+        // "Ayarlar" means my own; the PC's are meant only when the PC or Windows is named.
+        R("settings.open", $@"(?:(?:windows|bilgisayar|pc|sistem)(?:['’]?(?:un|in))? ayarlar(?:ini|in|i)?(?: {Show})?)", ("of", "windows")),
+        R("settings.open", $@"(?:(?:(?:(?:atlas(?:['’]?(?:in|nin))?|senin|kendi) )*ayarlar(?:ini|in|i)?(?: (?:menusu(?:nu)?|ekrani(?:ni)?|penceresi(?:ni)?|sayfasi(?:ni)?))?(?: {Show})?)|(?:atlas )?ayarlara (?:git|gir))"),
         R("time", @"(?:saat kac(?: oldu)?|bugun (?:gunlerden ne|ayin kaci|hangi gun)|bugunun tarihi(?: ne)?|tarih ne)"),
         R("agenda", @"(?:bugun (?:ne yapmaliyim|ne yapacagim|neler yapmaliyim|ne is var|planim ne)|bugunku (?:planim|islerim|gorevlerim)(?: (?:ne|neler|goster))?|gunun plani)"),
         R("status", @"(?:nasilsin|durum ne|sistem durumu|orada misin|calisiyor musun)"),
@@ -127,6 +129,14 @@ static class TurkishCommands
     static (string, Regex, (string, string)[]) R(string name, string pattern, params (string, string)[] slots) => (name, new(Start + pattern + End, RegexOptions.Compiled | RegexOptions.CultureInvariant), slots);
 
     static readonly Regex Remind = new(@"(?<!\w)hatirlat(?:ir misin|in|sana)?(?!\w)", RegexOptions.Compiled);
+
+    /// <summary>Whose settings a program name given to "open" stands for: "atlas", "windows", or null when it is some other program.</summary>
+    public static string? SettingsNamed(string app)
+    {
+        var f = When.Fold(app).Trim(' ', '.', '!');
+        if (Regex.IsMatch(f, @"^(?:windows|bilgisayar|pc|sistem|system)(?:['’]?(?:un|in|s))? (?:ayarlar(?:ini|in|i)?|settings)$")) return "windows";
+        return Regex.IsMatch(f, @"^(?:(?:atlas(?:['’]?(?:in|nin|s))?|senin|kendi|your) )*(?:ayarlar(?:ini|in|i)?|atlas settings|settings)$") && f != "settings" ? "atlas" : null;
+    }
 
     public static (string Name, Dictionary<string, string> Slots)? Read(string t)
     {

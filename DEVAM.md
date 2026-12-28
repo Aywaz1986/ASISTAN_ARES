@@ -76,3 +76,4 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Hata (2026-12-24, günlük): "The local speech recogniser isn't installed". Çevrimiçi (Gemini) ses bağlantısı yokken sesli komut kayboluyor; yeni derlemeden sonra tekrar bakılacak.
 - Bulgu (2026-12-25): `assets/fonts/Anek.ttf` ğ, ş, İ içermiyor. Ana ekranda Türkçede Segoe UI kullanılıyor (4.3); ayarlar penceresinde harfler farklı görünüyorsa aynı düzeltme yapılacak.
 - Bulgu (2026-12-25, 3.2 sırasında): hatırlatıcı ve görev başlığının ilk harfi `ToUpperInvariant` ile büyütülüyor; "ilacı al" → "Ilacı al" olur (İ olmalı). Henüz düzeltilmedi. 3.3'te Türkçe hatırlatıcılarda düzeltildi; İngilizce komutla yazılanlarda sürüyor.
+- Hata (2026-12-28, Murat): "ayarlar" Windows ayarlarını açıyordu, "Atlas'ın ayarları" bulunamıyordu. "Ayarlar" artık ATLAS'ın ayarları; bilgisayarınkiler "Windows / bilgisayar ayarları" (5.3 dalı); Murat'ın testi bekleniyor.
