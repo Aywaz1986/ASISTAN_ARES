@@ -126,14 +126,14 @@ public sealed class Conversation : IVoice, IDisposable
 
     // ------------------------------------------------------------ the headset's button
 
-    readonly HeadsetButton? _button; DateTime _asked;
+    readonly HeadsetButton? _button; DateTime _buttonAt;
 
     /// <summary>Waiting: wakes. Talking: stops and listens. Listening: stops listening.</summary>
     async Task Pressed() { try { Log.Info("headset button pressed"); _wokenNow = false; await Listen(); } catch (Exception e) { Log.Error("headset button", e); } }
 
     void WatchButton()
     {
-        if (_button == null || DateTime.UtcNow < _asked) return; _asked = DateTime.UtcNow.AddSeconds(2);
+        if (_button == null || DateTime.UtcNow < _buttonAt) return; _buttonAt = DateTime.UtcNow.AddSeconds(2);
         var setting = k.Settings.Get("voice.headset.button", "on");
         _button.Want(HeadsetButton.Wanted(setting, setting != "off" && Route.HeadsetHere()));
     }
