@@ -63,7 +63,7 @@ public sealed partial class Assistant
                 if (!play || i["verb"]?.StartsWith("open", StringComparison.OrdinalIgnoreCase) == true) return w == null ? null : new(L(g, $"I can't see a {i["kind"]} like “{want}” in {Desk.Name(w)}.", $"“{want}” jaisa kuch {Desk.Name(w)} mein nahi dikha.", $"“{want}” जैसा कुछ {Desk.Name(w)} में नहीं दिखा।"), null, g, Ok: false);
                 return await Video(new("youtube", g, new() { ["q"] = want }), text, g, c);
             }
-            case "keys": { var combo = Combo(i); if (combo.Length == 0) return null; var f = Desk.Working(); var app = f == null ? "" : Desk.Name(f); return Plain(await Act("input.act", new { app, keys = combo }, $"Press {combo} in {app}", text, x => k.Hands.Keys(combo, f?.Handle ?? 0, x), g, c: c)); }
+            case "keys": { var combo = Combo(i); if (combo.Length == 0) return null; var f = Desk.Working(); var app = f == null ? "" : Desk.Name(f); return Plain(await Act("input.act", new { app, keys = combo }, $"Press {combo} in {app}", text, x => k.Hands.Keys(combo, f?.Handle ?? 0, x), g, c: c, on: f?.Handle ?? 0)); }
             case "weather": return await Weather(i["place"], g, c);
             case "city": { var p = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(i["place"]!); k.Settings.Set("city", p, Origin.Owner); return Say($"Got it, {p}.", $"Theek hai, {p}.", $"ठीक है, {p}।"); }
             case "window": return await Window(i, text, g, c);
@@ -142,7 +142,7 @@ public sealed partial class Assistant
         {
             var p = await k.Hands.PressBest(q, f.Handle, x); if (!p.Ok) return new(false, "The results are open, but I couldn't pick one safely. Which one should I press?");
             var t = await HandsService.Started(was, TimeSpan.FromSeconds(12), x); return t != null ? new(true, $"Playing {t}.", true) : new(true, "I pressed the best match, but can't confirm it's playing.", false);
-        }, g, undo: () => HandsService.Media(false), c: c);
+        }, g, undo: () => HandsService.Media(false), c: c, on: f.Handle);
     }
 
     async Task<Reply> PlayClip(Clip v, string text, string g, CancellationToken c)

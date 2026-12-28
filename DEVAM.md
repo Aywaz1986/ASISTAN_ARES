@@ -66,6 +66,10 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - Yalnız öndeki pencereyi görüyor, ötekilere kapalı diyordu; "klasörü kapat" Chrome'u kapattı; iki PowerShell'den biri kapanınca "diğerini kapat" hep "kapatıldı" dedi.
 - 6.1 dalında düzeltildi: `open_windows` aracı (hepsi, küçültülmüşler dahil), `window` aracında `id`, birden fazla uyunca sorar, klasör denince tarayıcı kapatmaz. Murat'ın testi bekleniyor.
 
+## 6.2 durumu (2026-12-29)
+- [ ] `dilim/6.2-site-izni` (6.1 dalının üzerine açıldı; 6.1 henüz main'de değil). Kodlandı, Murat'ın testi bekleniyor. 6.1 ile birlikte main'e alınabilir.
+- Tıklama sorunu açık: Murat'tan örnek (sayfa, söylenen cümle, ATLAS'ın yaptığı, logs\core.log) istendi.
+
 ## 6.2 için hazırlık (2026-12-28)
 Durum: 6.1 `dilim/6.1-enter-ve-klasor` dalında, CI yeşil (934/934), main'de değil, Murat'ın testi bekleniyor. Önce test sonucu; başarılıysa main'e al, sonra main'den `dilim/6.2-site-izni`. Tasarım onaylı (yukarıda).
 
@@ -97,6 +101,7 @@ Kodda bulunanlar (hepsi `src/`):
 - 3.5 testinde eklenenler (main'de): silinen görevi geri getirme (`task.restore`), canlı sese `undo`, `task_restore`, `timers` araçları; ses seviyesi artık Windows'a doğrudan, ayrı iş parçacığında gidiyor (`Hands/Daily.cs` `Sound`).
 
 ## Bekleyen istekler
+- PowerToys (2026-12-29, Murat): sistem oturduktan sonra güçlendirme için PowerToys özellikleri ATLAS'a mümkün olan en güçlü düzeyde entegre edilecek; önce plan/tasarım. Ön taslak: üstte tut, uyanık tut, ekrandan metin/renk, toplu yeniden adlandırma, FancyZones ve Image Resizer komut satırı (0.97+). MIT lisansı, atıf gerekir.
 - Hata (2026-12-24, Murat): "Windows wouldn't let me bring Chrome forward". `Hands/Win.cs` `Focus` güçlendirildi (1.1 dalı); Murat'ın testi bekleniyor. Başka Windows erişim hatası çıkarsa mesajı buraya yazılacak.
 - İstek (2026-12-24, Murat): konuşma dinlemede kalsın. Ayar var: Settings → Voice → "Keep listening after I answer" (`voice.followup`, saniye, varsayılan 8).
 - Hata (2026-12-24, Murat): sesli komutta "ekrandaki onayı tamamla" deniyor ama onay kartı çıkmıyordu. `Voice/Conversation.cs` düzeltildi (1.1 dalı); Murat'ın testi bekleniyor.

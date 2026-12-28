@@ -105,8 +105,20 @@ public sealed partial class Assistant(Kernel k)
     // ------------------------------------------------------------------ acting
 
     /// <summary>Runs something through the guardian. If it needs approval, the question on screen is bound to this exact action.</summary>
-    public async Task<Reply> Act(string capability, object args, string summary, string trigger, Func<CancellationToken, Task<Outcome>> f, string lang, Origin origin = Origin.Owner, bool tainted = false, bool named = false, string? detail = null, Func<Task<Outcome>>? undo = null, CancellationToken c = default)
+    public async Task<Reply> Act(string capability, object args, string summary, string trigger, Func<CancellationToken, Task<Outcome>> f, string lang, Origin origin = Origin.Owner, bool tainted = false, bool named = false, string? detail = null, Func<Task<Outcome>>? undo = null, CancellationToken c = default, nint on = 0)
     {
+        // In a browser, permission goes by site, and the site is part of what gets approved.
+        if (capability is "input.act" or "window.close")
+        {
+            var a = Json.Read<System.Text.Json.Nodes.JsonObject>(Json.Write(args));
+            var h = on != 0 ? on : capability == "input.act" ? Desk.Working()?.Handle ?? 0 : 0;
+            if (h != 0 && HandsService.Browser(h) && (capability == "input.act" || a.ContainsKey("tab")))
+            {
+                var site = await HandsService.SiteAt(h, c) ?? ""; a["site"] = site; args = a; if (site.Length > 0) summary += $" ({site})";
+                var go = f;
+                f = async x => (await HandsService.SiteAt(h, x) ?? "") == site ? await go(x) : new(false, "The site changed, so I didn't do it.");
+            }
+        }
         var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary);
         if (o.Approval is { } id)
         {
@@ -345,12 +357,12 @@ public sealed partial class Assistant(Kernel k)
             case "find.recording": return await Task.Run(() => Media.FindRecording(k, i["when"] ?? "", g), c);
             case "show.where": { var l = i["label"]!; var o = await k.Hands.Show(l, window: Desk.Working()?.Handle ?? 0, c: c); return new(o.Ok ? L(g, "Here.", "Yahan hai.", "यहाँ है।") : o.Message, o.Ok ? null : Note(o.Message, "warn")); }
             case "click": return (await Press(i["label"]!, text, g, c))!;
-            case "type": { var f = Desk.Working(); var app = f == null ? "" : Desk.Name(f); return await Act("input.act", new { app, type = i["text"] }, $"Type in {app}", text, x => k.Hands.Type(i["text"]!, null, f?.Handle ?? 0, x), g, c: c); }
+            case "type": { var f = Desk.Working(); var app = f == null ? "" : Desk.Name(f); return await Act("input.act", new { app, type = i["text"] }, $"Type in {app}", text, x => k.Hands.Type(i["text"]!, null, f?.Handle ?? 0, x), g, c: c, on: f?.Handle ?? 0); }
             case "app.open":
             {
                 var a = i["app"]!; if (Sites.TryGetValue(a, out var at) && Desk.Find(a) == null && !(await Task.Run(HandsService.Apps, c)).Any(x => Atlas.Hands.Match.Score(a, x.Name) >= .9)) return await Act("url.open", new { host = new Uri(at).Host }, $"Open {a}", text, x => k.Hands.Browse(at, x), g, c: c);
                 return await Act("app.launch", new { app = a }, $"Open {a}", text, x => k.Hands.Open(a, x), g, c: c); }
-            case "url.open": { var s = i["site"]!; return await Act("url.open", new { host = s }, $"Open {s}", text, x => k.Hands.Browse(s, x), g, c: c); }
+            case "url.open": { var s = i["site"]!; return await Act("url.open", new { host = Atlas.Core.Guardian.Site.Of(s) ?? s }, $"Open {s}", text, x => k.Hands.Browse(s, x), g, c: c); }
             case "search": { var yt = i["where"]?.Contains("you", StringComparison.OrdinalIgnoreCase) == true; var at = (yt ? "https://www.youtube.com/results?search_query=" : "https://www.google.com/search?q=") + Uri.EscapeDataString(i["q"]!); return await Act("url.open", new { host = yt ? "youtube.com" : "google.com", q = i["q"] }, $"Search {(yt ? "YouTube" : "Google")} for “{i["q"]}”", text, x => k.Hands.Browse(at, x), g, c: c); }
             case "sync": { k.Events.Publish("sync.requested", new { }, Origin.Owner, "assistant"); var n = k.Db.Query("SELECT id,state,detail FROM connectors ORDER BY id", null, x => (Id: x.Str("id"), State: x.Str("state"))).Where(x => x.State == "connected").ToList(); return n.Count == 0 ? Say("No accounts are connected yet, so there's nothing to sync. You can connect them in settings.", "Abhi koi account connected nahi hai.", "अभी कोई खाता जुड़ा नहीं है।") : Say($"Checking {Phrase.List(n.Select(x => x.Id))} now.", "Abhi check karta hoon.", "अभी जाँच करता हूँ।"); }
             case "remember" or "correct": return Remember(i["fact"]!, i.Name == "correct", g);
