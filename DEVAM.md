@@ -62,6 +62,20 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 6.3 Onay kartında "Bu sitede hep izin ver".
 - Hata (2026-12-28, Murat): "Ares isimli klasörü kapat" → açık değil diyordu, birkaç denemeden sonra ekrana bakıp buluyordu. İstek: ekranı görmeden verilen komutlar her seferinde kontrol edilerek yapılsın.
 
+## 6.2 için hazırlık (2026-12-28)
+Durum: 6.1 `dilim/6.1-enter-ve-klasor` dalında, CI yeşil (934/934), main'de değil, Murat'ın testi bekleniyor. Önce test sonucu; başarılıysa main'e al, sonra main'den `dilim/6.2-site-izni`. Tasarım onaylı (yukarıda).
+
+Kodda bulunanlar (hepsi `src/`):
+- `Atlas.Core/Guardian/Guardian.cs`: `Capability.Scoped`, `Grant()` kapsamı args'tan okur (`*` veya tek değer); `Evaluate` sırası: never, geri alınamaz, Named, Tainted, Observer, Reversible, always. `grants` tablosu (capability, scope, mode) yeterli, şema değişmez.
+- İzin Ayarlar'dan yalnız `*` kapsamıyla veriliyor (`Atlas.Control/Program.cs` `Permissions()`); dar kayıt listesi var ama ekleyen ekran yok.
+- Site gereken işlemler: `input.act` (tıklama, yazma, tuş) ve `window.close` + `tab=true`. Çağrı yerleri: `Service/Tools.cs` (`PressIt`, `press`, `type_text`, `close_tab`), `Service/Daily.cs` (`keys`, YouTube oynatma), `Service/Sight.cs` (yazılı "tıkla"), `Service/Assistant.cs` (`type`).
+- Adres okuma: `Hands/Eyes.cs` `Host()` ilk Edit kutusunu alıyor; güvenli değil. Yeni okuyucu: yalnız Document dışındaki (tarayıcıya ait, bkz. `Hands/Sight.cs` `page`/`Inside`), odakta olmayan adres kutusu; emin değilse null.
+- Tarayıcı listesi iki yerde (`Sight.cs` `Web`, `Eyes.cs` `Browsers`): birleştir, chromium, librewolf, waterfox, browser (Yandex) ekle.
+- `page_open` `url.open` için host alanına tam adres veriyor (`Tools.cs`); alan adına çevir.
+- Onayla iş arasında site değişirse yapma: kontrolü çalıştırılan işin (`x => ...`) içinde tekrarla.
+- Yeni metinlerin Türkçesi: `Core/Words/Replies*.cs`, Ayarlar metinleri `Core/Words/Turkish.cs`.
+- Testler: `tests/Atlas.Tests` (`Rig`, örnek `FolderAndEnterTests.cs`). Bulutta derleme yok; CI ile doğrulanır.
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
