@@ -212,7 +212,7 @@ public sealed partial class Assistant
         if (w == null)
         {
             if (op is "switch to" or "bring up" or "focus on" or "focus" or "to the front" or "forward") return await Act("app.launch", new { app = what }, $"Open {what}", text, x => k.Hands.Open(what, x), g, c: c);
-            return new(here ? L(g, "No window of yours is in front.", "Saamne koi window nahi hai.", "सामने कोई विंडो नहीं है।") : L(g, $"{what} isn't open. Open right now: {HandsService.OpenNow()}.", $"{what} khula nahi hai.", $"{what} खुला नहीं है।"), null, g, Ok: false);
+            return new(here ? L(g, "No window of yours is in front.", "Saamne koi window nahi hai.", "सामने कोई विंडो नहीं है।") : L(g, $"{what} isn't open.", $"{what} khula nahi hai.", $"{what} खुला नहीं है।"), null, g, Ok: false);
         }
         var name = Desk.Name(w); var h = w.Handle; Task<Reply> Manage(string kind, string summary, Func<CancellationToken, Task<Outcome>> f, bool back = true) => Act("window.manage", new { app = name, op = kind }, summary, text, f, g, undo: back ? async () => new(await Desk.Restore(h), "") : null, c: c);
         if (op.Normalize() is "close" or "quit" or "exit" or "kill" or "off" or "band" or "bandh" or "बंद" or "बन्द" or "ऑफ" or "क्लोज" || op.Normalize() == "क्लोज़".Normalize() || op.Normalize() == "ऑफ़".Normalize())
