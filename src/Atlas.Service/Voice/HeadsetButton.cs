@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Atlas.Core;
+using Atlas.Service;
 
 namespace Atlas.Voice;
 
