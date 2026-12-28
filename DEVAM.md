@@ -62,6 +62,10 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 6.3 Onay kartında "Bu sitede hep izin ver".
 - Hata (2026-12-28, Murat): "Ares isimli klasörü kapat" → açık değil diyordu, birkaç denemeden sonra ekrana bakıp buluyordu. İstek: ekranı görmeden verilen komutlar her seferinde kontrol edilerek yapılsın.
 
+## 6.2'den önce: açık pencereleri görme hatası (2026-12-28, Murat)
+- Yalnız öndeki pencereyi görüyor, ötekilere kapalı diyordu; "klasörü kapat" Chrome'u kapattı; iki PowerShell'den biri kapanınca "diğerini kapat" hep "kapatıldı" dedi.
+- 6.1 dalında düzeltildi: `open_windows` aracı (hepsi, küçültülmüşler dahil), `window` aracında `id`, birden fazla uyunca sorar, klasör denince tarayıcı kapatmaz. Murat'ın testi bekleniyor.
+
 ## 6.2 için hazırlık (2026-12-28)
 Durum: 6.1 `dilim/6.1-enter-ve-klasor` dalında, CI yeşil (934/934), main'de değil, Murat'ın testi bekleniyor. Önce test sonucu; başarılıysa main'e al, sonra main'den `dilim/6.2-site-izni`. Tasarım onaylı (yukarıda).
 

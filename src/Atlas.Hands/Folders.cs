@@ -19,21 +19,37 @@ public sealed partial class HandsService
         return list;
     }
 
-    /// <summary>The window that was meant and, when it is one of several Explorer tabs, which tab.</summary>
-    public static Task<(Win32Window? Window, string? Tab)> Locate(string said, CancellationToken c = default) => Task.Run<(Win32Window?, string?)>(() =>
+    /// <summary>What was meant: one window, or several that fit equally well. A tab is named when it is one of several in Explorer.</summary>
+    public static Task<List<(Win32Window Window, string? Tab)>> Locate(string said, CancellationToken c = default) => Task.Run(() =>
     {
-        var w = Desk.Find(said);
-        if (w != null && !Desk.Explorer(w)) return (w, null);
-        var thing = Match.Thing(said);
-        var explorers = Desk.All().Where(x => Desk.Explorer(x) && !Desk.Own.Contains(x.Pid)).OrderByDescending(x => x.Handle == w?.Handle);
-        foreach (var e in explorers)
+        var all = Desk.All().Where(x => !Desk.Own.Contains(x.Pid)).ToList();
+        if (Match.AnyFolder(said)) return all.Where(Desk.Explorer).Select(w => (w, (string?)null)).ToList();
+        var ranked = Desk.Rank(said);
+        var best = ranked.Where(x => ranked[0].Score - x.Score < .03).Select(x => (x.Window, Tab: (string?)null)).ToList();
+        if (best.Count > 0 && !Desk.Explorer(best[0].Window)) return best;
+        var thing = Match.Thing(said); var tabbed = new List<(Win32Window, string?)>();
+        foreach (var e in all.Where(Desk.Explorer))
         {
             var tabs = Tabs(e.Handle); if (tabs.Count < 2) continue;
-            var best = tabs.Select(t => (t.Name, s: Match.Score(thing, t.Name))).MaxBy(x => x.s);
-            if (best.s >= .9) return (e, best.Name);
+            var t = tabs.Select(t => (t.Name, s: Match.Score(thing, t.Name))).MaxBy(x => x.s);
+            if (t.s >= .9) tabbed.Add((e, t.Name));
         }
-        return (w, null);
+        return tabbed.Count > 0 ? tabbed : best;
     }, c);
+
+    /// <summary>Every open window, front to back, with what tells them apart.</summary>
+    public static string List()
+    {
+        var front = Desk.Front()?.Handle;
+        return string.Join("\n", Desk.All().Where(x => !Desk.Own.Contains(x.Pid)).Take(40).Select(w => Line(w, front)));
+    }
+
+    public static string Line(Win32Window w, nint? front = null)
+    {
+        var tabs = Desk.Explorer(w) ? Tabs(w.Handle) : [];
+        var title = w.Title.Length > 90 ? w.Title[..88] + "…" : w.Title;
+        return $"id {w.Handle}: {Desk.Name(w)} | {title}{(tabs.Count > 1 ? " | tabs: " + string.Join(", ", tabs.Select(t => t.Name)) : "")} | {(w.Minimized ? "minimised" : w.Handle == front ? "in front" : "open behind")}";
+    }
 
     /// <summary>What is open, by name only: programs, and the folders in Explorer. Page titles are left out.</summary>
     public static string OpenNow()

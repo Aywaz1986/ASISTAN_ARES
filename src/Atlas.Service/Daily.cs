@@ -208,7 +208,12 @@ public sealed partial class Assistant
         var op = i["op"]!.ToLowerInvariant();
         if (op == "close" && Router.IsSelf(i["app"])) { Quit(_via); return new("Closing.", null, g); }
         if (op == "show" || i["app"] == null) return await Act("window.manage", new { desktop = true }, "Show the desktop", text, async _ => new(await Arrange.Desktop(true), L(g, "Here's your desktop.", "Desktop.", "डेस्कटॉप।"), true), g, undo: async () => new(await Arrange.Desktop(false), ""), c: c);
-        var what = i["app"]!; var here = Regex.IsMatch(what, @"^(this|it|that|app|program|application|window|this one|current( one)?|ye|yeh|ise)$", RegexOptions.IgnoreCase); var (w, tab) = here ? (Desk.Front(), null) : await HandsService.Locate(what, c); if (w != null && Desk.Own.Contains(w.Pid)) w = null;
+        var what = i["app"]!; var here = Regex.IsMatch(what, @"^(this|it|that|app|program|application|window|this one|current( one)?|ye|yeh|ise)$", RegexOptions.IgnoreCase); var found = here ? [] : await HandsService.Locate(what, c); var (w, tab) = here ? (Desk.Front(), null) : found.FirstOrDefault(); if (w != null && Desk.Own.Contains(w.Pid)) w = null;
+        if (found.Count > 1 && op is "close" or "quit" or "exit" or "kill" or "band" or "bandh" or "off" or "बंद" or "बन्द")
+        {
+            var which = string.Join("; ", found.Select(f => f.Window.Title.Length > 60 ? f.Window.Title[..58] + "…" : f.Window.Title));
+            return new(L(g, $"Several windows fit: {which}. Which one?", $"Kaunsa: {which}?", $"कौन सा: {which}?"), null, g, Ok: false);
+        }
         if (w == null)
         {
             if (op is "switch to" or "bring up" or "focus on" or "focus" or "to the front" or "forward") return await Act("app.launch", new { app = what }, $"Open {what}", text, x => k.Hands.Open(what, x), g, c: c);

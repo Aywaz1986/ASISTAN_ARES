@@ -18,6 +18,7 @@ public static partial class Replies
         R(@"I couldn't open that tab, so I closed nothing\.", "O sekmeye geçemedim; hiçbir şeyi kapatmadım."),
         R(@"Closed the (.+) tab\.", "$1 sekmesi kapatıldı."),
         R(@"I pressed close, but the (.+) tab is still there\.", "Kapatma tuşuna bastım ama $1 sekmesi hâlâ açık."),
+        R(@"Several windows fit: (.+)\. Which one\?", "Birden fazla pencere uyuyor: $1. Hangisi?"),
         R(@"(.+) isn't open\.", "$1 açık değil."),
         R(@"(.+) is open\.", "$1 açıldı."),
         R(@"(.+) is in front\.", "$1 öne getirildi."),

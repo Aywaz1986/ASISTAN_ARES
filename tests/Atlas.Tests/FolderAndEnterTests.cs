@@ -21,6 +21,14 @@ public sealed class FolderAndEnterTests
     public void Closing_a_folder_is_a_window_command(string said, string app) { var i = Router.Read(said); Assert.Equal("window", i?.Name); Assert.Equal(app, i!["app"]); }
 
     [Theory]
+    [InlineData("klasörü", true)] [InlineData("açık klasörü", true)] [InlineData("Dosya Gezgini", true)] [InlineData("Ares klasörü", false)] [InlineData("Chrome", false)]
+    public void An_unnamed_folder_is_known(string said, bool any) => Assert.Equal(any, Match.AnyFolder(said));
+
+    [Theory]
+    [InlineData("PowerShell x86", "Windows PowerShell (x86)", true)] [InlineData("PowerShell x86", "Windows PowerShell", false)] [InlineData("PowerShell", "Windows PowerShell", false)]
+    public void A_title_tells_two_windows_apart(string said, string title, bool yes) => Assert.Equal(yes, Match.Names(said, title));
+
+    [Theory]
     [InlineData("type", "merhaba\n", false)] [InlineData("type", "merhaba", true)] [InlineData("keys", "enter", false)] [InlineData("keys", "ctrl+enter", false)] [InlineData("keys", "ctrl+s", true)]
     public void Standing_permission_never_presses_Enter(string slot, string value, bool allowed)
     {
