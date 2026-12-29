@@ -96,7 +96,11 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - 7.7 Telefon (Cloudflare + Node.js)
 - 7.8 Diğer asistanlar (MCP), sohbet içe aktarma, tarayıcı düğmesi
 - vidIQ: giriş yolu yok, yapılmayacak.
-- Açık soru: Outlook klasik mi yeni mi; şirket bilgileri için kurum izni; 7.4 yolu.
+- Karar (2026-12-29, Murat): klasik ve yeni Outlook için ortak posta/takvim katmanı hazırlanacak; bağlayıcılar: klasik Outlook (COM) ve Microsoft Graph. Şahsi hesap: (b) Graph. Şirket içeriği online yapay zekâya gitmez (onaylandı). ATLAS şirket bilgisayarında gerektiğinde çalıştırılacak.
+- Sınır: yeni Outlook'ta COM yok; şirket hesabı için Graph BT izni ister.
+
+## Bekleyen öneri: genel web araması ve sayfa okuma
+ATLAS'ın kendi tarayıcısı yok. Haber: Google News RSS, Hacker News; bilgi: Wikipedia/Wikidata; web_read: JavaScript çalıştırmadan tek sayfa. Öneri (onay bekliyor): arama kaynağı ekle; JavaScript'li sayfalar için Windows'taki WebView2 (Obscura seçeneği de incelendi).
 
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
