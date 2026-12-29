@@ -194,7 +194,7 @@ public static class Tools
                     var others = what == "close_other_tabs";
                     return await Act("window.close", new { app, target = said, others }, others ? $"Close the other tabs in {app}" : $"Close the {said} tab in {app}", t => k.Hands.CloseTabs(bar, said, others, t), c, named: Onscreen.Closing(run.Recent), on: bar);
                 }
-                var h = w.Handle; var done = await Act("view.scroll", new { app = Desk.Name(w), keys = combo }, $"Press {combo} in {Desk.Name(w)}", x => k.Hands.Keys(combo, h, x), c);
+                var h = w.Handle; var done = await Act("view.scroll", new { app = Desk.Name(w), keys = combo }, $"Press {combo} in {Desk.Name(w)}", x => k.Hands.Keys(combo!, h, x), c);
                 // A link often opens in a tab of its own, and there "back" has nowhere to go.
                 return combo == "alt+left" && done.StartsWith("Sent, but not confirmed") ? "NOT DONE. This tab has no earlier page; it was probably opened in a new tab. Ask whether to go to the previous tab or close this one." : done;
             }),
