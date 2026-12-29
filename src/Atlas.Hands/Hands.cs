@@ -136,7 +136,8 @@ public sealed partial class HandsService(IPointer? pointer = null)
                 if (Still(t))
                 {
                     pointer?.Clear(); await Task.Delay(600, c); if (await Click(t, c, owned: true)) how = "a click"; await Task.Delay(500, c);
-                    if (Still(t)) return new(false, $"I couldn't press {short_}: the browser didn't take it. Please click it yourself.", Evidence: new { t.Name, t.Kind, how, at = new { x = t.Cx, y = t.Cy } });
+                    if (Still(t)) try { t.Element!.SetFocus(); await Task.Delay(700, c); var space = new[] { Vk(0x20, false), Vk(0x20, true) }; if (Win.GetAncestor(Win.GetForegroundWindow(), 3) == t.Window) { Win.SendInput(2, space, Marshal.SizeOf<Win.INPUT>()); how = "the keyboard"; await Task.Delay(500, c); } } catch (COMException) { } // the answer can be given from the keyboard too
+                    if (Still(t)) return new(false, $"I couldn't press {short_}: the browser didn't take it. Please click it yourself.", Evidence: new { t.Name, t.Kind, how, at = new { x = t.Cx, y = t.Cy }, under = Under(t.Cx, t.Cy) });
                 }
                 seen = true;
             }
@@ -226,6 +227,14 @@ public sealed partial class HandsService(IPointer? pointer = null)
     static readonly string[] Answers = ["İzin ver", "Engelle", "Bu kez izin ver", "Bu defa izin ver", "Siteyi ziyaret ederken izin ver", "Her ziyarette izin ver", "Asla izin verme", "Allow", "Block", "Allow this time", "Allow on every visit", "Allow while visiting the site", "Never allow"];
     /// <summary>Whether this is one of the answers on a browser's permission question.</summary>
     public static bool Permission(string name) => Answers.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What Windows finds at a point, for the log when a press isn't taken.</summary>
+    static string Under(int x, int y)
+    {
+        var hit = Win.WindowFromPoint(new Point { X = x, Y = y }); var name = "";
+        try { name = Uia.Auto.ElementFromPoint(new tagPOINT { x = x, y = y })?.CurrentName ?? ""; } catch (COMException) { }
+        return $"{Win.Class(hit)} 0x{hit:x}: {(name.Length > 60 ? name[..60] : name)}";
+    }
 
     static bool Invoke(IUIAutomationElement e)
     {

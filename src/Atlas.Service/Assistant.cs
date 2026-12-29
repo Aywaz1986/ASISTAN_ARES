@@ -550,12 +550,16 @@ public sealed partial class Assistant(Kernel k)
 
     /// <summary>Whether an answer says something was done, or promises to do it.</summary>
     static readonly Tool None = new("none_fits", "Use this when no other tool can do what was asked.", new { type = "object", properties = new { } }, (_, _) => Task.FromResult("Nothing was done. Tell the owner plainly that you can't do this."));
-    public static bool Claims(string t) => Regex.IsMatch(t, @"\bI(['’]ve| have|['’]ll| will|['’]m| am)( now| just| already| also)? (set|paus|play|open|clos|lower|rais|turn|mut|add|sav|creat|schedul|remind|sen[dt]|mov|delet|cancel|mark|remov|minimi|maximi|arrang|start|stopp|updat|wak|notif|mak)\w*|(?<!nahin? )\b(kar|laga|khol|bana|chala|rok|bhej|dila|rakh|utha) (diya|di|diye|dunga|doonga|dungi|raha|rahi)\b|(?<!नहीं )(कर|लगा|खोल|बना|चला|रोक|भेज|दिला|उठा) (दिया|दी|दिए|दूँगा|दूंगा|रहा|रही)", RegexOptions.IgnoreCase);
+    public static bool Claims(string t) => Regex.IsMatch(t, @"\bI(['’]ve| have|['’]ll| will|['’]m| am)( now| just| already| also)? (set|paus|play|open|clos|lower|rais|turn|mut|add|sav|creat|schedul|remind|sen[dt]|mov|delet|cancel|mark|remov|minimi|maximi|arrang|start|stopp|updat|wak|notif|mak)\w*|(?<!nahin? )\b(kar|laga|khol|bana|chala|rok|bhej|dila|rakh|utha) (diya|di|diye|dunga|doonga|dungi|raha|rahi)\b|(?<!नहीं )(कर|लगा|खोल|बना|चला|रोक|भेज|दिला|उठा) (दिया|दी|दिए|दूँगा|दूंगा|रहा|रही)|" + TurkishClaim, RegexOptions.IgnoreCase);
+    const string TurkishClaim = @"(?<!\w)(?:(?:kapat|aç|geç|tıkl|bas|yenil|ekl|gönder|sil|kaydet|kayded|paketl|işaretl|başlat|durdur|oynat|indir|kur|getir|yaz|tut|bırak|onayl)(?:(?:[ıiuü])yorum|d[ıiuü]m|t[ıiuü]m|[ae]cağım|[ae]ceğim)|(?:açı|kapatı|ver|gönderi|sili|kaydedi|eklen|tamamlan|onaylan|durdurul|başlatıl)ld[ıi]|(?:kapatıl|açıl|veril|tamamlan|eklen|silin)d[ıi]|(?:bakı|veri|alı|diyo)yorum)(?!\w)";
 
     string Unconnected() => k.Connectors?.All.Where(x => x.Missing() != null).Select(x => x.Name).ToArray() is { Length: > 0 } n ? Phrase.List(n) : "nothing";
 
+    /// <summary>Whether the owner was asking what had happened, so that "I closed it" is an answer and not a new claim.</summary>
+    public static bool Questions(string t) => Regex.IsMatch(t, @"^\s*(did|have|has|had|what|when|which|why|kya|क्या)\b|(?<!\w)(m[ıiuü](s[ıiuü]n(?:[ıiuü]z)?|yd[ıiuü]m?)?|neden|niye|hangi|ne zaman)(?!\w)", RegexOptions.IgnoreCase);
+
     /// <summary>Whether an answer owns up to something not having worked.</summary>
-    public static bool Admits(string t) => Regex.IsMatch(t, @"\b(not|cannot|unable|fail(ed)?|couldn|blocked|switched off|denied|nahi|nahin|permission)\b|n['’]t\b|नहीं|अनुमति", RegexOptions.IgnoreCase);
+    public static bool Admits(string t) => Regex.IsMatch(t, @"\b(not|cannot|unable|fail(ed)?|couldn|blocked|switched off|denied|nahi|nahin|permission)\b|n['’]t\b|नहीं|अनुमति|(?<!\w)(\w+(?:[ae]m[ıi]yorum|[ae]mad[ıi]m|[ae]med[ıi]m|m[ıiuü]yorum)|yapılamadı|olmadı|başarısız)(?!\w)", RegexOptions.IgnoreCase);
 
     async Task<Reply> Deep(string text, string lang, CancellationToken c)
     {
@@ -569,7 +573,7 @@ public sealed partial class Assistant(Kernel k)
         }, c, taints: Tools.Outside, must: must, kept: Tools.Kept);
         var thought = await Think();
         // "I'll remind you at 6:34" with no reminder behind it is worse than no answer. Nothing was done, so asking once more can't do anything twice.
-        if (ask == null && run.Verified + run.Failed == 0 && Claims(thought.Text) && !Regex.IsMatch(text, @"^\s*(did|have|has|had|what|when|which|why|kya|क्या)\b", RegexOptions.IgnoreCase))
+        if (ask == null && run.Verified + run.Failed == 0 && Claims(thought.Text) && !Questions(text))
         {
             Log.Info("claimed without acting; asked again"); talk.Add(("assistant", thought.Text)); talk.Add(("user", "[Check, not from the owner] You said you did or will do something, but no tool ran, so nothing happened. Call the right tool now, or none_fits.")); thought = await Think(true);
             if (ask == null && run.Verified + run.Failed == 0 && Claims(thought.Text)) thought = thought with { Text = L(lang, "I haven't done that. I couldn't turn it into an action, so please say it more directly.", "Yeh abhi nahi hua. Thoda seedha boliye, jaise “30 minute baad yaad dilana”.", "यह अभी नहीं हुआ। थोड़ा सीधे बोलिए।") };
