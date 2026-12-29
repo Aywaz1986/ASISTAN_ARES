@@ -138,6 +138,9 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - İkinci izleme (2026-12-29 14:14, Murat): sekme yönetimi yoktu (X dışındakileri kapat); ekran listesinde yer bilgisi yoktu ("14. sıradaki", "sağdaki"); "Kapat." sözüne ses "Atlas'ı kapatıyorum" dedi (kapanmadı; Türkçe asılsız "yaptım" sözleri denetlenmiyordu); başlıktaki "hatası" sözcüğü Hintçe "sil" sayılıp onay istiyordu; "geri gel" ile sekme kapatma birlikte çalıştı; söylenmeden izleme durduruldu. Düzeltildi, CI 1023/1023; Murat'ın testi bekleniyor. İzin ver düğmesi hâlâ açık sorun: klavye denemesi ve günlüğe tanı bilgisi eklendi, gerçek Windows'ta denenmedi.
 - Sorulacak: aramalar yeni sekmede mi (şimdiki) yoksa aynı sekmede mi açılsın?
 
+- Üçüncü izleme (2026-12-29 20:02, Murat testi): iki aynı PowerShell'den biri sormadan kapandı; sekme yalnız bir Chrome penceresinde aranıyordu; görsel ızgarasında "2. sütun" yerine 3. sütuna basıldı; kendi söylediği Google araması onay istedi. Düzeltildi (CI yeşil), Murat'ın testi bekleniyor. "İzin ver" Milliyet'te klavyeyle basıldı.
+- Karar bekliyor: geri alınamaz işler sesle de onaylansın mı (Murat bilgisayar başında değilken de istiyor).
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
