@@ -81,6 +81,37 @@ public sealed partial class HandsService
     public static string Machine() => $"{Environment.OSVersion.VersionString}; ekran {Win.GetSystemMetrics(0)}x{Win.GetSystemMetrics(1)}, tüm ekranlar {Win.GetSystemMetrics(78)}x{Win.GetSystemMetrics(79)}, {Win.GetSystemMetrics(80)} ekran; ölçek %{GetDpiForSystem() * 100 / 96}";
     [DllImport("user32.dll")] static extern uint GetDpiForSystem();
 
+    /// <summary>"left" or "right" for a window that keeps to one half of the screen, else nothing.</summary>
+    public static string Side(nint h)
+    {
+        var screen = Win.GetSystemMetrics(0);
+        if (screen <= 0 || !Win.GetWindowRect(h, out var w) || w.W <= 0 || w.W > screen * .75) return "";
+        return w.Left + w.W / 2 < screen / 2 ? "left" : "right";
+    }
+
+    /// <summary>
+    /// Pictures laid out side by side, as in an image search: which column and row each thing belongs to, so that
+    /// “the last one in the second column” is read off and not worked out from positions.
+    /// </summary>
+    public static Dictionary<int, (int Column, int Row, int Columns)> Grid(IReadOnlyList<Target> all)
+    {
+        var tiles = Enumerable.Range(0, all.Count).Where(i => all[i].W >= 120 && all[i].H >= 120 && all[i].W <= 600).OrderBy(i => all[i].Cx).ToList();
+        var columns = new List<List<int>>();
+        foreach (var i in tiles) if (columns.Count > 0 && all[i].Cx - all[columns[^1][0]].Cx < all[i].W / 2) columns[^1].Add(i); else columns.Add([i]);
+        columns = [.. columns.Where(c => c.Count >= 2)];
+        var map = new Dictionary<int, (int, int, int)>(); if (columns.Count < 3) return map;
+        for (int c = 0; c < columns.Count; c++)
+        {
+            var rows = new List<Target>();
+            foreach (var i in columns[c].OrderBy(i => all[i].Y)) { if (rows.Count == 0 || all[i].Y - rows[^1].Y > 60) rows.Add(all[i]); map[i] = (c + 1, rows.Count, columns.Count); }
+            // What is written under a picture belongs to it.
+            for (int i = 0; i < all.Count; i++)
+                if (!map.ContainsKey(i)) for (int r = rows.Count - 1; r >= 0; r--)
+                    if (Math.Abs(all[i].Cx - rows[r].Cx) <= rows[r].W / 2 && all[i].Cy >= rows[r].Y && all[i].Cy <= rows[r].Y + rows[r].H + 70) { map[i] = (c + 1, r + 1, columns.Count); break; }
+        }
+        return map;
+    }
+
     /// <summary>Where a thing sits in its window, in percent from the left and the top, so “the third on the right” can be worked out.</summary>
     public static string Place(nint h, Target t) => Win.GetWindowRect(h, out var w) && w.W > 0 && w.H > 0 ? $" @{Math.Clamp((t.Cx - w.Left) * 100 / w.W, 0, 100)},{Math.Clamp((t.Cy - w.Top) * 100 / w.H, 0, 100)}" : "";
 }

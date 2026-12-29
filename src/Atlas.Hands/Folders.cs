@@ -48,7 +48,7 @@ public sealed partial class HandsService
     {
         var tabs = Desk.Explorer(w) ? Tabs(w.Handle) : [];
         var title = w.Title.Length > 90 ? w.Title[..88] + "…" : w.Title;
-        return $"id {w.Handle}: {Desk.Name(w)} | {title}{(tabs.Count > 1 ? " | tabs: " + string.Join(", ", tabs.Select(t => t.Name)) : "")} | {(w.Minimized ? "minimised" : w.Handle == front ? "in front" : "open behind")}";
+        return $"id {w.Handle}: {Desk.Name(w)} | {title}{(tabs.Count > 1 ? " | tabs: " + string.Join(", ", tabs.Select(t => t.Name)) : "")} | {(w.Minimized ? "minimised" : w.Handle == front ? "in front" : "open behind")}{(!w.Minimized && Side(w.Handle) is { Length: > 0 } side ? $", on the {side}" : "")}";
     }
 
     /// <summary>What is open, by name only: programs, and the folders in Explorer. Page titles are left out.</summary>

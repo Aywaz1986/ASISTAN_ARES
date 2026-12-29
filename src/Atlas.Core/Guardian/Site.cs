@@ -11,6 +11,27 @@ public static class Site
     /// The bare front page of a well-known site: no path, search or anything else that could carry words out,
     /// so opening it shares nothing even after something private has been read.
     /// </summary>
+    /// <summary>
+    /// A Google or YouTube search for words the owner said, as they said them and in that order. It carries nothing
+    /// out that they did not just ask to have searched.
+    /// </summary>
+    public static bool OwnSearch(string url, string words)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps || !u.IsDefaultPort || u.UserInfo.Length > 0 || u.Fragment.Length > 0) return false;
+        var host = u.Host.StartsWith("www.") ? u.Host[4..] : u.Host;
+        var key = (host, u.AbsolutePath) switch { ("google.com" or "google.com.tr", "/search") => "q", ("youtube.com", "/results") => "search_query", _ => null };
+        if (key == null) return false;
+        string? query = null;
+        foreach (var part in u.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var two = part.Split('=', 2); if (two.Length != 2) return false;
+            if (two[0] == key && query == null) query = Uri.UnescapeDataString(two[1].Replace('+', ' '));
+            else if (!(two[0] is "udm" or "tbm" && two[1] is "2" or "isch")) return false;
+        }
+        static string Squash(string t) => new([.. Atlas.Core.Mind.Match.Norm(t).Where(char.IsLetterOrDigit)]);
+        var q = Squash(query ?? ""); return q.Length >= 2 && Squash(words).Contains(q);
+    }
+
     public static bool FrontPage(string? address) => Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var u) && u.Scheme == "https" && u.IsDefaultPort
         && u.UserInfo.Length == 0 && u.PathAndQuery == "/" && u.Fragment.Length == 0 && Of(address) is { } host && Known.Contains(host);
 
