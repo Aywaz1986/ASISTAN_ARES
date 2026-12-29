@@ -72,6 +72,8 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - [ ] 6.3 (aynı dalda): onay kartında "Bu sitede hep izin ver". 6.1+6.2+6.3 birlikte test edilecek.
 - Tıklama sorunu açık: Murat'tan örnek (sayfa, söylenen cümle, ATLAS'ın yaptığı, logs\core.log) istendi.
 
+- Hata (2026-12-29, Murat testi): "YouTube aç" onay istedi (veri paylaşımı sayılmış), sesli "onaylıyorum" işi sürdürmedi. Düzeltildi (6.2 dalı, CI 970/970): bilinen sitenin ana sayfası onaysız açılır; yalnız ekrandan onaylanabilen işlerde kart ve canlı ses bunu söyler. Yeniden test bekliyor.
+
 ## 6.2 için hazırlık (2026-12-28)
 Durum: 6.1 `dilim/6.1-enter-ve-klasor` dalında, CI yeşil (934/934), main'de değil, Murat'ın testi bekleniyor. Önce test sonucu; başarılıysa main'e al, sonra main'den `dilim/6.2-site-izni`. Tasarım onaylı (yukarıda).
 
