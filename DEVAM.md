@@ -103,8 +103,8 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).
 
-## Dilim 8 (en son): şartnamenin kalanı (2026-12-29, Murat: şartnameyi tamamlamak için son dilimler beklenecek)
-- Sıra: 7 → 9 → 8. Türkçe merkezli 3.0 şartnamesi depoda yok; 8'i bölmeden önce Murat'tan istenecek.
+## Dilim 8 (en son): README'nin sıfırdan yazılması ve atıf (2026-12-29, Murat: "şartname" ile bunu kastetti)
+- Sıra: 7 → 9 → 8. README kendi projemize göre yeniden yazılacak; asıl proje sahibine (github.com/techgptoffical/ITACHI) teşekkür/atıf eklenecek. LICENSE ve NOTICE.md korunur.
 
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
