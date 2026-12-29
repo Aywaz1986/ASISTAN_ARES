@@ -85,6 +85,16 @@ Kodda bulunanlar (hepsi `src/`):
 - Yeni metinlerin Türkçesi: `Core/Words/Replies*.cs`, Ayarlar metinleri `Core/Words/Turkish.cs`.
 - Testler: `tests/Atlas.Tests` (`Rig`, örnek `FolderAndEnterTests.cs`). Bulutta derleme yok; CI ile doğrulanır.
 
+## Dilim 7: Bağlantılar sekmesi (2026-12-29, Murat: Drive kullanılacak; sekmedeki öteki bağlantılar da 7'ye girsin)
+Henüz hiçbir bağlantı yapılmadı. Taslak bölme (tasarım onayı bekliyor):
+- 7.1 Google girişi + Drive (kurulum kılavuzu, deneme, arayıp açma; yükleme istenirse onaylı)
+- 7.2 Gmail ve Takvim
+- 7.3 Sheets ve YouTube (ihtiyaç varsa)
+- 7.4 GitHub
+- 7.5 Telefon (Cloudflare + Node.js)
+- 7.6 Diğer asistanlar (MCP), sohbet içe aktarma, tarayıcı düğmesi
+- vidIQ: giriş yolu yok, yapılmayacak.
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
