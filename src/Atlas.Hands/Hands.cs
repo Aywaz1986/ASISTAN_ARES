@@ -204,10 +204,14 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return null;
     }
 
+    /// <summary>Names are stored with their spacing tidied, so a live name has to be tidied the same way before the two are compared.</summary>
+    public static bool Same(string? live, string seen) => Tidy(live) == Tidy(seen);
+    static string Tidy(string? name) => string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     static bool Still(Target t)
     {
         if (t.Element == null) return Win.GetWindowRect(t.Window, out _) && Win.GetForegroundWindow() == t.Window;
-        try { var r = t.Element.CurrentBoundingRectangle; return t.Element.CurrentName == t.Name && t.Element.CurrentIsEnabled != 0 && Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6; } catch (COMException) { return false; }
+        try { var r = t.Element.CurrentBoundingRectangle; return Same(t.Element.CurrentName, t.Name) && t.Element.CurrentIsEnabled != 0 && Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6; } catch (COMException) { return false; }
     }
 
     static readonly string[] Answers = ["İzin ver", "Engelle", "Bu kez izin ver", "Bu defa izin ver", "Siteyi ziyaret ederken izin ver", "Her ziyarette izin ver", "Asla izin verme", "Allow", "Block", "Allow this time", "Allow on every visit", "Allow while visiting the site", "Never allow"];

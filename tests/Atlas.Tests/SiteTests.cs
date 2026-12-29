@@ -79,3 +79,12 @@ public sealed class PermissionButtonTests
     [Theory] [InlineData("İzin ver", true)] [InlineData("Engelle", true)] [InlineData("Allow this time", true)] [InlineData("Gönder", false)] [InlineData("İzin ver ve satın al", false)]
     public void Only_a_permission_answer_may_be_clicked_again(string name, bool answer) => Assert.Equal(answer, Atlas.Hands.HandsService.Permission(name));
 }
+
+public sealed class SameNameTests
+{
+    [Theory]
+    [InlineData("Huawei Watch GT 7 Pro\nTurkcell \u00B7 \u20BA22.999,00", "Huawei Watch GT 7 Pro Turkcell \u00B7 \u20BA22.999,00", true)]
+    [InlineData("  Turkcell\u00A0 sayfas\u0131 ", "Turkcell sayfas\u0131", true)]
+    [InlineData("Huawei Watch GT 7", "Huawei Watch GT 7 Pro", false)]
+    public void A_link_is_the_same_thing_however_its_name_is_spaced(string live, string seen, bool same) => Assert.Equal(same, Atlas.Hands.HandsService.Same(live, seen));
+}
