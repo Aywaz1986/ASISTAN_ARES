@@ -17,7 +17,7 @@ Murat ATLAS'ta "kaydı paketle" deyip masaüstündeki zip'i sohbete atar. Ayrıc
 7. Geliştirme süresince kayıtta e-posta ve numaralar açık yazılır (Murat, 2026-12-29); şifre ve anahtarlar gizli, mail/hafıza içeriği kayıt dışı. SON KULLANIMA GEÇMEDEN `Journal.Building = false` yapılır.
 
 Aramalar yeni sekmede açılmaya devam eder (Murat, 2026-12-29).
-Güncel çalışma dalı: `dilim/6.2-site-izni` (main'e alınmadı; izleme kaydı ve hata süzgeci bu daldadır, DEVAM.md'nin güncel hali de orada).
+Güncel çalışma dalı: `main` (2026-12-30, Murat'ın isteğiyle dilim 6, düzeltmeler, izleme kaydı ve sesli onay birleştirildi; son düzeltmeler ve sesli onay henüz Murat tarafından sınanmadı). Sıradaki: dilim 7, `dilim/7.1-...` dalı main'den açılır; önce tasarım gösterilir.
 
 ## Sonraya notlar (Murat, 2026-12-27)
 
@@ -136,10 +136,10 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - İlk izleme kaydından (2026-12-29 13:51): canlı seste izleme aracı yoktu (eklendi: `trace_log`); kapatılan sekme söyleyişleri; yeni sekmede "geri" bilgisi; "Google'da ara" claude.ai kutusuna yazmıştı (arama artık adresle); Vodafone izin düğmesine basamadı (tıklama zamanlaması değişti, doğrulanmadı). Sekme geri açma olayı kayıtta yok, yeniden denenecek.
 
 - İkinci izleme (2026-12-29 14:14, Murat): sekme yönetimi yoktu (X dışındakileri kapat); ekran listesinde yer bilgisi yoktu ("14. sıradaki", "sağdaki"); "Kapat." sözüne ses "Atlas'ı kapatıyorum" dedi (kapanmadı; Türkçe asılsız "yaptım" sözleri denetlenmiyordu); başlıktaki "hatası" sözcüğü Hintçe "sil" sayılıp onay istiyordu; "geri gel" ile sekme kapatma birlikte çalıştı; söylenmeden izleme durduruldu. Düzeltildi, CI 1023/1023; Murat'ın testi bekleniyor. İzin ver düğmesi hâlâ açık sorun: klavye denemesi ve günlüğe tanı bilgisi eklendi, gerçek Windows'ta denenmedi.
-- Sorulacak: aramalar yeni sekmede mi (şimdiki) yoksa aynı sekmede mi açılsın?
+- Karar (2026-12-29, Murat): aramalar yeni sekmede açılmaya devam edecek.
 
 - Üçüncü izleme (2026-12-29 20:02, Murat testi): iki aynı PowerShell'den biri sormadan kapandı; sekme yalnız bir Chrome penceresinde aranıyordu; görsel ızgarasında "2. sütun" yerine 3. sütuna basıldı; kendi söylediği Google araması onay istedi. Düzeltildi (CI yeşil), Murat'ın testi bekleniyor. "İzin ver" Milliyet'te klavyeyle basıldı.
-- Karar bekliyor: geri alınamaz işler sesle de onaylansın mı (Murat bilgisayar başında değilken de istiyor).
+- Karar (2026-12-30, Murat: A): ayarlardaki "Geri alınamayan işler sesle onaylanabilsin" (`approve.voice`, varsayılan kapalı) açıkken "evet onaylıyorum" yeter; `money.spend`, `deal.accept`, `files.delete`, `command.run`, `settings.write`, `grant.write` yine ekrandan onaylanır. Modelin `atlas` aracı onay cümlesi geçiremez. Sınanacak.
 
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
