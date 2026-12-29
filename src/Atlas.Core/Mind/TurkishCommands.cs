@@ -23,10 +23,10 @@ public static class TurkishCommands
 
     static readonly (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Rules =
     [
-        R("journal", @"(?:bunu )?(?:bir )?hata (?:olarak )?(?:isaretle|kaydet)", ("op", "mark")),
-        R("journal", @"(?:izleme )?kaydi(?:ni)? paketle", ("op", "pack")),
-        R("journal", @"(?:izlemeyi|izleme kaydini) (?:durdur|kapat)", ("op", "off")),
-        R("journal", @"(?:izlemeyi|izleme kaydini) (?:baslat|ac)", ("op", "on")),
+        R("journal", @"(?:(?:bunu|bu islemi|bu kaydi) )?(?:bir )?hata(?:li)? (?:olarak )?(?:isaretle|kaydet)", ("op", "mark")),
+        R("journal", @"(?:bu )?(?:izleme )?kaydi(?:ni)? paketle", ("op", "pack")),
+        R("journal", @"(?:izlemeyi|izleme kaydini|kayit tutmayi|kaydi) (?:durdur|kapat)", ("op", "off")),
+        R("journal", @"(?:izlemeyi|izleme kaydini|kayit tutmayi|kaydi) (?:baslat|ac)", ("op", "on")),
         // Tasks come first: "… görevini kapat" is about the task, not a program window.
         R("task.list", $@"(?:(?:acik|bekleyen|tum) )?(?:gorevler|gorevleri|gorevlerim|gorevlerimi) (?:{Show}|neler)"),
         R("task.drop", @"(?:tum|butun) (?:gorevleri|hatirlatmalari) (?:sil|temizle|iptal et|kaldir)", ("all", "1")),
@@ -77,6 +77,8 @@ public static class TurkishCommands
         R("scroll", @"(?:(?:sayfayi )?(?:biraz )?yukari(?: dogru)? (?:kaydir|cik))", ("dir", "up")),
         R("keys", $@"yeni (?:bir )?sekme {Open}", ("act", "new tab")),
         R("keys", $@"(?:bu )?sekmeyi {Close}", ("act", "close")),
+        R("keys", @"(?:(?:son )?(?:kapatilan|kapattigin|kapattigim) |son |o )?(?:kapali )?sekmeyi (?:tekrar|yeniden|geri) (?:ac|getir)", ("act", "reopen")),
+        R("keys", @"(?:son )?(?:kapatilan|kapattigin|kapattigim) sekmeyi (?:ac|getir)", ("act", "reopen")),
         R("keys", @"sonraki sekme(?:ye gec)?", ("act", "next tab")),
         R("keys", @"onceki sekme(?:ye gec)?", ("act", "previous tab")),
         R("keys", @"(?:geri git|onceki sayfaya don)", ("act", "go back")),

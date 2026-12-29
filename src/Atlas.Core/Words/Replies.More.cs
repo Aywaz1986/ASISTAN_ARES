@@ -71,6 +71,7 @@ public static partial class Replies
         S(@"Writing subtitles for (.+)", "$1 için altyazı yazılıyor"), S(@"Writing subtitles, (.+)", "Altyazı yazılıyor, $1"), S(@"Writing from (\d+) sources", "$1 kaynaktan yazılıyor"), S(@"Weighing (\d+) signals", "$1 işaret değerlendiriliyor"),
         S(@"The trace log is on\.", "İzleme kaydı açık."), S(@"The trace log is off\.", "İzleme kaydı kapalı."), S(@"There is no trace log yet\.", "Henüz izleme kaydı yok."),
         S(@"The trace log is packed on your desktop\.", "İzleme kaydı masaüstünüze paketlendi."), S(@"Marked it in the trace log\.", "Kayda hata olarak işaretledim."),
+        S(@"Working the trace log", "İzleme kaydı işleniyor"),
         S(@"Working the browser", "Tarayıcıda işlem yapılıyor"),
         S(@"Checking the claims", "İddialar kontrol ediliyor"), S(@"Choosing the best match", "En uygunu seçiliyor"), S(@"Gathering sources", "Kaynaklar toplanıyor"), S(@"Opening (.+)", "$1 açılıyor"), S(@"Pressing “(.+)”", "“$1” basılıyor"),
         // approvals and permission

@@ -249,7 +249,13 @@ public sealed partial class HandsService(IPointer? pointer = null)
         Win.GetCursorPos(out var home); int vx = Win.GetSystemMetrics(76), vy = Win.GetSystemMetrics(77), vw = Win.GetSystemMetrics(78), vh = Win.GetSystemMetrics(79);
         var m = new Win.MOUSEINPUT { X = (int)(((p.X - vx) * 65536L + vw / 2) / vw), Y = (int)(((p.Y - vy) * 65536L + vh / 2) / vh), Flags = 0xC001 };
         Win.INPUT I(uint f) => new() { Type = 0, M = m with { Flags = f } };
-        Win.SendInput(3, [I(0xC001), I(0x0002), I(0x0004)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(50, c); Win.SetCursorPos(home.X, home.Y); return true;
+        if (!owned) Win.SendInput(3, [I(0xC001), I(0x0002), I(0x0004)], Marshal.SizeOf<Win.INPUT>());
+        else
+        { // a browser's question drops input for a moment after its window changes: rest the pointer on it first, then press as a hand would
+            Win.SendInput(1, [I(0xC001)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(900, c);
+            Win.SendInput(1, [I(0x0002)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(90, c); Win.SendInput(1, [I(0x0004)], Marshal.SizeOf<Win.INPUT>());
+        }
+        await Task.Delay(50, c); Win.SetCursorPos(home.X, home.Y); return true;
     }
 
     /// <summary>A cheap fingerprint of what a window shows, so "did it work?" has an answer.</summary>

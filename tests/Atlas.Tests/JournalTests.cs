@@ -22,8 +22,14 @@ public sealed class JournalTests
     [Fact] public void A_line_carries_its_time_kind_and_flag() =>
         Assert.StartsWith("12:31:02.000 [SORUN] İŞLEM", Journal.Format(new DateTime(2026, 12, 29, 12, 31, 2), "İŞLEM", "olmadı", true));
 
+    [Theory] [InlineData("kapattığın sekmeyi geri aç")] [InlineData("son kapatılan sekmeyi aç")] [InlineData("sekmeyi tekrar aç")]
+    public void A_closed_tab_is_asked_back(string said)
+    {
+        var i = Router.Read(said); Assert.Equal("keys", i?.Name); Assert.Equal("reopen", i!["act"]);
+    }
+
     [Theory]
-    [InlineData("bunu hata olarak işaretle", "mark")] [InlineData("hata kaydet", "mark")] [InlineData("kaydı paketle", "pack")] [InlineData("izlemeyi durdur", "off")] [InlineData("izleme kaydını başlat", "on")]
+    [InlineData("bunu hata olarak işaretle", "mark")] [InlineData("hata kaydet", "mark")] [InlineData("kaydı paketle", "pack")] [InlineData("izlemeyi durdur", "off")] [InlineData("bu işlemi hatalı olarak işaretle", "mark")] [InlineData("Atlas, bu kaydı paketle", "pack")] [InlineData("kaydı başlat", "on")] [InlineData("izleme kaydını başlat", "on")]
     public void The_log_is_worked_by_voice(string said, string op)
     {
         var i = Router.Read(said); Assert.Equal("journal", i?.Name); Assert.Equal(op, i!["op"]);

@@ -144,7 +144,7 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>Puts the trace and the program's log into one file on the desktop.</summary>
     public string? PackJournal() => Journal.Pack(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Paths.In("logs", "core.log"));
 
-    async Task<Reply> Trace(string op, string text)
+    public async Task<Reply> TraceLog(string op, string text)
     {
         if (op is "on" or "off")
         {
@@ -251,7 +251,7 @@ public sealed partial class Assistant(Kernel k)
         {
             case "resume": k.Guardian.Resume(Origin.Owner); return Say("I'm working again.", "Main wapas kaam par hoon.", "मैं फिर से काम पर हूँ।");
             case "undo": return await UndoLast(g);
-            case "journal": return await Trace(i["op"] ?? "mark", text);
+            case "journal": return await TraceLog(i["op"] ?? "mark", text);
             case "task.restore": return await Restore(i["task"], g, text, c);
             case "approve" or "decline":
             {
