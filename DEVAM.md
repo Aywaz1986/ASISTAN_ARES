@@ -11,6 +11,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 - "Atlas" adı kolay seslenildiği ve yönlendirmeye açık olduğu için seçildi; şimdilik kalıyor, proje kalıbı bitince değiştirilebilir.
 
 ## Kurallar
+- Şartname: `SARTNAME.md` (kapsam ve kabul koşulları).
 - Her dilim `dilim/<no>-<ad>` dalında; her adım hemen push edilir.
 - main'e ancak CI yeşil ve Murat'ın testi başarılıysa alınır.
 - Bu dosya her adımda güncellenir. Yeni istekler "Bekleyen istekler"e yazılır.
