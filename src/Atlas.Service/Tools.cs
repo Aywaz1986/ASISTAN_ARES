@@ -25,6 +25,24 @@ public static class Tools
     };
 
     /// <summary>Tools that do something to a window, so they are judged by what the owner said.</summary>
+    static readonly HashSet<string> Closed = ["mail_search", "mail_read", "mail_draft", "calendar_read", "drive_search", "chat_search", "chat_read", "memory_search", "memory_save"];
+    /// <summary>Every call and what came back, for the trace. What mail, memory and the like hold is only counted.</summary>
+    static Tool Traced(Tool t) => t with
+    {
+        Run = async (a, c) =>
+        {
+            var secret = Closed.Contains(t.Name); var w = System.Diagnostics.Stopwatch.StartNew();
+            Journal.Write("ARAÇ", $"{t.Name} {(secret ? "(içerik yazılmaz)" : a.ToString())}");
+            try
+            {
+                var back = await t.Run(a, c);
+                Journal.Write("SONUÇ", $"{t.Name} [{w.ElapsedMilliseconds} ms] {(secret ? $"({back.Length} harf)" : back)}", back.StartsWith("NOT DONE") || back.StartsWith("Sent, but not confirmed"));
+                return back;
+            }
+            catch (Exception e) { Journal.Write("SONUÇ", $"{t.Name} hata: {e.GetType().Name}: {e.Message}", true); throw; }
+        },
+    };
+
     public static string? BrowserKeys(string what) => what switch { "refresh" => "f5", "back" => "alt+left", "forward" => "alt+right", "new_tab" => "ctrl+t", "next_tab" => "ctrl+tab", "previous_tab" => "ctrl+shift+tab", "reopen_tab" => "ctrl+shift+t", _ => null };
 
     public static bool Acts(string tool) => tool is "press" or "type_text" or "window" or "browser";
@@ -231,6 +249,6 @@ public static class Tools
         };
         // Connected accounts add their own tools; without a connection they simply don't exist.
         list.AddRange(k.MoreTools.Where(t => t.Ready?.Invoke() != false).Select(t => t with { Run = async (e, c) => { run.Private = true; var r = await t.Run(e, c); return Outside(t.Name) ? Wrap(t.Name, r) : r; } }));
-        return list;
+        return [.. list.Select(Traced)];
     }
 }

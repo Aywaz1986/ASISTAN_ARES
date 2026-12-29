@@ -62,7 +62,7 @@ public sealed partial class Assistant(Kernel k)
     {
         var w = Stopwatch.StartNew(); var lang = Spoken(Router.Language(text));
         // What a window fetches for itself was never said by anyone, so it stays out of the conversation the model remembers.
-        var said = via != "screen"; if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text, lang, via });
+        var said = via != "screen"; if (said) Journal.Owner(via, text); if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text, lang, via });
         // With the explainer open, "next tab" or a tab's name means that window.
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
         var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
@@ -83,6 +83,7 @@ public sealed partial class Assistant(Kernel k)
             catch (Exception e) { Log.Error("ask", e); var why = i?.Lang == "tr" ? $"Bunu yaparken bir hata oldu: {e.GetType().Name}: {e.Message}" : $"Something went wrong doing that: {e.GetType().Name}: {e.Message}"; r = new(why, Note(why, "warn"), lang); k.Sound("error"); }
             if (lang == "tr") r = InTurkish(r);
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private };
+            if (said) Journal.Write("ATLAS", $"“{(r.Private ? $"(özel içerik, {r.Text.Length} harf)" : r.Text)}” [{r.Intent}, {r.Ms:0} ms]{(r.Ok ? "" : " başarısız")}", !r.Ok || r.Ms > 8000);
             if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'atlas',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
             if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
             k.Mood("idle"); k.TalkingUntil = k.Clock.Now.AddSeconds(Math.Max(45, (r.Scene?.Seconds ?? 8) + 10));
@@ -140,6 +141,26 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>Sites the waiting cards offer to always allow.</summary>
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _sites = new();
 
+    /// <summary>Puts the trace and the program's log into one file on the desktop.</summary>
+    public string? PackJournal() => Journal.Pack(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Paths.In("logs", "core.log"));
+
+    async Task<Reply> Trace(string op, string text)
+    {
+        if (op is "on" or "off")
+        {
+            if (op == "off") Journal.Write("İZLEME", "kapatıldı");
+            k.Settings.Set("journal.on", op == "on" ? "true" : "false", Origin.Owner); Journal.On = op == "on"; Journal.Write("İZLEME", "açıldı");
+            return new(op == "on" ? "The trace log is on." : "The trace log is off.");
+        }
+        if (op == "pack") return new(PackJournal() == null ? "There is no trace log yet." : "The trace log is packed on your desktop.");
+        if (!Journal.On || Journal.Folder == null) return new("The trace log is off.");
+        Journal.Write("İŞARET", $"Sahibi hata bildirdi: “{text}”", true);
+        // A picture only when asked for by marking, so the moment can be seen as it was.
+        try { var f = Path.Combine(Journal.Folder, $"isaret-{DateTime.Now:yyyy-MM-dd-HHmmss}.png"); await Ocr.Save(f); Journal.Write("İŞARET", "ekran görüntüsü: " + Path.GetFileName(f)); }
+        catch (Exception e) when (e is InvalidOperationException or IOException or System.Runtime.InteropServices.ExternalException or UnauthorizedAccessException) { Log.Error("trace picture", e); }
+        return new("Marked it in the trace log.");
+    }
+
     /// <summary>True when these words say yes to a question that only the screen or the keyboard may approve.</summary>
     public bool VoiceCannotApprove(string heard)
     {
@@ -163,6 +184,7 @@ public sealed partial class Assistant(Kernel k)
     async Task<Reply> Decided(string id, bool yes, string lang)
     {
         var a = k.Guardian.Decide(id, yes, Origin.Owner);
+        Journal.Write("ONAY", $"cevap: {(yes ? "onaylandı" : "reddedildi")} — {a?.Summary ?? "bekleyen yok"}", a == null);
         // However it was answered (voice, key, screen), the box for it goes away. One that had already expired goes too.
         k.Pipe.Broadcast("approval.done", new { id }); _sites.TryRemove(id, out _);
         if (a == null) return new(L(lang, "There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।"));
@@ -229,6 +251,7 @@ public sealed partial class Assistant(Kernel k)
         {
             case "resume": k.Guardian.Resume(Origin.Owner); return Say("I'm working again.", "Main wapas kaam par hoon.", "मैं फिर से काम पर हूँ।");
             case "undo": return await UndoLast(g);
+            case "journal": return await Trace(i["op"] ?? "mark", text);
             case "task.restore": return await Restore(i["task"], g, text, c);
             case "approve" or "decline":
             {

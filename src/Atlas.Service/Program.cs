@@ -22,7 +22,7 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
         // Only the owner's own ATLAS may touch the PC's power. A trial copy runs on borrowed data or another pipe.
         Atlas.Hands.HandsService.InputArmed = true; Atlas.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("ATLAS_DATA") == null && Environment.GetEnvironmentVariable("ATLAS_PIPE") == null;
-        try { var k = new Kernel(Paths.Data); if (Environment.GetEnvironmentVariable("ATLAS_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
+        try { var k = new Kernel(Paths.Data); Journal.On = k.Settings.Flag("journal.on", true); Journal.Start(Paths.In("journal", ".")); if (Environment.GetEnvironmentVariable("ATLAS_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
     }
 }
 
@@ -31,6 +31,19 @@ public sealed class Host : IDisposable
 {
     readonly Kernel k; readonly TaskCompletionSource _quit = new(); readonly CancellationTokenSource _stop = new(); Hotkeys? _keys; bool _hidden, _greeted; DateTimeOffset _left;
     public Kernel Kernel => k;
+
+    /// <summary>For the trace only: which window the owner is working in, as it changes.</summary>
+    static async Task Watch(CancellationToken c)
+    {
+        var last = "";
+        while (!c.IsCancellationRequested)
+        {
+            try { await Task.Delay(1200, c); } catch (OperationCanceledException) { return; }
+            if (!Journal.On) continue;
+            try { if (Atlas.Hands.Desk.Working() is { } w && $"{w.App} | {w.Title}" is var now && now != last) { last = now; Journal.Write("PENCERE", now); } }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException) { }
+        }
+    }
 
     public Host(Kernel kernel)
     {
@@ -52,9 +65,12 @@ public sealed class Host : IDisposable
         k.Events.Subscribe("app.quit", _ => { k.Pipe.Broadcast("quit"); return Task.Delay(250).ContinueWith(t => { _quit.TrySetResult(); }); });
         k.On("brief", _ => { var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); k.Show(b.Scene); return Task.FromResult<object?>(b.Spoken); });
 
+        k.On("journal.pack", _ => Task.FromResult<object?>(new { file = k.Assistant.PackJournal() }));
+        _ = Watch(_stop.Token);
+
         // What the settings window may read and change. Changes are the owner's; models can't reach these.
         k.On("settings", _ => Task.FromResult<object?>(k.Settings.All()));
-        k.On("settings.set", a => { var n = a.Str("key")!; k.Settings.Set(n, a.Str("value") ?? "", Origin.Owner); if (n == "eye") k.Pipe.Broadcast("eye", new { kind = a.Str("value") }); if (n == "ui.language") k.Pipe.Broadcast("language", new { kind = a.Str("value") }); if (n.StartsWith("volume") || n == "mute") k.Pipe.Broadcast("volume", Volume()); k.Events.Publish("settings.changed", new { key = n }, Origin.Owner, "settings"); return Done; });
+        k.On("settings.set", a => { var n = a.Str("key")!; k.Settings.Set(n, a.Str("value") ?? "", Origin.Owner); if (n == "journal.on") Journal.On = k.Settings.Flag("journal.on", true); if (n == "eye") k.Pipe.Broadcast("eye", new { kind = a.Str("value") }); if (n == "ui.language") k.Pipe.Broadcast("language", new { kind = a.Str("value") }); if (n.StartsWith("volume") || n == "mute") k.Pipe.Broadcast("volume", Volume()); k.Events.Publish("settings.changed", new { key = n }, Origin.Owner, "settings"); return Done; });
         k.On("status", _ => Task.FromResult<object?>(Status())); k.On("history", a => Task.FromResult<object?>(k.Guardian.History((int)(a.Num("limit") ?? 60)))); k.On("events", a => Task.FromResult<object?>(k.Events.Recent(a.Str("prefix") ?? "", (int)(a.Num("limit") ?? 50))));
         k.On("grants", _ => Task.FromResult<object?>(k.Guardian.Grants())); k.On("grants.set", a => { k.Guardian.SetGrant(a.Str("capability")!, a.Str("scope") ?? "*", a.Str("mode")!, Origin.Owner, a.Num("hours") is { } h ? TimeSpan.FromHours(h) : null); return Done; });
         k.On("capabilities", _ => Task.FromResult<object?>(Capabilities.All.Values)); k.On("usage", _ => Task.FromResult<object?>(k.Usage.Month()));

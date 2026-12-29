@@ -35,7 +35,7 @@ public static class Log
         }
     }
     /// <summary>Never waits. If the drive has been gone so long that the queue is full, the line is dropped.</summary>
-    public static void Info(string s) { try { Lines.TryAdd($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {s}{Environment.NewLine}"); } catch (InvalidOperationException) { } }
+    public static void Info(string s) { Atlas.Core.Journal.Write("GÜNLÜK", s, s.StartsWith("ERROR") || s.StartsWith("FATAL") || s.Contains("claimed without") || s.Contains("not done")); try { Lines.TryAdd($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {s}{Environment.NewLine}"); } catch (InvalidOperationException) { } }
     public static void Error(string where, Exception e) => Info($"ERROR {where}: {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
     /// <summary>On the way out: gives the last lines a moment to reach the drive.</summary>
     public static void Finish() { if (Lines.IsAddingCompleted) return; Lines.CompleteAdding(); Writer.Join(1500); }

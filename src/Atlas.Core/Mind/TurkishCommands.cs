@@ -23,6 +23,10 @@ public static class TurkishCommands
 
     static readonly (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Rules =
     [
+        R("journal", @"(?:bunu )?(?:bir )?hata (?:olarak )?(?:isaretle|kaydet)", ("op", "mark")),
+        R("journal", @"(?:izleme )?kaydi(?:ni)? paketle", ("op", "pack")),
+        R("journal", @"(?:izlemeyi|izleme kaydini) (?:durdur|kapat)", ("op", "off")),
+        R("journal", @"(?:izlemeyi|izleme kaydini) (?:baslat|ac)", ("op", "on")),
         // Tasks come first: "… görevini kapat" is about the task, not a program window.
         R("task.list", $@"(?:(?:acik|bekleyen|tum) )?(?:gorevler|gorevleri|gorevlerim|gorevlerimi) (?:{Show}|neler)"),
         R("task.drop", @"(?:tum|butun) (?:gorevleri|hatirlatmalari) (?:sil|temizle|iptal et|kaldir)", ("all", "1")),

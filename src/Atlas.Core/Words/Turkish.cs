@@ -585,6 +585,8 @@ public static partial class L
         ["Approve"] = "Onayla",
         ["Decline"] = "Reddet",
         ["or say yes or no"] = "ya da sesle söyleyin", ["or Ctrl+Alt+Y"] = "ya da Ctrl+Alt+Y",
+        ["Trace log"] = "İzleme kaydı", ["Keep a detailed trace log"] = "Ayrıntılı izleme kaydı tut", ["Pack the log"] = "Kaydı paketle", ["Saved as {0}"] = "Kaydedildi: {0}", ["There is no trace log yet."] = "Henüz izleme kaydı yok.",
+        ["What you say and press and what I do and answer, kept on this PC for 14 days, to find faults. No keystrokes or passwords. Turn it off on pages you wouldn't share."] = "Söyledikleriniz, bastıklarınız, yaptıklarım ve cevaplarım; hata bulmak için bu bilgisayarda 14 gün tutulur. Klavye tuşları ve şifreler yazılmaz. Paylaşmayacağınız sayfalarda kapatın.",
         ["Stopped at a problem"] = "Bir sorunda durdu",
         ["Stopped"] = "Durduruldu",
         ["Computer task"] = "Bilgisayar görevi",
