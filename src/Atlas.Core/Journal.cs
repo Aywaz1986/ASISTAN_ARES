@@ -8,7 +8,7 @@ namespace Atlas.Core;
 /// <summary>
 /// The trace of a day while ATLAS is still being built: what the owner said and pressed, what ATLAS called, decided,
 /// answered and got wrong, in the order it happened. It stays on this PC, never holds keystrokes, and hides
-/// addresses, long numbers, keys and passwords.
+/// keys and passwords; addresses and long numbers too once <see cref="Building"/> is over.
 /// </summary>
 public static partial class Journal
 {
@@ -16,6 +16,8 @@ public static partial class Journal
     static readonly BlockingCollection<string> Lines = new(8000);
     static Thread? _writer; static string? _folder; static (string Text, DateTime At) _last;
     public static volatile bool On = true;
+    /// <summary>While ATLAS is being built, addresses and numbers are left readable so faults can be traced. Set to false before everyday use (DEVAM.md).</summary>
+    public const bool Building = true;
     public static string? Folder => _folder;
 
     /// <summary>Nothing is written until the program says where; tests and tools never do.</summary>
@@ -49,7 +51,7 @@ public static partial class Journal
 
     public static string Format(DateTime at, string kind, string text, bool problem)
     {
-        var body = Mask(text.Trim()); if (body.Length > 6000) body = body[..6000] + " …(kısaltıldı)";
+        var body = Mask(text.Trim(), !Building); if (body.Length > 24000) body = body[..24000] + " …(kısaltıldı)";
         return $"{at:HH:mm:ss.fff} {(problem ? "[SORUN] " : "")}{kind,-8} {body.Replace("\r", "").Replace("\n", "\n              ")}{Environment.NewLine}";
     }
 
@@ -105,7 +107,13 @@ public static partial class Journal
     [GeneratedRegex(@"\bTR\d{2}(\s?\d{4}){5}\s?\d{2}\b|\b\d{4}([ -]\d{4}){3}\b|(?<![\d.,₺])0\d{3}[ ]?\d{3}[ ]?\d{2}[ ]?\d{2}(?!\d)|(?<![\d.,₺=/-])\d{9,}(?![\d.,])")] private static partial Regex Number();
     [GeneratedRegex(@"(?<word>şifre(m|si|niz)?|parola(m|sı|nız)?|password|\bpin\b)(?<gap>\s*[:=]?\s+|\s*[:=]\s*)(?<secret>[^\s""”,}]+)", RegexOptions.IgnoreCase)] private static partial Regex Secret();
 
-    public static string Mask(string s) => Secret().Replace(Number().Replace(Key().Replace(Mail().Replace(s, "[e-posta]"), "[anahtar]"), "[numara]"), "${word}${gap}[gizli]");
+    /// <param name="all">Addresses and long numbers as well. Keys and passwords are hidden either way: they never help to find a fault.</param>
+    public static string Mask(string s, bool all = true)
+    {
+        if (all) s = Mail().Replace(s, "[e-posta]");
+        s = Key().Replace(s, "[anahtar]"); if (all) s = Number().Replace(s, "[numara]");
+        return Secret().Replace(s, "${word}${gap}[gizli]");
+    }
 
     /// <summary>One file with the trace and the program's own log, to attach to a conversation.</summary>
     public static string? Pack(string to, string? coreLog = null)
@@ -120,7 +128,7 @@ public static partial class Journal
             using var from = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); using var into = z.CreateEntry(name).Open();
             if (!f.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) { from.CopyTo(into); continue; }
             // The program's own log is written as things are, so it is masked on its way out.
-            using var read = new StreamReader(from); var text = read.ReadToEnd(); if (!name.StartsWith("izleme-")) text = Mask(text); texts.Add((name, text));
+            using var read = new StreamReader(from); var text = read.ReadToEnd(); if (!name.StartsWith("izleme-")) text = Mask(text, !Building); texts.Add((name, text));
             var bytes = System.Text.Encoding.UTF8.GetBytes(text); into.Write(bytes);
         }
         { using var sum = z.CreateEntry("hatalar.txt").Open(); sum.Write(System.Text.Encoding.UTF8.GetBytes(Sift(texts.OrderBy(t => t.Item1)))); }

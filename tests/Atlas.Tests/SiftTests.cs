@@ -22,16 +22,16 @@ public sealed class SiftTests
     [Theory] [InlineData("press", "Several things fit, so ask which one", true)] [InlineData("press", "I couldn't press İzin ver: the browser didn't take it.", true)] [InlineData("press", "Pressed Görseller.", false)] [InlineData("screen_look", "NOT DONE", false)]
     public void A_result_that_failed_is_flagged(string tool, string back, bool trouble) => Assert.Equal(trouble, Journal.Trouble(tool, back));
 
-    [Fact] public void The_pack_holds_the_summary_and_a_masked_program_log()
+    [Fact] public void The_pack_holds_the_summary_and_hides_passwords_in_the_program_log()
     {
         var dir = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            var core = Path.Combine(dir, "core.log"); File.WriteAllText(core, "2026-12-29 14:00:00.000 ERROR mail: ali@example.com\n");
+            var core = Path.Combine(dir, "core.log"); File.WriteAllText(core, "2026-12-29 14:00:00.000 ERROR mail: ali@example.com parola: abc123\n");
             Journal.Start(Path.Combine(dir, "journal"));
             using var z = System.IO.Compression.ZipFile.OpenRead(Journal.Pack(dir, core)!);
             string Read(string n) { using var r = new StreamReader(z.GetEntry(n)!.Open()); return r.ReadToEnd(); }
-            Assert.DoesNotContain("ali@example.com", Read("core.log")); Assert.Contains("[e-posta]", Read("hatalar.txt"));
+            Assert.DoesNotContain("abc123", Read("core.log")); Assert.DoesNotContain("abc123", Read("hatalar.txt")); Assert.Contains("ali@example.com", Read("hatalar.txt")); // readable while ATLAS is being built
         }
         finally { Journal.On = true; }
     }
