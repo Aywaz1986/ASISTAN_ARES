@@ -35,7 +35,7 @@ ATLAS, Windows'ta sesle ve yazıyla yönetilen, Türkçe öncelikli kişisel asi
 | Görevler | Görevler penceresi, sesle yönetim, hatırlatıcı ve zamanlayıcı | Tamam |
 | Bilgisayar | Uygulama, dosya, klasör bulma ve açma; ses, medya, tıklama, kaydırma | Tamam |
 | Gizlilik | "Online yapay zekâ özel şeyleri görsün" ayarı (mail, hafıza, eski sohbetler) | Tamam |
-| Güvenlik | Riskli düğmede her zaman sorma | Tamam |
+| Güvenlik | Riskli düğmede her zaman onay sorulur | Tamam |
 | Kurulum | Kurulum programı, sistem denetimi, eksikleri giderme | Tamam |
 
 İngilizce kalan yerler: video/sponsor planlama listeleri, fikir ve araştırma yanıtlarının bir kısmı.
