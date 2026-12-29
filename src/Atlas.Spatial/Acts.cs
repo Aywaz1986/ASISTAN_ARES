@@ -53,7 +53,7 @@ public sealed partial class App
             case "deep" when _online: _ = Send("sharingan", new { on = !_held }); break;
             case "deep":
                 _preview = true; _levelDemo = false; _speakTill = 0; _cap.To = 0; if (_eye.Deep) { _eye.Relax(); _s.Play("relax"); _eye.Set(State.Ambient); } else { _eye.Set(State.Thinking); _eye.Deepen(_still ? null : _s.Play("advanced")); } Home(); break;
-            case "approve": case "decline": if (Of("approval") is Approval a) { a.Dismiss(); Rects(); _ = Send(id, new { id = a.Key, by = "screen" }); } break;
+            case "approve": case "approve.site": case "decline": if (Of("approval") is Approval a) { a.Dismiss(); Rects(); _ = Send(id, new { id = a.Key, by = "screen" }); } break;
             case "wake": if (!_online) return "the core isn't connected"; _wakeOn = !_wakeOn; _ = Send("settings.set", new { key = "voice.wake", value = _wakeOn ? "true" : "false" }); break;
             case "still": _still = !_still; _eye.Still = _still; foreach (var x in _panels) x.Still = _still; break;
             case "mute": _s.Muted = !_s.Muted; if (_s.Muted) _s.Stop(); break;
@@ -239,7 +239,7 @@ public sealed partial class App
     {
         if (_hidden) return; if (_eye.Booting && !_greeted) { _waiting = s; return; }
         var head = s.Parts.OfType<Headline>().FirstOrDefault(); var notes = s.Parts.OfType<Notice>().ToArray(); var body = string.Join("\n", notes.Select(x => x.Text)); var keep = Math.Max(s.Seconds, 14);
-        if (s.Parts.OfType<Ask>().FirstOrDefault() is { } ask) { Open(new Approval(_e, _t) { Ask = ask.Text, Detail = ask.Detail ?? body, Key = ask.ApprovalId }, 600); return; } // an approval is only good for ten minutes
+        if (s.Parts.OfType<Ask>().FirstOrDefault() is { } ask) { Open(new Approval(_e, _t) { Ask = ask.Text, Detail = ask.Detail ?? body, Key = ask.ApprovalId, Site = ask.Site, Screen = ask.Screen, Phrase = ask.Phrase }, 600); return; } // an approval is only good for ten minutes
         if (s.Parts.OfType<Guide>().FirstOrDefault() is { } gd)
         {
             if (_hud) Hud(false); var old = Of("guide") as GuidePanel; var same = old is { Leaving: < 0 } && old.G.Title == gd.Title; if (!same) foreach (var x in _panels) if (x.Leaving < 0 && x.Id is "knowledge" or "answer" or "guide") x.Dismiss();

@@ -81,10 +81,14 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         if (approval != null) return Redeem(approval, r.Capability, args);
         if (cap.Risk == Risk.Read) return new(Verdict.Allow, "Reading only.");
 
-        var grant = Grant(cap, args);
+        // In a browser the arguments carry the site, empty when it couldn't be read.
+        var site = SiteIn(cap, args);
+        var grant = site == null ? Grant(cap, args) : SiteGrant(cap, args, site);
         if (grant == "never") return new(Verdict.Deny, "You've switched off my permission for this in settings.");
         if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "This can't be undone, so it needs your approval every time.");
         if (cap.Confirm) return new(Verdict.Ask, "This interrupts everything you have open, so I always check first.");
+        // It might be one of the sites switched off, so even a direct command is checked first.
+        if (site == "" && AnySiteBlocked()) return new(Verdict.Ask, "I can't tell which site this is and you've blocked some sites, so please check it.");
         // Set by code that compared the request with the owner's own words, never by a model. It covers one ordinary press, not anything weighty.
         if (r.Named && cap.Id is ("input.act" or "window.close" or "tab.close") && r.Origin == Origin.Model && Mode != Autonomy.Observer) return new(Verdict.Allow, "You asked for this in your own words.");
         // Once outside content has shaped the plan, standing permission isn't enough.
@@ -92,11 +96,19 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         if (Mode == Autonomy.Observer && r.Origin != Origin.Owner) return new(Verdict.Ask, "I'm in observer mode.");
         if (cap.Risk == Risk.Reversible) return r.Origin == Origin.Owner || Mode != Autonomy.Observer ? new(Verdict.Allow, "Routine and reversible.") : new(Verdict.Ask, "I'm in observer mode.");
         // Standing permission for an app covers its ordinary presses, never a button that sends, pays, deletes and the like.
-        var weighty = WeightyPress(cap, args);
-        if (grant == "always" && !weighty && Mode != Autonomy.Observer) return new(Verdict.Allow, "You gave standing permission for this.");
+        var weighty = WeightyPress(cap, args); var enter = Submits(cap, args); // Enter can send, so it counts like a send button
+        if (grant == "always" && !weighty && !enter && Mode != Autonomy.Observer) return new(Verdict.Allow, "You gave standing permission for this.");
         // A direct command from the owner is the approval for that one step.
         if (r.Origin == Origin.Owner) return new(Verdict.Allow, "You asked for this directly.");
-        return new(Verdict.Ask, weighty && grant == "always" ? "That button is a weighty one, so standing permission doesn't cover it." : "This changes something, so it needs your OK.");
+        return new(Verdict.Ask, enter && grant == "always" ? "That presses Enter, which can send, so standing permission doesn't cover it." : weighty && grant == "always" ? "That button is a weighty one, so standing permission doesn't cover it." : "This changes something, so it needs your OK.");
+    }
+
+    /// <summary>The site the card may offer to always allow: only where standing permission would really spare the next question.</summary>
+    public string? SiteToAllow(ActionRequest r)
+    {
+        if (!Capabilities.All.TryGetValue(r.Capability, out var cap) || r.Tainted || r.Origin == Origin.External || Mode == Autonomy.Observer) return null;
+        var args = Canonical(r.Args);
+        return SiteIn(cap, args) is { Length: > 0 } site && !WeightyPress(cap, args) && !Submits(cap, args) && SiteGrant(cap, args, site) == null ? site : null;
     }
 
     static bool WeightyPress(Capability cap, string args)
@@ -105,6 +117,32 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         var a = Json.Read<JsonElement>(args);
         return a.Str("press") is { Length: > 0 } label && Onscreen.Risky(label, a.Str("kind") ?? "button"); // the kind spares a long link title
     }
+
+    /// <summary>Whether this would press Enter: a key combination with it, or typed text with a line break.</summary>
+    static bool Submits(Capability cap, string args)
+    {
+        if (cap.Id != "input.act" || !args.StartsWith('{')) return false;
+        var a = Json.Read<JsonElement>(args);
+        return a.Str("type")?.Contains('\n') == true || a.Str("keys")?.ToLowerInvariant().Split('+', StringSplitOptions.TrimEntries).Any(x => x is "enter" or "return") == true;
+    }
+
+    static string? SiteIn(Capability cap, string args)
+    {
+        if (cap.Id is not ("input.act" or "window.close") || !args.StartsWith('{')) return null;
+        return Json.Read<JsonElement>(args).Str("site");
+    }
+
+    /// <summary>One permission per site, for clicking, typing and closing its tab. Standing permission for every app stops at the browser.</summary>
+    string? SiteGrant(Capability cap, string args, string site)
+    {
+        var app = Json.Read<JsonElement>(args).Str("app")?.ToLowerInvariant() ?? "*";
+        if (db.Scalar("SELECT 1 FROM grants WHERE mode='never' AND (expires IS NULL OR expires>$now) AND ((capability=$id AND scope IN ('*',$app)) OR (capability='input.act' AND scope=$site))", new { id = cap.Id, app, site = Site.Scope + site, now = clock.Now }) != null) return "never";
+        return db.Scalar("SELECT mode FROM grants WHERE capability='input.act' AND scope=$site AND (expires IS NULL OR expires>$now)", new { site = Site.Scope + site, now = clock.Now }) as string;
+    }
+
+    /// <summary>Whether the owner has switched this site off.</summary>
+    public bool SiteBlocked(string site) => db.Scalar("SELECT 1 FROM grants WHERE capability='input.act' AND scope=$site AND mode='never' AND (expires IS NULL OR expires>$now)", new { site = Site.Scope + site, now = clock.Now }) != null;
+    bool AnySiteBlocked() => db.Scalar("SELECT 1 FROM grants WHERE capability='input.act' AND scope LIKE 'site:%' AND mode='never' AND (expires IS NULL OR expires>$now)", new { now = clock.Now }) != null;
 
     string? Grant(Capability cap, string args)
     {
@@ -119,6 +157,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         if (!Capabilities.All.TryGetValue(capability, out var c)) throw new ArgumentException($"Unknown capability {capability}.");
         if (mode is not ("always" or "never" or "ask")) throw new ArgumentException("Mode must be always, ask or never.");
         if (mode == "always" && (c.Risk == Risk.Irreversible || c.Confirm)) throw new ArgumentException($"“{c.What}” always needs a fresh approval; it can't be pre-approved.");
+        if (scope.StartsWith(Site.Scope, StringComparison.OrdinalIgnoreCase)) scope = Site.Scope + (Site.Of(scope[Site.Scope.Length..]) ?? throw new ArgumentException("That isn't a site address."));
         if (mode == "ask") db.Exec("DELETE FROM grants WHERE capability=$capability AND scope=$scope", new { capability, scope = scope.ToLowerInvariant() });
         else db.Exec("INSERT INTO grants VALUES($capability,$scope,$mode,$now,$expires) ON CONFLICT(capability,scope) DO UPDATE SET mode=$mode, expires=$expires", new { capability, scope = scope.ToLowerInvariant(), mode, now = clock.Now, expires = life is { } l ? clock.Now + l : (DateTimeOffset?)null });
         Log(Ids.New("act"), "granted", "grant.write", by, "owner", $"{mode} {capability} for {scope}", new { capability, scope, mode });
@@ -177,6 +216,8 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
     void Log(string action, string phase, string capability, Origin origin, string trigger, string objective, object detail) => db.Tx(() =>
     {
         var at = clock.Now; var body = Json.Write(detail);
+        var closed = capability.StartsWith("mail.") || capability.StartsWith("memory.") || capability.StartsWith("calendar."); // their contents stay out of the trace
+        Journal.Write(phase == "asked" ? "ONAY" : "İŞLEM", $"{capability} {phase} ({origin}): {objective}{(closed ? "" : " " + body)}", phase is "failed" or "denied" or "done-unverified");
         var prev = db.Scalar("SELECT hash FROM ledger ORDER BY seq DESC LIMIT 1") as string ?? "genesis";
         var hash = Chain(prev, action, at.ToUnixTimeMilliseconds(), phase, capability, origin.ToString().ToLowerInvariant(), trigger, objective, body);
         db.Exec("INSERT INTO ledger(action,at,phase,capability,origin,trigger,objective,detail,prev,hash) VALUES($action,$at,$phase,$capability,$origin,$trigger,$objective,$body,$prev,$hash)", new { action, at, phase, capability, origin, trigger, objective, body, prev, hash });

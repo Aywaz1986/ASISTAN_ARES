@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -117,10 +118,26 @@ public static class Desk
         lock (Described) { if (!Described.TryGetValue(w.Path, out var d)) { try { d = FileVersionInfo.GetVersionInfo(w.Path).FileDescription; } catch (FileNotFoundException) { } Described[w.Path] = d = (string.IsNullOrWhiteSpace(d) ? w.App : d).Replace(".Root", ""); } return d; }
     }
 
-    public static Win32Window? Find(string app)
+    public static bool Explorer(Win32Window w) => w.App.Equals("explorer", StringComparison.OrdinalIgnoreCase);
+
+    public static Win32Window? Find(string app) => Rank(app).Select(x => x.Window).FirstOrDefault();
+
+    /// <summary>Every open window that answers to what was said, behind or minimised ones too; best first, then front to back.</summary>
+    public static List<(Win32Window Window, double Score)> Rank(string app)
     {
-        var q = Match.Norm(app);
-        return All().Where(w => !Own.Contains(w.Pid)).Select(w => (w, s: Math.Max(Match.Score(q, Name(w)), Math.Max(Match.Score(q, w.App), Match.Score(q, w.Title) * .8)))).Where(x => x.s >= .72).OrderByDescending(x => x.s).Select(x => x.w).FirstOrDefault();
+        var q = Match.Norm(app); var thing = Match.Thing(app); var folder = Match.Folderish(app);
+        double Of_(Win32Window w, string s) => Math.Max(Match.Score(s, Name(w)), Math.Max(Match.Score(s, w.App), Match.Score(s, w.Title) * .8));
+        double Rate(Win32Window w)
+        {
+            // "The Ares folder" is never a program that happens to be called Ares.
+            if (folder && !Explorer(w)) return 0;
+            var s = Math.Max(Of_(w, q), Of_(w, thing));
+            if (Explorer(w) && Match.Score(thing, Match.Folder(w.Title)) >= .9) s = Math.Max(s, .9 + Match.Score(thing, Match.Folder(w.Title)) * .1);
+            // "PowerShell x86": the title tells apart two windows of one program.
+            if (Match.Names(thing, w.Title)) s = Math.Max(s, .95);
+            return s;
+        }
+        return All().Where(w => !Own.Contains(w.Pid)).Select(w => (w, s: Rate(w))).Where(x => x.s >= .72).OrderByDescending(x => x.s).ToList();
     }
 
     /// <returns>True only when the window is really in front afterwards.</returns>
@@ -154,6 +171,27 @@ public static class Desk
 public static class Match
 {
     public static string Norm(string s) { var b = new StringBuilder(); foreach (var ch in Atlas.Core.Letters.Lower(s)) b.Append(char.IsLetterOrDigit(ch) || ch is '+' or '#' || char.GetUnicodeCategory(ch) is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark ? ch : ' '); return string.Join(' ', b.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)); }
+
+    static readonly HashSet<string> Around = ["isimli", "adli", "adindaki", "klasör", "klasörü", "klasörünü", "klasörün", "klasor", "klasoru", "klasorunu", "penceresi", "penceresini", "folder", "named", "called"];
+
+    /// <summary>The name inside what was said: "Ares isimli klasör" is "ares".</summary>
+    public static string Thing(string said) { var all = Norm(said); var left = string.Join(' ', all.Split(' ').Where(w => !Around.Contains(w))); return left.Length == 0 ? all : left; }
+
+    /// <summary>Two or more words that are all in the title.</summary>
+    public static bool Names(string said, string title) { var x = Norm(said).Split(' '); var y = Norm(title).Split(' '); return x.Length > 1 && x.All(y.Contains); }
+
+    /// <summary>"The folder", with no name.</summary>
+    public static bool AnyFolder(string said) { var x = Norm(said); return x is "dosya gezgini" or "file explorer" || x.Length > 0 && x.Split(' ').All(w => Around.Contains(w) || w is "açik" or "o" or "bu") && Folderish(x); }
+
+    public static bool Folderish(string said) => Norm(said).Split(' ').Any(w => w.StartsWith("klasör") || w.StartsWith("klasor") || w == "folder");
+
+    const string MoreTabs = @"\s+(?:ve \d+ sekme daha|and \d+ more tabs?)$";
+    static string Bare(string title) => Regex.Replace(title, @"\s+[-–—]\s+(?:Dosya Gezgini|File Explorer)$", "");
+
+    /// <summary>The folder a File Explorer window or tab is showing, from its title.</summary>
+    public static string Folder(string title) { var t = Regex.Replace(Bare(title), MoreTabs, "").TrimEnd('\\'); return t[(t.LastIndexOf('\\') + 1)..]; }
+
+    public static bool HasMoreTabs(string title) => Regex.IsMatch(Bare(title), MoreTabs);
 
     public static double Score(string said, string name)
     {

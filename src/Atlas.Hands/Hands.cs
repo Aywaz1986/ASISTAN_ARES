@@ -121,12 +121,26 @@ public sealed partial class HandsService(IPointer? pointer = null)
             Guard(t.Window); if (!await Desk.Focus(t.Window, c)) return new(false, "I couldn't bring that window to the front."); var short_ = t.Name.Length > 70 ? t.Name[..68].TrimEnd() + "…" : t.Name; var before = Snapshot(t.Window); var title = Win.Title(t.Window); var input = Win.LastInput();
             if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); }
             if (Win.LastInput() != input) { pointer?.Clear(); return new(false, "You took over, so I stopped."); }
-            if (!Still(t) && await Task.Run(() => Again(t), c) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
-            if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
+            if (!Still(t) && (Here(t) ?? await Task.Run(() => Again(t), c)) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
+            if (!Still(t) && Here(t) is { } now) t = now; // still the same thing, only the page is moving under it
+            else if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
             c.ThrowIfCancellationRequested(); pointer?.Press();
             var own = t.Element != null && t.Kind is not ("row" or "text") && Invoke(t.Element); if (!own && !await Click(t, c)) { pointer?.Clear(); throw new InvalidOperationException("Something is covering it."); } var how = own ? "its own action" : "a click"; _sight = null;
             async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before) return true; } return false; }
             var seen = await Changed(own && t.Kind == "link" ? 10 : 14);
+            // A browser's own permission question may ignore a press made through UI Automation. Its buttons only answer yes or
+            // no, so while the button is still there a real click is safe, after the moment a browser waits before taking input.
+            if (own && t.Kind == "button" && Permission(t.Name) && Web.Contains(Desk.Of(t.Window).App.ToLowerInvariant()))
+            {
+                await Task.Delay(300, c);
+                if (Still(t))
+                {
+                    pointer?.Clear(); await Task.Delay(600, c); if (await Click(t, c, owned: true)) how = "a click"; await Task.Delay(500, c);
+                    if (Still(t)) try { t.Element!.SetFocus(); await Task.Delay(700, c); var space = new[] { Vk(0x20, false), Vk(0x20, true) }; if (Win.GetAncestor(Win.GetForegroundWindow(), 3) == t.Window) { Win.SendInput(2, space, Marshal.SizeOf<Win.INPUT>()); how = "the keyboard"; await Task.Delay(500, c); } } catch (COMException) { } // the answer can be given from the keyboard too
+                    if (Still(t)) return new(false, $"I couldn't press {short_}: the browser didn't take it. Please click it yourself.", Evidence: new { t.Name, t.Kind, how, at = new { x = t.Cx, y = t.Cy }, under = Under(t.Cx, t.Cy) });
+                }
+                seen = true;
+            }
             // Some pages only answer a real click. Opening the same link again is harmless; pressing a button twice might not be.
             if (!seen && own && t.Kind is ("link" or "item") && Still(t) && await Click(t, c)) { how = "a click"; seen = await Changed(14); }
             pointer?.Clear();
@@ -192,10 +206,34 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return null;
     }
 
+    /// <summary>Names are stored with their spacing tidied, so a live name has to be tidied the same way before the two are compared.</summary>
+    public static bool Same(string? live, string seen) => Tidy(live) == Tidy(seen);
+    static string Tidy(string? name) => string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The very same element where it is now, whatever the page has moved, as long as it still goes by the same name.</summary>
+    static Target? Here(Target t)
+    {
+        if (t.Element == null) return null;
+        try { var r = t.Element.CurrentBoundingRectangle; return Same(t.Element.CurrentName, t.Name) && t.Element.CurrentIsEnabled != 0 && t.Element.CurrentIsOffscreen == 0 && r.right > r.left && r.bottom > r.top ? t with { X = r.left, Y = r.top, W = r.right - r.left, H = r.bottom - r.top } : null; }
+        catch (COMException) { return null; }
+    }
+
     static bool Still(Target t)
     {
         if (t.Element == null) return Win.GetWindowRect(t.Window, out _) && Win.GetForegroundWindow() == t.Window;
-        try { var r = t.Element.CurrentBoundingRectangle; return t.Element.CurrentName == t.Name && t.Element.CurrentIsEnabled != 0 && Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6; } catch (COMException) { return false; }
+        try { var r = t.Element.CurrentBoundingRectangle; return Same(t.Element.CurrentName, t.Name) && t.Element.CurrentIsEnabled != 0 && Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6; } catch (COMException) { return false; }
+    }
+
+    static readonly string[] Answers = ["İzin ver", "Engelle", "Bu kez izin ver", "Bu defa izin ver", "Siteyi ziyaret ederken izin ver", "Her ziyarette izin ver", "Asla izin verme", "Allow", "Block", "Allow this time", "Allow on every visit", "Allow while visiting the site", "Never allow"];
+    /// <summary>Whether this is one of the answers on a browser's permission question.</summary>
+    public static bool Permission(string name) => Answers.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What Windows finds at a point, for the log when a press isn't taken.</summary>
+    static string Under(int x, int y)
+    {
+        var hit = Win.WindowFromPoint(new Point { X = x, Y = y }); var name = "";
+        try { name = Uia.Auto.ElementFromPoint(new tagPOINT { x = x, y = y })?.CurrentName ?? ""; } catch (COMException) { }
+        return $"{Win.Class(hit)} 0x{hit:x}: {(name.Length > 60 ? name[..60] : name)}";
     }
 
     static bool Invoke(IUIAutomationElement e)
@@ -211,16 +249,22 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return false;
     }
 
-    static async Task<bool> Click(Target t, CancellationToken c)
+    static async Task<bool> Click(Target t, CancellationToken c, bool owned = false)
     {
         if (!await Desk.Focus(t.Window, c)) return false; var p = new Point { X = t.Cx, Y = t.Cy }; var free = false;
         // Something small may lie over its middle while the rest of it can still be pressed.
-        foreach (var (fx, fy) in new[] { (.5, .5), (.25, .5), (.75, .5), (.12, .5), (.5, .25), (.5, .75) }) { p = new() { X = t.X + (int)(t.W * fx), Y = t.Y + (int)(t.H * fy) }; if (free = Win.GetAncestor(Win.WindowFromPoint(p), 2) == t.Window) break; }
+        foreach (var (fx, fy) in new[] { (.5, .5), (.25, .5), (.75, .5), (.12, .5), (.5, .25), (.5, .75) }) { p = new() { X = t.X + (int)(t.W * fx), Y = t.Y + (int)(t.H * fy) }; var hit = Win.WindowFromPoint(p); if (free = Win.GetAncestor(hit, 2) == t.Window || owned && Win.GetAncestor(hit, 3) == t.Window) break; } // a browser draws its questions in a window of its own
         if (!free) return false; // another window is on top there
         Win.GetCursorPos(out var home); int vx = Win.GetSystemMetrics(76), vy = Win.GetSystemMetrics(77), vw = Win.GetSystemMetrics(78), vh = Win.GetSystemMetrics(79);
         var m = new Win.MOUSEINPUT { X = (int)(((p.X - vx) * 65536L + vw / 2) / vw), Y = (int)(((p.Y - vy) * 65536L + vh / 2) / vh), Flags = 0xC001 };
         Win.INPUT I(uint f) => new() { Type = 0, M = m with { Flags = f } };
-        Win.SendInput(3, [I(0xC001), I(0x0002), I(0x0004)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(50, c); Win.SetCursorPos(home.X, home.Y); return true;
+        if (!owned) Win.SendInput(3, [I(0xC001), I(0x0002), I(0x0004)], Marshal.SizeOf<Win.INPUT>());
+        else
+        { // a browser's question drops input for a moment after its window changes: rest the pointer on it first, then press as a hand would
+            Win.SendInput(1, [I(0xC001)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(900, c);
+            Win.SendInput(1, [I(0x0002)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(90, c); Win.SendInput(1, [I(0x0004)], Marshal.SizeOf<Win.INPUT>());
+        }
+        await Task.Delay(50, c); Win.SetCursorPos(home.X, home.Y); return true;
     }
 
     /// <summary>A cheap fingerprint of what a window shows, so "did it work?" has an answer.</summary>

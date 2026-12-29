@@ -25,7 +25,8 @@ public sealed record ChartPoint(string Label, double Value);
 public sealed record Chart(string Title, ChartPoint[] Points, string? Unit = null) : Part;
 public sealed record Progress(string Label, double Fraction) : Part;
 public sealed record Notice(string Text, string Tone = "normal") : Part;
-public sealed record Ask(string ApprovalId, string Text, string? Detail = null) : Part;
+/// <param name="Site">Set when the card may also offer to always allow this site.</param>
+public sealed record Ask(string ApprovalId, string Text, string? Detail = null, string? Site = null, bool Screen = false, bool Phrase = false) : Part;
 /// <summary>A topic explained in pictures and short facts, sorted under tabs. Tab and Card say where ATLAS's pointer rests; -1 is nowhere.</summary>
 public sealed record Guide(string Title, string? Line, GuidePicture[] Pictures, GuideTab[] Tabs, int Tab = 0, int Card = -1) : Part
 {
@@ -68,7 +69,7 @@ public sealed record Scene(string Mode, Part[] Parts, string? Source = null, int
             Chart c => c.Points.Length is >= 2 and <= 60 && c.Points.All(x => double.IsFinite(x.Value)) ? new Chart(Cut(c.Title, 60), [.. c.Points.Select(x => new ChartPoint(Cut(x.Label, 14), x.Value))], c.Unit == null ? null : Cut(c.Unit, 8)) : throw new ArgumentException("A chart needs 2 to 60 real values."),
             Progress g => new Progress(Cut(g.Label, 70), Math.Clamp(g.Fraction, 0, 1)),
             Notice n => new Notice(Cut(n.Text, 900), Tone(n.Tone)),
-            Ask a => new Ask(a.ApprovalId, Cut(a.Text, 160), a.Detail == null ? null : Cut(a.Detail, 400)),
+            Ask a => new Ask(a.ApprovalId, Cut(a.Text, 160), a.Detail == null ? null : Cut(a.Detail, 400), a.Site == null ? null : Cut(a.Site, 120), a.Screen, a.Phrase),
             _ => throw new ArgumentException("Unknown part."),
         };
         return this with { Parts = [.. Parts.Select(Check)], Source = Source == null ? null : Cut(Source, 90), Seconds = Math.Clamp(Seconds, 2, 600) };

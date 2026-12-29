@@ -22,7 +22,7 @@ public sealed record Sight(nint Window, string Title, List<Target> Things, DateT
 public sealed partial class HandsService
 {
     static readonly int[] Props = [UIA_PropertyIds.UIA_NamePropertyId, UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_PropertyIds.UIA_BoundingRectanglePropertyId, UIA_PropertyIds.UIA_IsEnabledPropertyId, UIA_PropertyIds.UIA_IsOffscreenPropertyId, UIA_PropertyIds.UIA_IsPasswordPropertyId];
-    static readonly HashSet<string> Web = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc", "zen"];
+    static readonly HashSet<string> Web = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc", "zen", "chromium", "librewolf", "waterfox", "browser"];
     Sight? _sight;
     // Pixels one wheel notch moves a page. It starts high on purpose: too short a scroll only costs time, too long a one skips things unseen.
     double _step = 160, _less; bool _overlap;

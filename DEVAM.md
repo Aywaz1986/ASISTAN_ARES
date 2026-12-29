@@ -17,7 +17,7 @@ Murat ATLAS'ta "kaydı paketle" deyip masaüstündeki zip'i sohbete atar. Ayrıc
 7. Geliştirme süresince kayıtta e-posta ve numaralar açık yazılır (Murat, 2026-12-29); şifre ve anahtarlar gizli, mail/hafıza içeriği kayıt dışı. SON KULLANIMA GEÇMEDEN `Journal.Building = false` yapılır.
 
 Aramalar yeni sekmede açılmaya devam eder (Murat, 2026-12-29).
-Güncel çalışma dalı: `dilim/6.2-site-izni` (main'e alınmadı; izleme kaydı ve hata süzgeci bu daldadır, DEVAM.md'nin güncel hali de orada).
+Güncel çalışma dalı: `main` (2026-12-30, Murat'ın isteğiyle dilim 6, düzeltmeler, izleme kaydı ve sesli onay birleştirildi; son düzeltmeler ve sesli onay henüz Murat tarafından sınanmadı). Sıradaki: dilim 7, `dilim/7.1-...` dalı main'den açılır; önce tasarım gösterilir.
 
 ## Sonraya notlar (Murat, 2026-12-27)
 
@@ -25,6 +25,7 @@ Güncel çalışma dalı: `dilim/6.2-site-izni` (main'e alınmadı; izleme kayd�
 - "Atlas" adı kolay seslenildiği ve yönlendirmeye açık olduğu için seçildi; şimdilik kalıyor, proje kalıbı bitince değiştirilebilir.
 
 ## Kurallar
+- Şartname: `SARTNAME.md` (kapsam ve kabul koşulları).
 - Her dilim `dilim/<no>-<ad>` dalında; her adım hemen push edilir.
 - main'e ancak CI yeşil ve Murat'ın testi başarılıysa alınır.
 - Bu dosya her adımda güncellenir. Yeni istekler "Bekleyen istekler"e yazılır.
@@ -69,6 +70,77 @@ Güncel çalışma dalı: `dilim/6.2-site-izni` (main'e alınmadı; izleme kayd�
 - [x] 5.18 Bluetooth kulaklık: bağlanınca mikrofon ve hoparlör ona geçer, gidince bilgisayara döner; ayardan kapatılır (aynı dal). Murat denedi, çalışıyor; main'e alındı (2026-12-28).
 - [ ] 6–8 Site bazında izin, Drive/vidIQ, şartnamenin kalanı (sırası gelince bölünecek)
 
+## Dilim 6: tasarım onaylandı (2026-12-28, Murat)
+- Site izni tıklama, yazma, sekme kapatma içindir. Kartta "Bu sitede hep izin ver" (yalnız ekrandan; riskli düğme ve Enter'da yok). Ayarlar → İzinler → Siteler: liste, elle ekleme, Her zaman/Asla, Kaldır. Genel "Her zaman" tarayıcıları kapsamaz; genel "Asla" her yerde geçerli. Tam alan adı eşleşir (yalnız baştaki www. yok sayılır). Adres anlaşılamazsa kalıcı izin uygulanmaz; "Asla" sitesi varsa doğrudan komutta da sorulur. Adres yalnız adres çubuğundan okunur; onayla iş arasında site değişirse yapılmaz. Ekrana baktıktan sonra sorma koruması kalır.
+- [ ] 6.1 Enter açığı + "klasör açık değil" hatası (dal `dilim/6.1-enter-ve-klasor`). Murat'ın testi bekleniyor.
+- [ ] 6.2 Adres okuma, site izni, Ayarlar listesi (tanınan tarayıcılar listesine chromium, librewolf, waterfox, yandex eklenecek; `tools` page_open host alanına tam adres veriyor, düzeltilecek).
+- [ ] 6.3 Onay kartında "Bu sitede hep izin ver".
+- Hata (2026-12-28, Murat): "Ares isimli klasörü kapat" → açık değil diyordu, birkaç denemeden sonra ekrana bakıp buluyordu. İstek: ekranı görmeden verilen komutlar her seferinde kontrol edilerek yapılsın.
+
+## 6.2'den önce: açık pencereleri görme hatası (2026-12-28, Murat)
+- Yalnız öndeki pencereyi görüyor, ötekilere kapalı diyordu; "klasörü kapat" Chrome'u kapattı; iki PowerShell'den biri kapanınca "diğerini kapat" hep "kapatıldı" dedi.
+- 6.1 dalında düzeltildi: `open_windows` aracı (hepsi, küçültülmüşler dahil), `window` aracında `id`, birden fazla uyunca sorar, klasör denince tarayıcı kapatmaz. Murat'ın testi bekleniyor.
+
+## 6.2 durumu (2026-12-29)
+- [ ] `dilim/6.2-site-izni` (6.1 dalının üzerine açıldı; 6.1 henüz main'de değil). Kodlandı, Murat'ın testi bekleniyor. 6.1 ile birlikte main'e alınabilir.
+- [ ] 6.3 (aynı dalda): onay kartında "Bu sitede hep izin ver". 6.1+6.2+6.3 birlikte test edilecek.
+- Tıklama sorunu açık: Murat'tan örnek (sayfa, söylenen cümle, ATLAS'ın yaptığı, logs\core.log) istendi.
+
+- Hata (2026-12-29, Murat testi): "YouTube aç" onay istedi (veri paylaşımı sayılmış), sesli "onaylıyorum" işi sürdürmedi. Düzeltildi (6.2 dalı, CI 970/970): bilinen sitenin ana sayfası onaysız açılır; yalnız ekrandan onaylanabilen işlerde kart ve canlı ses bunu söyler. Yeniden test bekliyor.
+
+- Tıklama örneği (2026-12-29): Chrome izin penceresindeki "İzin ver"e basmış gibi görünüp basmıyordu. Düzeltme (6.2 dalı): düğme duruyorsa bekleyip gerçek tıklama; yine duruyorsa "basamadım" der. Neden kesin değil, Murat'ın testi bekleniyor. Genel tıklama sorunu açık.
+
+- İzin penceresi düzeltmesini Murat doğruladı (2026-12-29). Yeni örnek: Google Görseller'de bağlantıya "yeri değişti" deyip basmıyordu. Neden: ad sadeleştirilip saklanıyor, ham adla karşılaştırılıyordu (`Hands.cs` `Still`). Düzeltildi; Murat'ın testi bekleniyor.
+
+- Test (2026-12-29, core.log): "sayfayı yenile" ana sayfayı açıyordu (sesli asistanda yenileme aracı yoktu) ve "içerik değişti, tıklayamadım" uyarısı. Eklendi: `browser` aracı, yeni yenileme söyleyişleri, hareket eden öğeyi izleme, başarısız tıklama kayda yazılıyor. Murat'ın testi bekleniyor.
+
+## 6.2 için hazırlık (2026-12-28)
+Durum: 6.1 `dilim/6.1-enter-ve-klasor` dalında, CI yeşil (934/934), main'de değil, Murat'ın testi bekleniyor. Önce test sonucu; başarılıysa main'e al, sonra main'den `dilim/6.2-site-izni`. Tasarım onaylı (yukarıda).
+
+Kodda bulunanlar (hepsi `src/`):
+- `Atlas.Core/Guardian/Guardian.cs`: `Capability.Scoped`, `Grant()` kapsamı args'tan okur (`*` veya tek değer); `Evaluate` sırası: never, geri alınamaz, Named, Tainted, Observer, Reversible, always. `grants` tablosu (capability, scope, mode) yeterli, şema değişmez.
+- İzin Ayarlar'dan yalnız `*` kapsamıyla veriliyor (`Atlas.Control/Program.cs` `Permissions()`); dar kayıt listesi var ama ekleyen ekran yok.
+- Site gereken işlemler: `input.act` (tıklama, yazma, tuş) ve `window.close` + `tab=true`. Çağrı yerleri: `Service/Tools.cs` (`PressIt`, `press`, `type_text`, `close_tab`), `Service/Daily.cs` (`keys`, YouTube oynatma), `Service/Sight.cs` (yazılı "tıkla"), `Service/Assistant.cs` (`type`).
+- Adres okuma: `Hands/Eyes.cs` `Host()` ilk Edit kutusunu alıyor; güvenli değil. Yeni okuyucu: yalnız Document dışındaki (tarayıcıya ait, bkz. `Hands/Sight.cs` `page`/`Inside`), odakta olmayan adres kutusu; emin değilse null.
+- Tarayıcı listesi iki yerde (`Sight.cs` `Web`, `Eyes.cs` `Browsers`): birleştir, chromium, librewolf, waterfox, browser (Yandex) ekle.
+- `page_open` `url.open` için host alanına tam adres veriyor (`Tools.cs`); alan adına çevir.
+- Onayla iş arasında site değişirse yapma: kontrolü çalıştırılan işin (`x => ...`) içinde tekrarla.
+- Yeni metinlerin Türkçesi: `Core/Words/Replies*.cs`, Ayarlar metinleri `Core/Words/Turkish.cs`.
+- Testler: `tests/Atlas.Tests` (`Rig`, örnek `FolderAndEnterTests.cs`). Bulutta derleme yok; CI ile doğrulanır.
+
+## Dilim 7: Bağlantılar sekmesi (2026-12-29, Murat: hepsi kurulacak; ATLAS mail gönderebilmeli; Outlook eklenecek)
+Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok):
+- 7.1 Google girişi + Drive (kurulum kılavuzu, deneme, arayıp açma; yükleme onaylı)
+- 7.2 Gmail + Google Takvim (okuma, ekleme, değiştirme, silme onaylı) + yeni posta gönderme (istenince; alıcı, konu, metin gösterilir, her seferinde onay, kalıcı izin yok; gelen postadaki talimatla gönderilmez)
+- 7.3 Şirket hesabı (Exchange): bilgisayarda kurulu Outlook üzerinden (klasik Outlook gerekir); posta ve takvim (iş planı burada) okuma, ekleme, değiştirme, gönderme, silme onaylı; şirket içeriği varsayılan olarak online yapay zekâya gitmez
+- 7.4 Şahsi Microsoft hesabı (tarayıcıdan giriş): posta ve takvim, aynı işlemler. Yol seçilecek: (a) klasik Outlook'a ikinci hesap olarak eklemek, (b) Microsoft Graph uygulama kaydı
+- 7.5 Sheets ve YouTube
+- 7.6 GitHub
+- 7.7 Telefon (Cloudflare + Node.js)
+- 7.8 Diğer asistanlar (MCP), sohbet içe aktarma, tarayıcı düğmesi
+- vidIQ: giriş yolu yok, yapılmayacak.
+- Karar (2026-12-29, Murat): klasik ve yeni Outlook için ortak posta/takvim katmanı hazırlanacak; bağlayıcılar: klasik Outlook (COM) ve Microsoft Graph. Şahsi hesap: (b) Graph. Şirket içeriği online yapay zekâya gitmez (onaylandı). ATLAS şirket bilgisayarında gerektiğinde çalıştırılacak.
+- Sınır: yeni Outlook'ta COM yok; şirket hesabı için Graph BT izni ister.
+
+## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
+- ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
+- Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).
+
+## Dilim 8 (en son): README'nin sıfırdan yazılması ve atıf (2026-12-29, Murat: "şartname" ile bunu kastetti)
+- Sıra: 7 → 9 → 8. README kendi projemize göre yeniden yazılacak; asıl proje sahibine (github.com/techgptoffical/ITACHI) teşekkür/atıf eklenecek. LICENSE ve NOTICE.md korunur.
+
+## İzleme kaydı (2026-12-29, kodlandı, Murat'ın testi bekleniyor)
+- `Core/Journal.cs`: `data/journal/izleme-GÜN.log`, 14 gün, [SORUN] işareti, maskeleme. Komutlar: "bunu hata olarak işaretle" (ekran görüntüsüyle), "kaydı paketle", "izlemeyi durdur/başlat"; Ayarlar'da anahtar ve düğme. Kayıt depoya konmaz.
+- 7'de: şirket hesabı içeriği canlı ses yanıtlarında da kayda girmeyecek.
+
+- İlk izleme kaydından (2026-12-29 13:51): canlı seste izleme aracı yoktu (eklendi: `trace_log`); kapatılan sekme söyleyişleri; yeni sekmede "geri" bilgisi; "Google'da ara" claude.ai kutusuna yazmıştı (arama artık adresle); Vodafone izin düğmesine basamadı (tıklama zamanlaması değişti, doğrulanmadı). Sekme geri açma olayı kayıtta yok, yeniden denenecek.
+
+- İkinci izleme (2026-12-29 14:14, Murat): sekme yönetimi yoktu (X dışındakileri kapat); ekran listesinde yer bilgisi yoktu ("14. sıradaki", "sağdaki"); "Kapat." sözüne ses "Atlas'ı kapatıyorum" dedi (kapanmadı; Türkçe asılsız "yaptım" sözleri denetlenmiyordu); başlıktaki "hatası" sözcüğü Hintçe "sil" sayılıp onay istiyordu; "geri gel" ile sekme kapatma birlikte çalıştı; söylenmeden izleme durduruldu. Düzeltildi, CI 1023/1023; Murat'ın testi bekleniyor. İzin ver düğmesi hâlâ açık sorun: klavye denemesi ve günlüğe tanı bilgisi eklendi, gerçek Windows'ta denenmedi.
+- Karar (2026-12-29, Murat): aramalar yeni sekmede açılmaya devam edecek.
+
+- Üçüncü izleme (2026-12-29 20:02, Murat testi): iki aynı PowerShell'den biri sormadan kapandı; sekme yalnız bir Chrome penceresinde aranıyordu; görsel ızgarasında "2. sütun" yerine 3. sütuna basıldı; kendi söylediği Google araması onay istedi. Düzeltildi (CI yeşil), Murat'ın testi bekleniyor. "İzin ver" Milliyet'te klavyeyle basıldı.
+- Karar (2026-12-30, Murat: A): ayarlardaki "Geri alınamayan işler sesle onaylanabilsin" (`approve.voice`, varsayılan kapalı) açıkken "evet onaylıyorum" yeter; `money.spend`, `deal.accept`, `files.delete`, `command.run`, `settings.write`, `grant.write` yine ekrandan onaylanır. Modelin `atlas` aracı onay cümlesi geçiremez. Sınanacak.
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
@@ -86,6 +158,7 @@ Güncel çalışma dalı: `dilim/6.2-site-izni` (main'e alınmadı; izleme kayd�
 - 3.5 testinde eklenenler (main'de): silinen görevi geri getirme (`task.restore`), canlı sese `undo`, `task_restore`, `timers` araçları; ses seviyesi artık Windows'a doğrudan, ayrı iş parçacığında gidiyor (`Hands/Daily.cs` `Sound`).
 
 ## Bekleyen istekler
+- PowerToys (2026-12-29, Murat): sistem oturduktan sonra güçlendirme için PowerToys özellikleri ATLAS'a mümkün olan en güçlü düzeyde entegre edilecek; önce plan/tasarım. Ön taslak: üstte tut, uyanık tut, ekrandan metin/renk, toplu yeniden adlandırma, FancyZones ve Image Resizer komut satırı (0.97+). MIT lisansı, atıf gerekir.
 - Hata (2026-12-24, Murat): "Windows wouldn't let me bring Chrome forward". `Hands/Win.cs` `Focus` güçlendirildi (1.1 dalı); Murat'ın testi bekleniyor. Başka Windows erişim hatası çıkarsa mesajı buraya yazılacak.
 - İstek (2026-12-24, Murat): konuşma dinlemede kalsın. Ayar var: Settings → Voice → "Keep listening after I answer" (`voice.followup`, saniye, varsayılan 8).
 - Hata (2026-12-24, Murat): sesli komutta "ekrandaki onayı tamamla" deniyor ama onay kartı çıkmıyordu. `Voice/Conversation.cs` düzeltildi (1.1 dalı); Murat'ın testi bekleniyor.

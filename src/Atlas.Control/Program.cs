@@ -1,3 +1,4 @@
+using Atlas.Core.Guardian;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -92,7 +93,18 @@ sealed partial class Window_ : Window
                 Put(Row(Cap(what), null, Pick(what, of, now, async v => { await Call("grants.set", new { capability = id, mode = v }); Say?.Invoke(L.T("Saved.")); })));
             }
         }
-        var narrow = grants.Where(g => g.Str("scope") != "*").ToList(); if (narrow.Count > 0) { Put(Head(L.T("Allowed for one app or site"))); foreach (var g in narrow) Put(Row($"{g.Str("capability")}, {g.Str("scope")}", g.Str("mode") is "always" ? L.T("Always") : g.Str("mode") is "never" ? L.T("Never") : g.Str("mode"), Do(L.T("Remove"), async () => { await Call("grants.set", new { capability = g.Str("capability"), scope = g.Str("scope"), mode = "ask" }); await Go("Permissions"); }, Mist))); }
+        Put(Head(L.T("Sites")), Text(L.T("Permission to click, type and close tabs, one site at a time. “Always” above doesn't cover browsers."), 15, Mist));
+        foreach (var g in grants.Where(g => g.Str("scope")!.StartsWith(Site.Scope)))
+        {
+            var scope = g.Str("scope")!; var name = scope[Site.Scope.Length..];
+            var two = new StackPanel { Orientation = Orientation.Horizontal };
+            two.Children.Add(Pick(name, [("always", L.T("Always")), ("never", L.T("Never"))], g.Str("mode")!, async v => { await Call("grants.set", new { capability = "input.act", scope, mode = v }); Say?.Invoke(L.T("Saved.")); }));
+            two.Children.Add(Do(L.T("Remove"), async () => { await Call("grants.set", new { capability = "input.act", scope, mode = "ask" }); await Go("Permissions"); }, Mist));
+            Put(Row(name, null, two));
+        }
+        foreach (var (mode, title) in new[] { ("always", L.T("Add a site to always allow")), ("never", L.T("Add a site to never allow")) })
+            Put(Row(title, L.T("For example docs.google.com. Press Enter to add."), Field(title, "", async v => { if (v.Trim().Length == 0) return; await Call("grants.set", new { capability = "input.act", scope = Site.Scope + v.Trim(), mode }); await Go("Permissions"); })));
+        var narrow = grants.Where(g => g.Str("scope") != "*" && !g.Str("scope")!.StartsWith(Site.Scope)).ToList(); if (narrow.Count > 0) { Put(Head(L.T("Allowed for one app or site"))); foreach (var g in narrow) Put(Row($"{g.Str("capability")}, {g.Str("scope")}", g.Str("mode") is "always" ? L.T("Always") : g.Str("mode") is "never" ? L.T("Never") : g.Str("mode"), Do(L.T("Remove"), async () => { await Call("grants.set", new { capability = g.Str("capability"), scope = g.Str("scope"), mode = "ask" }); await Go("Permissions"); }, Mist))); }
     }
 
     async Task Memory_()

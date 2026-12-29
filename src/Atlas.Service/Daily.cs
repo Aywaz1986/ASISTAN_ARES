@@ -63,7 +63,7 @@ public sealed partial class Assistant
                 if (!play || i["verb"]?.StartsWith("open", StringComparison.OrdinalIgnoreCase) == true) return w == null ? null : new(L(g, $"I can't see a {i["kind"]} like “{want}” in {Desk.Name(w)}.", $"“{want}” jaisa kuch {Desk.Name(w)} mein nahi dikha.", $"“{want}” जैसा कुछ {Desk.Name(w)} में नहीं दिखा।"), null, g, Ok: false);
                 return await Video(new("youtube", g, new() { ["q"] = want }), text, g, c);
             }
-            case "keys": { var combo = Combo(i); if (combo.Length == 0) return null; var f = Desk.Working(); var app = f == null ? "" : Desk.Name(f); return Plain(await Act("input.act", new { app, keys = combo }, $"Press {combo} in {app}", text, x => k.Hands.Keys(combo, f?.Handle ?? 0, x), g, c: c)); }
+            case "keys": { var combo = Combo(i); if (combo.Length == 0) return null; var f = Desk.Working(); var app = f == null ? "" : Desk.Name(f); return Plain(await Act("input.act", new { app, keys = combo }, $"Press {combo} in {app}", text, x => k.Hands.Keys(combo, f?.Handle ?? 0, x), g, c: c, on: f?.Handle ?? 0)); }
             case "weather": return await Weather(i["place"], g, c);
             case "city": { var p = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(i["place"]!); k.Settings.Set("city", p, Origin.Owner); return Say($"Got it, {p}.", $"Theek hai, {p}.", $"ठीक है, {p}।"); }
             case "window": return await Window(i, text, g, c);
@@ -142,7 +142,7 @@ public sealed partial class Assistant
         {
             var p = await k.Hands.PressBest(q, f.Handle, x); if (!p.Ok) return new(false, "The results are open, but I couldn't pick one safely. Which one should I press?");
             var t = await HandsService.Started(was, TimeSpan.FromSeconds(12), x); return t != null ? new(true, $"Playing {t}.", true) : new(true, "I pressed the best match, but can't confirm it's playing.", false);
-        }, g, undo: () => HandsService.Media(false), c: c);
+        }, g, undo: () => HandsService.Media(false), c: c, on: f.Handle);
     }
 
     async Task<Reply> PlayClip(Clip v, string text, string g, CancellationToken c)
@@ -208,7 +208,12 @@ public sealed partial class Assistant
         var op = i["op"]!.ToLowerInvariant();
         if (op == "close" && Router.IsSelf(i["app"])) { Quit(_via); return new("Closing.", null, g); }
         if (op == "show" || i["app"] == null) return await Act("window.manage", new { desktop = true }, "Show the desktop", text, async _ => new(await Arrange.Desktop(true), L(g, "Here's your desktop.", "Desktop.", "डेस्कटॉप।"), true), g, undo: async () => new(await Arrange.Desktop(false), ""), c: c);
-        var what = i["app"]!; var here = Regex.IsMatch(what, @"^(this|it|that|app|program|application|window|this one|current( one)?|ye|yeh|ise)$", RegexOptions.IgnoreCase); var w = here ? Desk.Front() : Desk.Find(what); if (w != null && Desk.Own.Contains(w.Pid)) w = null;
+        var what = i["app"]!; var here = Regex.IsMatch(what, @"^(this|it|that|app|program|application|window|this one|current( one)?|ye|yeh|ise)$", RegexOptions.IgnoreCase); var found = here ? [] : await HandsService.Locate(what, c); var (w, tab) = here ? (Desk.Front(), null) : found.FirstOrDefault(); if (w != null && Desk.Own.Contains(w.Pid)) w = null;
+        if (found.Count > 1 && op is "close" or "quit" or "exit" or "kill" or "band" or "bandh" or "off" or "बंद" or "बन्द")
+        {
+            var which = string.Join("; ", found.Select(f => f.Window.Title.Length > 60 ? f.Window.Title[..58] + "…" : f.Window.Title));
+            return new(L(g, $"Several windows fit: {which}. Which one?", $"Kaunsa: {which}?", $"कौन सा: {which}?"), null, g, Ok: false);
+        }
         if (w == null)
         {
             if (op is "switch to" or "bring up" or "focus on" or "focus" or "to the front" or "forward") return await Act("app.launch", new { app = what }, $"Open {what}", text, x => k.Hands.Open(what, x), g, c: c);
@@ -216,7 +221,13 @@ public sealed partial class Assistant
         }
         var name = Desk.Name(w); var h = w.Handle; Task<Reply> Manage(string kind, string summary, Func<CancellationToken, Task<Outcome>> f, bool back = true) => Act("window.manage", new { app = name, op = kind }, summary, text, f, g, undo: back ? async () => new(await Desk.Restore(h), "") : null, c: c);
         if (op.Normalize() is "close" or "quit" or "exit" or "kill" or "off" or "band" or "bandh" or "बंद" or "बन्द" or "ऑफ" or "क्लोज" || op.Normalize() == "क्लोज़".Normalize() || op.Normalize() == "ऑफ़".Normalize())
+        {
+            if (tab != null) return await Act("window.close", new { app = name, tab }, $"Close the {tab} tab", text, x => k.Hands.CloseTab(h, tab, x), g, c: c);
+            // Closing the whole window would take the other tabs with it.
+            if (!here && Desk.Explorer(w) && Match.HasMoreTabs(w.Title) && Match.Score(Match.Thing(what), name) < .72) return new(L(g, "That window has other tabs and I couldn't read them, so I didn't close it.", "Is window mein aur tabs hain, isliye band nahi kiya.", "इस विंडो में और टैब हैं, इसलिए बंद नहीं किया।"), null, g, Ok: false);
             return await Act("window.close", new { app = name }, $"Close {name}", text, async x => await Desk.Close(h, x) ? new(true, L(g, $"Closed {name}.", $"{name} band kar diya.", $"{name} बंद कर दिया।"), true) : new(true, L(g, $"I asked {name} to close. It's still open, maybe asking you something.", $"{name} abhi khula hai, shayad kuch pooch raha hai.", $"{name} अभी खुला है, शायद कुछ पूछ रहा है।"), false), g, c: c);
+        }
+        if (tab != null && !await k.Hands.ShowTab(h, tab, c)) tab = null;
         if (op == "hide" || op.StartsWith("mini") || op.StartsWith("मिनि")) return await Manage("minimize", $"Minimise {name}", async x => new(await Desk.Minimize(h, x), L(g, $"{name} is out of the way.", $"{name} minimise ho gaya.", $"{name} मिनिमाइज़ हो गया।"), true));
         if (op.StartsWith("maxi")) return await Manage("maximize", $"Maximise {name}", async x => new(await Arrange.Maximize(h, x), L(g, $"{name} fills the screen.", $"{name} maximise ho gaya.", $"{name} बड़ा हो गया।"), true));
         if (op is "left" or "right") return await Manage(op, $"Put {name} on the {op}", async x => { var ok = await Arrange.Half(h, op == "left", x); return new(ok, ok ? L(g, $"{name} is on the {op}.", $"{name} {op} par hai.", $"{name} {op} पर है।") : $"{name} wouldn't move.", ok); });
