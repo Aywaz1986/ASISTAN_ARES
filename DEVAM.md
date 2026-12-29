@@ -94,13 +94,16 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - 7.5 Sheets ve YouTube
 - 7.6 GitHub
 - 7.7 Telefon (Cloudflare + Node.js)
-- 7.8 Diğer asistanlar (MCP), sohbet içe aktarma, tarayıcı düğmesi
 - vidIQ: giriş yolu yok, yapılmayacak.
 - Karar (2026-12-29, Murat): klasik ve yeni Outlook için ortak posta/takvim katmanı hazırlanacak; bağlayıcılar: klasik Outlook (COM) ve Microsoft Graph. Şahsi hesap: (b) Graph. Şirket içeriği online yapay zekâya gitmez (onaylandı). ATLAS şirket bilgisayarında gerektiğinde çalıştırılacak.
 - Sınır: yeni Outlook'ta COM yok; şirket hesabı için Graph BT izni ister.
 
-## Bekleyen öneri: genel web araması ve sayfa okuma
-ATLAS'ın kendi tarayıcısı yok. Haber: Google News RSS, Hacker News; bilgi: Wikipedia/Wikidata; web_read: JavaScript çalıştırmadan tek sayfa. Öneri (onay bekliyor): arama kaynağı ekle; JavaScript'li sayfalar için Windows'taki WebView2 (Obscura seçeneği de incelendi).
+## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
+- ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
+- Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).
+
+## Dilim 8 (en sona): diğer asistanlar (MCP), sohbet içe aktarma, tarayıcı düğmesi
+- İzinlerle ilgili olduğu için en son (okuma Claude'a ait; Murat'a soruldu).
 
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
