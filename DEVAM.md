@@ -121,6 +121,9 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 
 - İlk izleme kaydından (2026-12-29 13:51): canlı seste izleme aracı yoktu (eklendi: `trace_log`); kapatılan sekme söyleyişleri; yeni sekmede "geri" bilgisi; "Google'da ara" claude.ai kutusuna yazmıştı (arama artık adresle); Vodafone izin düğmesine basamadı (tıklama zamanlaması değişti, doğrulanmadı). Sekme geri açma olayı kayıtta yok, yeniden denenecek.
 
+- İkinci izleme (2026-12-29 14:14, Murat): sekme yönetimi yoktu (X dışındakileri kapat); ekran listesinde yer bilgisi yoktu ("14. sıradaki", "sağdaki"); "Kapat." sözüne ses "Atlas'ı kapatıyorum" dedi (kapanmadı; Türkçe asılsız "yaptım" sözleri denetlenmiyordu); başlıktaki "hatası" sözcüğü Hintçe "sil" sayılıp onay istiyordu; "geri gel" ile sekme kapatma birlikte çalıştı; söylenmeden izleme durduruldu. Düzeltildi, CI 1023/1023; Murat'ın testi bekleniyor. İzin ver düğmesi hâlâ açık sorun: klavye denemesi ve günlüğe tanı bilgisi eklendi, gerçek Windows'ta denenmedi.
+- Sorulacak: aramalar yeni sekmede mi (şimdiki) yoksa aynı sekmede mi açılsın?
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
