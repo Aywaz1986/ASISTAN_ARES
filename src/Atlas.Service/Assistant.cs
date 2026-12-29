@@ -47,11 +47,35 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>A day and an hour, in the order that language says them.</summary>
     string At(DateTimeOffset d, string g) => g == "tr" ? $"{Phrase.Day(d, k.Clock.Now, g)} {Phrase.Clock(d, g)}" : Phrase.Clock(d) + " " + Phrase.Day(d, k.Clock.Now);
 
+    static string Plain(string text)
+    {
+        var t = Router.Strip(text).Replace('İ', 'i').ToLowerInvariant();
+        t = Regex.Replace(t, @"[.,!?;:…""“”।]+", " "); t = Regex.Replace(t, @"(?<![\w\p{M}])(?:atlas|efendim)(?![\w\p{M}])", " "); return Regex.Replace(t, @"\s+", " ").Trim();
+    }
+    /// <summary>Money, deletion, running commands and ATLAS's own permissions are approved on screen whatever the settings say.</summary>
+    static readonly HashSet<string> ScreenOnly = ["money.spend", "deal.accept", "files.delete", "command.run", "settings.write", "grant.write"];
+    /// <summary>True when the owner's setting lets a spoken sentence approve this, although it cannot be undone.</summary>
+    public static bool ByPhrase(string capability, bool enabled) => enabled && Capabilities.All[capability].Risk == Risk.Irreversible && !ScreenOnly.Contains(capability);
+    /// <summary>The whole sentence, both words together. A lone "evet" or "onayla" is not enough for something that cannot be undone.</summary>
+    public static bool SaidPhrase(string text) => Regex.IsMatch(Plain(text), @"^(?:evet )+onayl[ıi] ?yorum(?: (?:evet|lütfen|devam et|teşekkürler|teşekkür ederim))*$", RegexOptions.CultureInvariant);
+    /// <summary>Why a spoken yes does not approve this: "screen", "phrase" (the full sentence is needed), or null when it does.</summary>
+    public static string? Refusal(string capability, string heard, bool enabled) =>
+        Capabilities.All[capability].Risk != Risk.Irreversible ? null : !ByPhrase(capability, enabled) ? "screen" : SaidPhrase(heard) ? null : "phrase";
+    bool VoiceSetting => k.Settings.Flag("approve.voice");
+    /// <summary>How the waiting question can be answered, for whoever asks it out loud.</summary>
+    public string HowToAnswer(string approval)
+    {
+        var a = k.Guardian.Pending().FirstOrDefault(x => x.Id == approval);
+        if (a == null || Capabilities.All[a.Capability].Risk != Risk.Irreversible) return "Onaylıyorum ya da hayır deyin.";
+        return ByPhrase(a.Capability, VoiceSetting) ? "Onaylamak için evet onaylıyorum, vazgeçmek için hayır deyin." : "Bunu ekrandan ya da Ctrl+Alt+Y ile onaylayın.";
+    }
+    Ask Card(string id, string text, string? detail, string? site, string capability) =>
+        new(id, text, detail, site, Capabilities.All[capability].Risk == Risk.Irreversible && !ByPhrase(capability, VoiceSetting), ByPhrase(capability, VoiceSetting));
+
     public static string? Answering(string text)
     {
         // What a recogniser writes varies: capitals, commas, a question mark, the name before or after, letters without their dots.
-        var t = Router.Strip(text).Replace('İ', 'i').ToLowerInvariant();
-        t = Regex.Replace(t, @"[.,!?;:…""“”।]+", " "); t = Regex.Replace(t, @"(?<![\w\p{M}])(?:atlas|efendim)(?![\w\p{M}])", " "); t = Regex.Replace(t, @"\s+", " ").Trim();
+        var t = Plain(text);
         return Yes.IsMatch(t) ? "approve" : No.IsMatch(t) ? "decline" : null;
     }
     // "tamam" or "olur" alone is how a Turkish speaker says "I heard you", so it needs a yes or the word for approval beside it.
@@ -130,7 +154,7 @@ public sealed partial class Assistant(Kernel k)
         if (o.Approval is { } id)
         {
             _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; var site = k.Guardian.SiteToAllow(q); if (site != null) _sites[id] = site; k.Sound("warn");
-            return new(L(lang, $"{summary}? I need your approval.", $"{summary}? Aapki permission chahiye.", $"{summary}? आपकी अनुमति चाहिए।"), new("notice", [new Ask(id, summary + "?", detail ?? o.Message, site, Capabilities.All[capability].Risk == Risk.Irreversible)], null, 90), lang, Approval: id);
+            return new(L(lang, $"{summary}? I need your approval.", $"{summary}? Aapki permission chahiye.", $"{summary}? आपकी अनुमति चाहिए।"), new("notice", [Card(id, summary + "?", detail ?? o.Message, site, capability)], null, 90), lang, Approval: id);
         }
         if (o.Ok && undo != null) _undo.Push((summary, undo));
         if (o.Ok && o.Verified) k.Sound("done"); else if (!o.Ok) k.Sound("error"); // the completion tone means verified, nothing less
@@ -161,12 +185,12 @@ public sealed partial class Assistant(Kernel k)
         return new("Marked it in the trace log.");
     }
 
-    /// <summary>True when these words say yes to a question that only the screen or the keyboard may approve.</summary>
-    public bool VoiceCannotApprove(string heard)
+    /// <summary>Why these words, a yes, do not approve the waiting question by voice: "screen", "phrase", or null.</summary>
+    public string? VoiceRefused(string heard)
     {
-        if ((Router.Read(heard.Trim())?.Name ?? Answering(heard)) != "approve") return false;
+        if ((Router.Read(heard.Trim())?.Name ?? Answering(heard)) != "approve") return null;
         var p = k.Guardian.Pending(); var one = p.FirstOrDefault(x => x.Id == _lastPending) ?? (p.Count == 1 ? p[0] : null);
-        return one != null && Capabilities.All[one.Capability].Risk == Risk.Irreversible;
+        return one == null ? null : Refusal(one.Capability, heard, VoiceSetting);
     }
 
     /// <summary>The button on the card: approves this once and remembers the site. Only the screen reaches it; a spoken yes never does.</summary>
@@ -197,7 +221,7 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>After an answer: the next waiting question comes up, and the voice that asked is told how it ended so it can carry on.</summary>
     void Answered(Approval a, bool yes, bool ok, string result)
     {
-        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [new Ask(next.Id, next.Summary + "?", next.Reason, _sites.GetValueOrDefault(next.Id), Capabilities.All[next.Capability].Risk == Risk.Irreversible)], null, 90)); }
+        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [Card(next.Id, next.Summary + "?", next.Reason, _sites.GetValueOrDefault(next.Id), next.Capability)], null, 90)); }
         if (a.Origin == Origin.Model) k.Voice?.Settled(a.Summary, yes, ok, result);
     }
 
@@ -257,8 +281,9 @@ public sealed partial class Assistant(Kernel k)
             {
                 var p = k.Guardian.Pending(); if (p.Count == 0) return Say("There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।");
                 // With several waiting, "yes" must mean the one that was just shown.
-                var one = p.FirstOrDefault(x => x.Id == _lastPending) ?? (p.Count == 1 ? p[0] : null); return one == null ? new(L(g, $"{p.Count} things are waiting: {Phrase.List(p.Select(x => x.Summary))}. Which one?", $"{p.Count} cheezein pending hain. Kaunsi?", $"{p.Count} चीज़ें बाकी हैं। कौन सी?")) : i.Name == "approve" && _via == "voice" && Capabilities.All[one.Capability].Risk == Risk.Irreversible
-                    ? new(L(g, "That can't be undone, so please approve it on screen or with Ctrl+Alt+Y.", "Yeh undo nahi ho sakta, isliye screen par ya Ctrl+Alt+Y se approve kijiye.", "यह वापस नहीं हो सकता, इसलिए स्क्रीन पर मंज़ूरी दीजिए।")) // a voice can be overheard, recorded or played back
+                var one = p.FirstOrDefault(x => x.Id == _lastPending) ?? (p.Count == 1 ? p[0] : null); return one == null ? new(L(g, $"{p.Count} things are waiting: {Phrase.List(p.Select(x => x.Summary))}. Which one?", $"{p.Count} cheezein pending hain. Kaunsi?", $"{p.Count} चीज़ें बाकी हैं। कौन सी?")) : i.Name == "approve" && _via == "voice" && Refusal(one.Capability, text, VoiceSetting) is { } why
+                    ? why == "phrase" ? new(L(g, "To approve that by voice, say “evet onaylıyorum” in one go.", "Voice se approve karne ke liye poora “evet onaylıyorum” boliye.", "आवाज़ से मंज़ूरी के लिए पूरा “evet onaylıyorum” कहिए।"))
+                    : new(L(g, "That can't be undone, so please approve it on screen or with Ctrl+Alt+Y.", "Yeh undo nahi ho sakta, isliye screen par ya Ctrl+Alt+Y se approve kijiye.", "यह वापस नहीं हो सकता, इसलिए स्क्रीन पर मंज़ूरी दीजिए।")) // a voice can be overheard, recorded or played back
                     : await Decide(one.Id, i.Name == "approve", g);
             }
             case "quiet.on":

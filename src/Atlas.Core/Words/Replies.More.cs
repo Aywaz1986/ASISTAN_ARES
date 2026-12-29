@@ -81,6 +81,7 @@ public static partial class Replies
         S(@"That approval is from before I restarted, so please ask me again\.", "Bu onay ben yeniden başlamadan öncesine ait; lütfen tekrar isteyin."),
         S(@"(\d+) things are waiting: (.+)\. Which one\?", "$1 iş onay bekliyor: $2. Hangisi?"),
         S(@"I couldn't press (.+): the browser didn't take it\. Please click it yourself\.", "$1 düğmesine basamadım; tarayıcı kabul etmedi. Lütfen siz tıklayın."),
+        S(@"To approve that by voice, say “evet onaylıyorum” in one go\.", "Bunu sesle onaylamak için “evet onaylıyorum” cümlesini tek seferde söyleyin."),
         S(@"That can't be undone, so please approve it on screen or with Ctrl\+Alt\+Y\.", "Bu geri alınamaz; lütfen ekrandan veya Ctrl+Alt+Y ile onaylayın."),
         S(@"That approval doesn't match this action, was already used, or has expired\.", "Bu onay bu işle eşleşmiyor, kullanılmış veya süresi dolmuş."),
         S(@"You approved exactly this\.", "Bunu onayladınız."),

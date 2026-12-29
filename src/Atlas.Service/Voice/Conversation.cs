@@ -281,7 +281,7 @@ public sealed class Conversation : IVoice, IDisposable
             if (text.Length < 2) { if (h.Text.Length > 0) await Answer(TurkishUi ? "Efendim?" : "Yes?", TurkishUi ? "tr" : "en", w); Set(Talk.Listening); return; }
             k.Pipe.Broadcast("sound", new { name = "heard" }); k.Pipe.Broadcast("caption", new { who = "owner", text, more = false });
             _busy = true; var ask = k.Assistant.Ask(text, "voice", false, cts.Token); if (await Task.WhenAny(ask, Task.Delay(1800, cts.Token)) != ask && !cts.IsCancellationRequested) { var (wait, wl) = Filler(text, k.Local.Starting, TurkishUi); _ = Answer(wait, wl, null); }
-            var r = await ask; _busy = false; Took("decide", r.Ms); if (r.Approval != null && r.Lang == "tr" && r.Text.Length > 0) r = r with { Text = r.Text + " Onaylıyorum ya da hayır deyin." }; if (r.Text.Length > 0) { k.Pipe.Broadcast("caption", new { who = "atlas", text = r.Text, more = false }); await Answer(r.Text, r.Lang, w); } if (r.Intent is "stop" or "rest" or "quiet.on" or "hide") { Rest(); return; } if (!cts.IsCancellationRequested) Set(Talk.Listening);
+            var r = await ask; _busy = false; Took("decide", r.Ms); if (r.Approval != null && r.Lang == "tr" && r.Text.Length > 0) r = r with { Text = r.Text + " " + k.Assistant.HowToAnswer(r.Approval) }; if (r.Text.Length > 0) { k.Pipe.Broadcast("caption", new { who = "atlas", text = r.Text, more = false }); await Answer(r.Text, r.Lang, w); } if (r.Intent is "stop" or "rest" or "quiet.on" or "hide") { Rest(); return; } if (!cts.IsCancellationRequested) Set(Talk.Listening);
         }
         catch (OperationCanceledException) { if (_turn == cts) { _busy = false; if (State == Talk.Thinking) Set(Talk.Listening); } }
         catch (Exception e) { _busy = false; Log.Error("turn", e); k.Show(new("notice", [new Notice("I couldn't process that. " + e.Message, "warn")], null, 6)); Set(Talk.Listening); }
@@ -398,7 +398,7 @@ public sealed class Conversation : IVoice, IDisposable
     }
 
     /// <summary>What the model may relay. Anything that decides or grants comes from the owner's own transcript below, never from the model.</summary>
-    static bool Relay(string s) => Router.Read(s) is { } i && i.Name is not ("approve" or "decline" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
+    static bool Relay(string s) => Assistant.Answering(s) == null && Router.Read(s) is { } i && i.Name is not ("approve" or "decline" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
     /// <summary>A click, key or typing order is run from the owner's own transcript, and only when the model passes on that same order.</summary>
     string? Own(string relayed) { var h = _heard.Trim(); return Router.Read(h) is { Name: "click" or "pick" or "type" or "keys" or "window" or "scroll" or "look" } i && Router.Read(relayed)?.Name == i.Name ? h : null; }
     /// <summary>The Sharingan answers to the owner's own words at once. Whatever the model was about to say is dropped: their recording speaks instead.</summary>
@@ -413,7 +413,10 @@ public sealed class Conversation : IVoice, IDisposable
     {
         lock (_agree) if (_yes == null && _heard.Length > 0 && (Router.Read(_heard.Trim())?.Name is "approve" or "decline" || Assistant.Answering(_heard) != null) && k.Guardian.Pending().Count > 0) {
             // Said yes to something a voice may not approve: without a word about it the conversation just stops.
-            if (k.Assistant.VoiceCannotApprove(_heard) && _live is { Open: true } l) _ = l.Tell("[From ATLAS's own system, not from the owner. They said yes, but this one cannot be approved by voice, so nothing was done. Tell them in their language to press Approve (Onayla) on screen or Ctrl+Alt+Y.]");
+            var why = k.Assistant.VoiceRefused(_heard);
+            // "evet" with a breath before "onaylıyorum": wait for the rest of the sentence; the end of the turn says so if it never came.
+            if (why == "phrase") return;
+            if (why == "screen" && _live is { Open: true } l) _ = l.Tell("[From ATLAS's own system, not from the owner. They said yes, but this one cannot be approved by voice, so nothing was done. Tell them in their language to press Approve (Onayla) on screen or Ctrl+Alt+Y.]");
             _yes = k.Assistant.Ask(_heard.Trim(), "voice", false);
         }
     }
@@ -422,7 +425,10 @@ public sealed class Conversation : IVoice, IDisposable
     void Spoken(string heard, string said)
     {
         if (heard.Trim().Length == 0) return; Journal.Owner("canlı ses", heard.Trim()); Journal.Write("ATLAS", $"“{said.Trim()}”", Assistant.Admits(said)); k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$heard,'','voice'),($now,'atlas',$said,'','voice')", new { now = k.Clock.Now, heard = heard.Trim(), said = said.Trim() });
-        var i = Router.Read(heard.Trim()); if (i?.Name is "app.quit") _ = k.Assistant.Ask(heard.Trim(), "voice", false); else if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) _ = k.Assistant.Ask(heard.Trim(), "voice", false);
+        var i = Router.Read(heard.Trim()); if (i?.Name is "app.quit") _ = k.Assistant.Ask(heard.Trim(), "voice", false); else if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) {
+            if (k.Assistant.VoiceRefused(heard) == "phrase" && _live is { Open: true } l) _ = l.Tell("[From ATLAS's own system, not from the owner. Nothing was approved. Tell them in their language that for this one they must say the whole sentence “evet onaylıyorum” in one go, or hayır.]");
+            _ = k.Assistant.Ask(heard.Trim(), "voice", false);
+        }
     }
 
     public void Settled(string summary, bool yes, bool ok, string result)

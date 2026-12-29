@@ -44,3 +44,18 @@ public class SpokenAndHeardTests
         Assert.Equal("usb", Atlas.Voice.Route.Pick([here[0]], "usb", true)); Assert.True(Atlas.Voice.Route.Bluetooth("Kulaklık", "BTHHFENUM", ""));
     }
 }
+
+public class VoicePhraseTests
+{
+    [Theory]
+    [InlineData("Evet onaylıyorum", true)] [InlineData("Atlas, evet, onaylıyorum.", true)] [InlineData("evet onayliyorum devam et", true)]
+    [InlineData("evet", false)] [InlineData("onaylıyorum", false)] [InlineData("onayla", false)] [InlineData("evet onaylamıyorum", false)] [InlineData("evet onaylıyorum ya da hayır deyin", false)]
+    public void The_whole_sentence_is_needed(string said, bool enough) => Assert.Equal(enough, Assistant.SaidPhrase(said));
+
+    [Theory]
+    [InlineData("mail.send", "evet onaylıyorum", false, "screen")] [InlineData("mail.send", "evet onaylıyorum", true, null)] [InlineData("mail.send", "onayla", true, "phrase")]
+    [InlineData("video.publish", "evet onaylıyorum", true, null)] [InlineData("money.spend", "evet onaylıyorum", true, "screen")] [InlineData("files.delete", "evet onaylıyorum", true, "screen")]
+    [InlineData("deal.accept", "evet onaylıyorum", true, "screen")] [InlineData("command.run", "evet onaylıyorum", true, "screen")] [InlineData("grant.write", "evet onaylıyorum", true, "screen")]
+    [InlineData("input.act", "onayla", false, null)]
+    public void Only_the_owners_setting_lets_a_voice_approve(string capability, string said, bool on, string? refusal) => Assert.Equal(refusal, Assistant.Refusal(capability, said, on));
+}
