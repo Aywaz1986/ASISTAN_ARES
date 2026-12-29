@@ -115,6 +115,10 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 ## Dilim 8 (en son): README'nin sıfırdan yazılması ve atıf (2026-12-29, Murat: "şartname" ile bunu kastetti)
 - Sıra: 7 → 9 → 8. README kendi projemize göre yeniden yazılacak; asıl proje sahibine (github.com/techgptoffical/ITACHI) teşekkür/atıf eklenecek. LICENSE ve NOTICE.md korunur.
 
+## İzleme kaydı (2026-12-29, Murat istedi; tasarım onayı bekliyor, 7'den önce)
+- Tasarım aşaması boyunca her şey tek zaman çizelgesine: komut/yazı, yanıt, araç çağrısı ve sonucu, onaylar, tıklama ayrıntısı, hatalar, sürüm; otomatik [SORUN] işareti; "bunu hata olarak işaretle"; günlük paket. Var olanlar: `logs/core.log`, `ledger`, `turns` tabloları.
+- Şifre/anahtar yazılmaz, e-posta ve uzun sayılar maskelenir, şirket içeriği girmez, kayıt depoya konmaz (depo herkese açık).
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
