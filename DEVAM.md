@@ -115,9 +115,9 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 ## Dilim 8 (en son): README'nin sıfırdan yazılması ve atıf (2026-12-29, Murat: "şartname" ile bunu kastetti)
 - Sıra: 7 → 9 → 8. README kendi projemize göre yeniden yazılacak; asıl proje sahibine (github.com/techgptoffical/ITACHI) teşekkür/atıf eklenecek. LICENSE ve NOTICE.md korunur.
 
-## İzleme kaydı (2026-12-29, Murat istedi; tasarım onayı bekliyor, 7'den önce)
-- Tasarım aşaması boyunca her şey tek zaman çizelgesine: komut/yazı, yanıt, araç çağrısı ve sonucu, onaylar, tıklama ayrıntısı, hatalar, sürüm; otomatik [SORUN] işareti; "bunu hata olarak işaretle"; günlük paket. Var olanlar: `logs/core.log`, `ledger`, `turns` tabloları.
-- Şifre/anahtar yazılmaz, e-posta ve uzun sayılar maskelenir, şirket içeriği girmez, kayıt depoya konmaz (depo herkese açık).
+## İzleme kaydı (2026-12-29, kodlandı, Murat'ın testi bekleniyor)
+- `Core/Journal.cs`: `data/journal/izleme-GÜN.log`, 14 gün, [SORUN] işareti, maskeleme. Komutlar: "bunu hata olarak işaretle" (ekran görüntüsüyle), "kaydı paketle", "izlemeyi durdur/başlat"; Ayarlar'da anahtar ve düğme. Kayıt depoya konmaz.
+- 7'de: şirket hesabı içeriği canlı ses yanıtlarında da kayda girmeyecek.
 
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
