@@ -77,6 +77,10 @@ public sealed partial class HandsService
         return new(stayed.Count == 0, stayed.Count == 0 ? what : $"{what} Couldn't close: {string.Join(" | ", stayed)}.", stayed.Count == 0);
     }
 
+    /// <summary>The Windows and screen this runs on, for the trace: clicks and places depend on them.</summary>
+    public static string Machine() => $"{Environment.OSVersion.VersionString}; ekran {Win.GetSystemMetrics(0)}x{Win.GetSystemMetrics(1)}, tüm ekranlar {Win.GetSystemMetrics(78)}x{Win.GetSystemMetrics(79)}, {Win.GetSystemMetrics(80)} ekran; ölçek %{GetDpiForSystem() * 100 / 96}";
+    [DllImport("user32.dll")] static extern uint GetDpiForSystem();
+
     /// <summary>Where a thing sits in its window, in percent from the left and the top, so “the third on the right” can be worked out.</summary>
     public static string Place(nint h, Target t) => Win.GetWindowRect(h, out var w) && w.W > 0 && w.H > 0 ? $" @{Math.Clamp((t.Cx - w.Left) * 100 / w.W, 0, 100)},{Math.Clamp((t.Cy - w.Top) * 100 / w.H, 0, 100)}" : "";
 }

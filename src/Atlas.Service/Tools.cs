@@ -36,7 +36,7 @@ public static class Tools
             try
             {
                 var back = await t.Run(a, c);
-                Journal.Write("SONUÇ", $"{t.Name} [{w.ElapsedMilliseconds} ms] {(secret ? $"({back.Length} harf)" : back)}", back.StartsWith("NOT DONE") || back.StartsWith("Sent, but not confirmed"));
+                Journal.Write("SONUÇ", $"{t.Name} [{w.ElapsedMilliseconds} ms] {(secret ? $"({back.Length} harf)" : back)}", Journal.Trouble(t.Name, back));
                 return back;
             }
             catch (Exception e) { Journal.Write("SONUÇ", $"{t.Name} hata: {e.GetType().Name}: {e.Message}", true); throw; }

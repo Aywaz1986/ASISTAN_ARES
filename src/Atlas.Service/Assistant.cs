@@ -184,7 +184,7 @@ public sealed partial class Assistant(Kernel k)
     async Task<Reply> Decided(string id, bool yes, string lang)
     {
         var a = k.Guardian.Decide(id, yes, Origin.Owner);
-        Journal.Write("ONAY", $"cevap: {(yes ? "onaylandı" : "reddedildi")} — {a?.Summary ?? "bekleyen yok"}", a == null);
+        Journal.Write("ONAY", $"cevap: {(yes ? "onaylandı" : "reddedildi")} — {a?.Summary ?? "bekleyen yok"}", a == null || !yes);
         // However it was answered (voice, key, screen), the box for it goes away. One that had already expired goes too.
         k.Pipe.Broadcast("approval.done", new { id }); _sites.TryRemove(id, out _);
         if (a == null) return new(L(lang, "There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।"));

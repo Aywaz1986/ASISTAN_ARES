@@ -22,7 +22,7 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
         // Only the owner's own ATLAS may touch the PC's power. A trial copy runs on borrowed data or another pipe.
         Atlas.Hands.HandsService.InputArmed = true; Atlas.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("ATLAS_DATA") == null && Environment.GetEnvironmentVariable("ATLAS_PIPE") == null;
-        try { var k = new Kernel(Paths.Data); Journal.On = k.Settings.Flag("journal.on", true); Journal.Start(Paths.In("journal", ".")); if (Environment.GetEnvironmentVariable("ATLAS_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
+        try { var k = new Kernel(Paths.Data); Journal.On = k.Settings.Flag("journal.on", true); Journal.Start(Paths.In("journal", ".")); Journal.Write("ORTAM", Atlas.Hands.HandsService.Machine()); if (Environment.GetEnvironmentVariable("ATLAS_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
     }
 }
 
