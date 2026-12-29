@@ -73,3 +73,9 @@ public sealed class FrontPageTests
     [InlineData("youtube.com", false)] [InlineData(null, false)]
     public void Only_the_bare_front_page_of_a_known_site_counts(string? address, bool front) => Assert.Equal(front, Atlas.Core.Guardian.Site.FrontPage(address));
 }
+
+public sealed class PermissionButtonTests
+{
+    [Theory] [InlineData("İzin ver", true)] [InlineData("Engelle", true)] [InlineData("Allow this time", true)] [InlineData("Gönder", false)] [InlineData("İzin ver ve satın al", false)]
+    public void Only_a_permission_answer_may_be_clicked_again(string name, bool answer) => Assert.Equal(answer, Atlas.Hands.HandsService.Permission(name));
+}

@@ -127,6 +127,18 @@ public sealed partial class HandsService(IPointer? pointer = null)
             var own = t.Element != null && t.Kind is not ("row" or "text") && Invoke(t.Element); if (!own && !await Click(t, c)) { pointer?.Clear(); throw new InvalidOperationException("Something is covering it."); } var how = own ? "its own action" : "a click"; _sight = null;
             async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before) return true; } return false; }
             var seen = await Changed(own && t.Kind == "link" ? 10 : 14);
+            // A browser's own permission question may ignore a press made through UI Automation. Its buttons only answer yes or
+            // no, so while the button is still there a real click is safe, after the moment a browser waits before taking input.
+            if (own && t.Kind == "button" && Permission(t.Name) && Web.Contains(Desk.Of(t.Window).App.ToLowerInvariant()))
+            {
+                await Task.Delay(300, c);
+                if (Still(t))
+                {
+                    pointer?.Clear(); await Task.Delay(600, c); if (await Click(t, c, owned: true)) how = "a click"; await Task.Delay(500, c);
+                    if (Still(t)) return new(false, $"I couldn't press {short_}: the browser didn't take it. Please click it yourself.", Evidence: new { t.Name, t.Kind, how, at = new { x = t.Cx, y = t.Cy } });
+                }
+                seen = true;
+            }
             // Some pages only answer a real click. Opening the same link again is harmless; pressing a button twice might not be.
             if (!seen && own && t.Kind is ("link" or "item") && Still(t) && await Click(t, c)) { how = "a click"; seen = await Changed(14); }
             pointer?.Clear();
@@ -198,6 +210,10 @@ public sealed partial class HandsService(IPointer? pointer = null)
         try { var r = t.Element.CurrentBoundingRectangle; return t.Element.CurrentName == t.Name && t.Element.CurrentIsEnabled != 0 && Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6; } catch (COMException) { return false; }
     }
 
+    static readonly string[] Answers = ["İzin ver", "Engelle", "Bu kez izin ver", "Bu defa izin ver", "Siteyi ziyaret ederken izin ver", "Her ziyarette izin ver", "Asla izin verme", "Allow", "Block", "Allow this time", "Allow on every visit", "Allow while visiting the site", "Never allow"];
+    /// <summary>Whether this is one of the answers on a browser's permission question.</summary>
+    public static bool Permission(string name) => Answers.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
+
     static bool Invoke(IUIAutomationElement e)
     {
         try
@@ -211,11 +227,11 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return false;
     }
 
-    static async Task<bool> Click(Target t, CancellationToken c)
+    static async Task<bool> Click(Target t, CancellationToken c, bool owned = false)
     {
         if (!await Desk.Focus(t.Window, c)) return false; var p = new Point { X = t.Cx, Y = t.Cy }; var free = false;
         // Something small may lie over its middle while the rest of it can still be pressed.
-        foreach (var (fx, fy) in new[] { (.5, .5), (.25, .5), (.75, .5), (.12, .5), (.5, .25), (.5, .75) }) { p = new() { X = t.X + (int)(t.W * fx), Y = t.Y + (int)(t.H * fy) }; if (free = Win.GetAncestor(Win.WindowFromPoint(p), 2) == t.Window) break; }
+        foreach (var (fx, fy) in new[] { (.5, .5), (.25, .5), (.75, .5), (.12, .5), (.5, .25), (.5, .75) }) { p = new() { X = t.X + (int)(t.W * fx), Y = t.Y + (int)(t.H * fy) }; var hit = Win.WindowFromPoint(p); if (free = Win.GetAncestor(hit, 2) == t.Window || owned && Win.GetAncestor(hit, 3) == t.Window) break; } // a browser draws its questions in a window of its own
         if (!free) return false; // another window is on top there
         Win.GetCursorPos(out var home); int vx = Win.GetSystemMetrics(76), vy = Win.GetSystemMetrics(77), vw = Win.GetSystemMetrics(78), vh = Win.GetSystemMetrics(79);
         var m = new Win.MOUSEINPUT { X = (int)(((p.X - vx) * 65536L + vw / 2) / vw), Y = (int)(((p.Y - vy) * 65536L + vh / 2) / vh), Flags = 0xC001 };
