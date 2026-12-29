@@ -14,6 +14,7 @@ Murat ATLAS'ta "kaydı paketle" deyip masaüstündeki zip'i sohbete atar. Ayrıc
 4. CI yeşil olmadan bitti denmez; sohbete bulgu tablosu, güncelleme komutu ve test listesi yazılır. main'e yalnız Murat'ın testi başarılıysa alınır.
 5. Kayıtta eksik bilgi yüzünden neden bulunamıyorsa kayda o bilgi eklenir.
 6. Günlük dosyaları depoya konmaz (depo herkese açık).
+7. Geliştirme süresince kayıtta e-posta ve numaralar açık yazılır (Murat, 2026-12-29); şifre ve anahtarlar gizli, mail/hafıza içeriği kayıt dışı. SON KULLANIMA GEÇMEDEN `Journal.Building = false` yapılır.
 
 Aramalar yeni sekmede açılmaya devam eder (Murat, 2026-12-29).
 Güncel çalışma dalı: `dilim/6.2-site-izni` (main'e alınmadı; izleme kaydı ve hata süzgeci bu daldadır, DEVAM.md'nin güncel hali de orada).
