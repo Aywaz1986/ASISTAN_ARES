@@ -5,6 +5,19 @@ Depo: `Aywaz1986/ASISTAN_ARES` (2026-12-24'te ITACHI_derleme'den kopyalandı; ba
 Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo tasarımı kalır. Testleri Murat yapar.
 Ücretsiz plan: bir sohbette tek dilim.
 
+## Murat günlük dosyası attığında (kalıcı talimat, 2026-12-29)
+
+Murat ATLAS'ta "kaydı paketle" deyip masaüstündeki zip'i sohbete atar. Ayrıca bir şey söylemese de:
+1. Zip'i aç; önce `hatalar.txt` (hata süzgeci) baştan sona okunur, sonra `izleme-*.log`, `core.log` ve varsa `isaret-*.png`.
+2. Süzgeçle yetinme: tam kayıtta süzgecin kaçırdığı hatalar da aranır (yapıldı denip yapılmayan iş, yanlış anlaşılan söz, gereksiz onay, yavaşlık, yinelenen istek).
+3. Bulunan BÜTÜN hatalar listelenir (zaman, ne oldu, neden) ve hepsi giderilir; giderilemeyen açıkça söylenir.
+4. CI yeşil olmadan bitti denmez; sohbete bulgu tablosu, güncelleme komutu ve test listesi yazılır. main'e yalnız Murat'ın testi başarılıysa alınır.
+5. Kayıtta eksik bilgi yüzünden neden bulunamıyorsa kayda o bilgi eklenir.
+6. Günlük dosyaları depoya konmaz (depo herkese açık).
+
+Aramalar yeni sekmede açılmaya devam eder (Murat, 2026-12-29).
+Güncel çalışma dalı: `dilim/6.2-site-izni` (main'e alınmadı; izleme kaydı ve hata süzgeci bu daldadır, DEVAM.md'nin güncel hali de orada).
+
 ## Sonraya notlar (Murat, 2026-12-27)
 
 - Proje tamamlanınca kendi projemize göre `README.md` yazılacak; asıl proje sahibine (github.com/techgptoffical/ITACHI) teşekkür/atıf eklenecek.
