@@ -74,6 +74,8 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 - Hata (2026-12-29, Murat testi): "YouTube aç" onay istedi (veri paylaşımı sayılmış), sesli "onaylıyorum" işi sürdürmedi. Düzeltildi (6.2 dalı, CI 970/970): bilinen sitenin ana sayfası onaysız açılır; yalnız ekrandan onaylanabilen işlerde kart ve canlı ses bunu söyler. Yeniden test bekliyor.
 
+- Tıklama örneği (2026-12-29): Chrome izin penceresindeki "İzin ver"e basmış gibi görünüp basmıyordu. Düzeltme (6.2 dalı): düğme duruyorsa bekleyip gerçek tıklama; yine duruyorsa "basamadım" der. Neden kesin değil, Murat'ın testi bekleniyor. Genel tıklama sorunu açık.
+
 ## 6.2 için hazırlık (2026-12-28)
 Durum: 6.1 `dilim/6.1-enter-ve-klasor` dalında, CI yeşil (934/934), main'de değil, Murat'ın testi bekleniyor. Önce test sonucu; başarılıysa main'e al, sonra main'den `dilim/6.2-site-izni`. Tasarım onaylı (yukarıda).
 
