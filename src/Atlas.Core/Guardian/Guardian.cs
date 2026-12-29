@@ -140,6 +140,8 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         return db.Scalar("SELECT mode FROM grants WHERE capability='input.act' AND scope=$site AND (expires IS NULL OR expires>$now)", new { site = Site.Scope + site, now = clock.Now }) as string;
     }
 
+    /// <summary>Whether the owner has switched this site off.</summary>
+    public bool SiteBlocked(string site) => db.Scalar("SELECT 1 FROM grants WHERE capability='input.act' AND scope=$site AND mode='never' AND (expires IS NULL OR expires>$now)", new { site = Site.Scope + site, now = clock.Now }) != null;
     bool AnySiteBlocked() => db.Scalar("SELECT 1 FROM grants WHERE capability='input.act' AND scope LIKE 'site:%' AND mode='never' AND (expires IS NULL OR expires>$now)", new { now = clock.Now }) != null;
 
     string? Grant(Capability cap, string args)

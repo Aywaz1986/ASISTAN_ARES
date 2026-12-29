@@ -76,7 +76,7 @@ public static class TurkishCommands
         R("keys", @"sonraki sekme(?:ye gec)?", ("act", "next tab")),
         R("keys", @"onceki sekme(?:ye gec)?", ("act", "previous tab")),
         R("keys", @"(?:geri git|onceki sayfaya don)", ("act", "go back")),
-        R("keys", @"sayfayi yenile", ("act", "page")),
+        R("keys", @"(?:bu )?(?:sayfayi|sekmeyi) (?:bir )?(?:yenile(?:r misin|yin)?|yeniden yukle|tazele)", ("act", "page")),
         R("keys", @"tam ekran(?: yap| ac)?", ("act", "full screen")),
 
         R("power", $@"(?:bilgisayari|pc'yi) {Close}", ("op", "shut down")),

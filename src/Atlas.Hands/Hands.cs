@@ -121,8 +121,9 @@ public sealed partial class HandsService(IPointer? pointer = null)
             Guard(t.Window); if (!await Desk.Focus(t.Window, c)) return new(false, "I couldn't bring that window to the front."); var short_ = t.Name.Length > 70 ? t.Name[..68].TrimEnd() + "…" : t.Name; var before = Snapshot(t.Window); var title = Win.Title(t.Window); var input = Win.LastInput();
             if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); }
             if (Win.LastInput() != input) { pointer?.Clear(); return new(false, "You took over, so I stopped."); }
-            if (!Still(t) && await Task.Run(() => Again(t), c) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
-            if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
+            if (!Still(t) && (Here(t) ?? await Task.Run(() => Again(t), c)) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
+            if (!Still(t) && Here(t) is { } now) t = now; // still the same thing, only the page is moving under it
+            else if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
             c.ThrowIfCancellationRequested(); pointer?.Press();
             var own = t.Element != null && t.Kind is not ("row" or "text") && Invoke(t.Element); if (!own && !await Click(t, c)) { pointer?.Clear(); throw new InvalidOperationException("Something is covering it."); } var how = own ? "its own action" : "a click"; _sight = null;
             async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before) return true; } return false; }
@@ -207,6 +208,14 @@ public sealed partial class HandsService(IPointer? pointer = null)
     /// <summary>Names are stored with their spacing tidied, so a live name has to be tidied the same way before the two are compared.</summary>
     public static bool Same(string? live, string seen) => Tidy(live) == Tidy(seen);
     static string Tidy(string? name) => string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The very same element where it is now, whatever the page has moved, as long as it still goes by the same name.</summary>
+    static Target? Here(Target t)
+    {
+        if (t.Element == null) return null;
+        try { var r = t.Element.CurrentBoundingRectangle; return Same(t.Element.CurrentName, t.Name) && t.Element.CurrentIsEnabled != 0 && t.Element.CurrentIsOffscreen == 0 && r.right > r.left && r.bottom > r.top ? t with { X = r.left, Y = r.top, W = r.right - r.left, H = r.bottom - r.top } : null; }
+        catch (COMException) { return null; }
+    }
 
     static bool Still(Target t)
     {

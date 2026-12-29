@@ -69,6 +69,7 @@ public static partial class Replies
         S(@"Checking the weather", "Hava durumuna bakılıyor"), S(@"Looking at the screen", "Ekrana bakılıyor"), S(@"Preparing your workspace", "Çalışma alanınız hazırlanıyor"),
         S(@"Finding (.+)", "$1 aranıyor"), S(@"Looking for (.+)", "$1 aranıyor"), S(@"Removing pauses from (.+)", "$1 içindeki duraklamalar siliniyor"),
         S(@"Writing subtitles for (.+)", "$1 için altyazı yazılıyor"), S(@"Writing subtitles, (.+)", "Altyazı yazılıyor, $1"), S(@"Writing from (\d+) sources", "$1 kaynaktan yazılıyor"), S(@"Weighing (\d+) signals", "$1 işaret değerlendiriliyor"),
+        S(@"Working the browser", "Tarayıcıda işlem yapılıyor"),
         S(@"Checking the claims", "İddialar kontrol ediliyor"), S(@"Choosing the best match", "En uygunu seçiliyor"), S(@"Gathering sources", "Kaynaklar toplanıyor"), S(@"Opening (.+)", "$1 açılıyor"), S(@"Pressing “(.+)”", "“$1” basılıyor"),
         // approvals and permission
         S(@"(.+)\? I need your approval\.", m => $"{Question(G(m, 1))} Onayınız gerekiyor."),

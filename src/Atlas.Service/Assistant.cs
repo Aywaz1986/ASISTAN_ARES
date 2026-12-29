@@ -116,10 +116,16 @@ public sealed partial class Assistant(Kernel k)
             {
                 var site = await HandsService.SiteAt(h, c) ?? ""; a["site"] = site; args = a; if (site.Length > 0) summary += $" ({site})";
                 var go = f;
-                f = async x => (await HandsService.SiteAt(h, x) ?? "") == site ? await go(x) : new(false, "The site changed, so I didn't do it.");
+                f = async x =>
+                {
+                    var now = await HandsService.SiteAt(h, x) ?? "";
+                    // An address that couldn't be read the first time may be readable now: that is not a change, unless the site is switched off.
+                    if (now == site || site.Length == 0 && !k.Guardian.SiteBlocked(now)) return await go(x);
+                    Log.Info(now.Length == 0 ? "press not done: the address could not be read again" : "press not done: the site changed"); return new(false, "The site changed, so I didn't do it.");
+                };
             }
         }
-        var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary);
+        var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (!o.Ok && capability == "input.act") Log.Info("press not done: " + o.Message); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary);
         if (o.Approval is { } id)
         {
             _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; var site = k.Guardian.SiteToAllow(q); if (site != null) _sites[id] = site; k.Sound("warn");

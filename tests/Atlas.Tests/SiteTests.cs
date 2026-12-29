@@ -88,3 +88,21 @@ public sealed class SameNameTests
     [InlineData("Huawei Watch GT 7", "Huawei Watch GT 7 Pro", false)]
     public void A_link_is_the_same_thing_however_its_name_is_spaced(string live, string seen, bool same) => Assert.Equal(same, Atlas.Hands.HandsService.Same(live, seen));
 }
+
+public sealed class BrowserToolTests
+{
+    [Theory] [InlineData("refresh", "f5")] [InlineData("back", "alt+left")] [InlineData("new_tab", "ctrl+t")] [InlineData("close_window", null)]
+    public void The_browser_tool_presses_only_navigation_keys(string what, string? keys) => Assert.Equal(keys, Atlas.Service.Tools.BrowserKeys(what));
+
+    [Theory] [InlineData("sayfayı yenile")] [InlineData("bu sayfayı yeniler misin")] [InlineData("sayfayı yeniden yükle")]
+    public void Asking_to_refresh_in_Turkish_presses_refresh(string said)
+    {
+        var i = Atlas.Core.Mind.Router.Read(said); Assert.Equal("keys", i?.Name); Assert.Equal("page", i!["act"]);
+    }
+
+    [Fact] public void Only_a_switched_off_site_counts_as_blocked()
+    {
+        using var r = new Rig(); r.Guardian.SetGrant("input.act", "site:bank.example", "never", Origin.Owner);
+        Assert.True(r.Guardian.SiteBlocked("bank.example")); Assert.False(r.Guardian.SiteBlocked("example.com")); Assert.False(r.Guardian.SiteBlocked(""));
+    }
+}
