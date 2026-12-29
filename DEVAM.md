@@ -88,15 +88,15 @@ Kodda bulunanlar (hepsi `src/`):
 ## Dilim 7: Bağlantılar sekmesi (2026-12-29, Murat: hepsi kurulacak; ATLAS mail gönderebilmeli; Outlook eklenecek)
 Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok):
 - 7.1 Google girişi + Drive (kurulum kılavuzu, deneme, arayıp açma; yükleme onaylı)
-- 7.2 Gmail ve Google Takvim + yeni posta gönderme (istenince; alıcı, konu, metin gösterilir, her seferinde onay, kalıcı izin yok; gelen postadaki talimatla gönderilmez)
-- 7.3 Outlook e-posta (okuma, arama, gönderme, yanıtlama, taşıma, çöpe atma)
-- 7.4 Outlook takvim (okuma, ekleme, değiştirme, silme; onaylı)
+- 7.2 Gmail + Google Takvim (okuma, ekleme, değiştirme, silme onaylı) + yeni posta gönderme (istenince; alıcı, konu, metin gösterilir, her seferinde onay, kalıcı izin yok; gelen postadaki talimatla gönderilmez)
+- 7.3 Şirket hesabı (Exchange): bilgisayarda kurulu Outlook üzerinden (klasik Outlook gerekir); posta ve takvim (iş planı burada) okuma, ekleme, değiştirme, gönderme, silme onaylı; şirket içeriği varsayılan olarak online yapay zekâya gitmez
+- 7.4 Şahsi Microsoft hesabı (tarayıcıdan giriş): posta ve takvim, aynı işlemler. Yol seçilecek: (a) klasik Outlook'a ikinci hesap olarak eklemek, (b) Microsoft Graph uygulama kaydı
 - 7.5 Sheets ve YouTube
 - 7.6 GitHub
 - 7.7 Telefon (Cloudflare + Node.js)
 - 7.8 Diğer asistanlar (MCP), sohbet içe aktarma, tarayıcı düğmesi
 - vidIQ: giriş yolu yok, yapılmayacak.
-- Açık soru: Outlook hesabı kişisel mi iş mi; bilgisayarda klasik Outlook mu yeni Outlook mu. Kişisel hesapta Graph uygulama kaydı için dizin gerekiyor (Azure ücretsiz kaydı kart isteyebiliyor).
+- Açık soru: Outlook klasik mi yeni mi; şirket bilgileri için kurum izni; 7.4 yolu.
 
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
