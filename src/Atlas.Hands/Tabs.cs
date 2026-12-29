@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Atlas.Core.Guardian;
+using Atlas.Core.Mind;
 using Interop.UIAutomationClient;
 
 namespace Atlas.Hands;
