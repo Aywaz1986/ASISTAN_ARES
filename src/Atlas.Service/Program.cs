@@ -41,6 +41,7 @@ public sealed class Host : IDisposable
         k.On("voice.preview", _ => Task.FromResult<object?>(new { problem = k.Voice?.Preview() ?? "" }));
         k.On("dismissed", _ => { k.Voice?.Hush(); k.Keeper.Dismiss(); return Done; });
         k.On("approve", async a => Shown(await k.Assistant.Decide(a.Str("id")!, true))); k.On("decline", async a => Shown(await k.Assistant.Decide(a.Str("id")!, false)));
+        k.On("approve.site", async a => Shown(await k.Assistant.AllowSite(a.Str("id")!)));
         k.On("tasks", _ => Task.FromResult<object?>(k.Assistant.Board())); k.On("tasks.do", async a => new { said = await k.Assistant.Manage(a.Str("op") ?? "", a.Str("id"), a.Str("value")) });
         k.On("panels", a => { k.Panels = (int)(a.Num("n") ?? -1); return Done; }); k.On("warm", _ => { k.Local.Warm(); return Done; }); k.On("continue", async _ => await k.Assistant.Ask("continue", "typed"));
         // The owner clicked a tab or a card in the explainer, or closed it.

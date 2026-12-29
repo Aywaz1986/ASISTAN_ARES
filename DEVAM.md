@@ -68,6 +68,7 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 ## 6.2 durumu (2026-12-29)
 - [ ] `dilim/6.2-site-izni` (6.1 dalının üzerine açıldı; 6.1 henüz main'de değil). Kodlandı, Murat'ın testi bekleniyor. 6.1 ile birlikte main'e alınabilir.
+- [ ] 6.3 (aynı dalda): onay kartında "Bu sitede hep izin ver". 6.1+6.2+6.3 birlikte test edilecek.
 - Tıklama sorunu açık: Murat'tan örnek (sayfa, söylenen cümle, ATLAS'ın yaptığı, logs\core.log) istendi.
 
 ## 6.2 için hazırlık (2026-12-28)

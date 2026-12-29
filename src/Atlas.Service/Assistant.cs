@@ -122,13 +122,23 @@ public sealed partial class Assistant(Kernel k)
         var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary);
         if (o.Approval is { } id)
         {
-            _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; k.Sound("warn");
-            return new(L(lang, $"{summary}? I need your approval.", $"{summary}? Aapki permission chahiye.", $"{summary}? आपकी अनुमति चाहिए।"), new("notice", [new Ask(id, summary + "?", detail ?? o.Message)], null, 90), lang, Approval: id);
+            _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; var site = k.Guardian.SiteToAllow(q); if (site != null) _sites[id] = site; k.Sound("warn");
+            return new(L(lang, $"{summary}? I need your approval.", $"{summary}? Aapki permission chahiye.", $"{summary}? आपकी अनुमति चाहिए।"), new("notice", [new Ask(id, summary + "?", detail ?? o.Message, site)], null, 90), lang, Approval: id);
         }
         if (o.Ok && undo != null) _undo.Push((summary, undo));
         if (o.Ok && o.Verified) k.Sound("done"); else if (!o.Ok) k.Sound("error"); // the completion tone means verified, nothing less
         var said = lang == "tr" ? Atlas.Core.Replies.Turkish(o.Message) : o.Message;
         return new(said, Note(said, o.Ok ? o.Verified ? "normal" : "quiet" : "warn", 5), lang, Ok: o.Ok);
+    }
+
+    /// <summary>Sites the waiting cards offer to always allow.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _sites = new();
+
+    /// <summary>The button on the card: approves this once and remembers the site. Only the screen reaches it; a spoken yes never does.</summary>
+    public Task<Reply> AllowSite(string id, string lang = "en")
+    {
+        if (_sites.TryGetValue(id, out var site) && k.Guardian.Pending().Any(p => p.Id == id)) k.Guardian.SetGrant("input.act", Atlas.Core.Guardian.Site.Scope + site, "always", Origin.Owner);
+        return Decide(id, true, lang);
     }
 
     public async Task<Reply> Decide(string id, bool yes, string lang = "en")
@@ -140,7 +150,7 @@ public sealed partial class Assistant(Kernel k)
     {
         var a = k.Guardian.Decide(id, yes, Origin.Owner);
         // However it was answered (voice, key, screen), the box for it goes away. One that had already expired goes too.
-        k.Pipe.Broadcast("approval.done", new { id });
+        k.Pipe.Broadcast("approval.done", new { id }); _sites.TryRemove(id, out _);
         if (a == null) return new(L(lang, "There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।"));
         if (!yes) { _resume.TryRemove(id, out _); _rest = null; Answered(a, false, false, ""); return new(L(lang, "Understood. I won't.", "Theek hai, nahi karunga.", "ठीक है, नहीं करूँगा।")); }
         if (!_resume.TryRemove(id, out var go)) return new(L(lang, "That approval is from before I restarted, so please ask me again.", "Main restart hua tha, please dobara boliye.", "मैं दोबारा शुरू हुआ था, कृपया फिर से कहिए।"));
@@ -151,7 +161,7 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>After an answer: the next waiting question comes up, and the voice that asked is told how it ended so it can carry on.</summary>
     void Answered(Approval a, bool yes, bool ok, string result)
     {
-        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [new Ask(next.Id, next.Summary + "?", next.Reason)], null, 90)); }
+        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [new Ask(next.Id, next.Summary + "?", next.Reason, _sites.GetValueOrDefault(next.Id))], null, 90)); }
         if (a.Origin == Origin.Model) k.Voice?.Settled(a.Summary, yes, ok, result);
     }
 

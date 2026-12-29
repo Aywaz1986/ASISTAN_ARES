@@ -103,6 +103,14 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         return new(Verdict.Ask, enter && grant == "always" ? "That presses Enter, which can send, so standing permission doesn't cover it." : weighty && grant == "always" ? "That button is a weighty one, so standing permission doesn't cover it." : "This changes something, so it needs your OK.");
     }
 
+    /// <summary>The site the card may offer to always allow: only where standing permission would really spare the next question.</summary>
+    public string? SiteToAllow(ActionRequest r)
+    {
+        if (!Capabilities.All.TryGetValue(r.Capability, out var cap) || r.Tainted || r.Origin == Origin.External || Mode == Autonomy.Observer) return null;
+        var args = Canonical(r.Args);
+        return SiteIn(cap, args) is { Length: > 0 } site && !WeightyPress(cap, args) && !Submits(cap, args) && SiteGrant(cap, args, site) == null ? site : null;
+    }
+
     static bool WeightyPress(Capability cap, string args)
     {
         if (cap.Id != "input.act" || !args.StartsWith('{')) return false;

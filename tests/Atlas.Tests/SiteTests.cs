@@ -43,6 +43,19 @@ public sealed class SiteTests
         Assert.Equal(Verdict.Allow, Judge(r, "docs.google.com", Origin.Owner));
     }
 
+    [Fact] public void The_card_offers_the_site_only_when_that_would_help()
+    {
+        using var r = new Rig();
+        ActionRequest Press(string label, string site = "docs.google.com", bool tainted = false) => new("input.act", new Dictionary<string, string> { ["app"] = "Google Chrome", ["press"] = label, ["site"] = site }, Origin.Model, "spoken", "Press", tainted);
+        Assert.Equal("docs.google.com", r.Guardian.SiteToAllow(Press("Yorum")));
+        Assert.Null(r.Guardian.SiteToAllow(Press("Gönder")));
+        Assert.Null(r.Guardian.SiteToAllow(Press("Yorum", "")));
+        Assert.Null(r.Guardian.SiteToAllow(Press("Yorum", tainted: true)));
+        Assert.Null(r.Guardian.SiteToAllow(new("input.act", new Dictionary<string, string> { ["app"] = "Google Chrome", ["type"] = "a\n", ["site"] = "docs.google.com" }, Origin.Model, "spoken", "Type")));
+        r.Guardian.SetGrant("input.act", "site:docs.google.com", "always", Origin.Owner);
+        Assert.Null(r.Guardian.SiteToAllow(Press("Yorum")));
+    }
+
     [Fact] public void Only_a_site_address_can_be_added()
     {
         using var r = new Rig();

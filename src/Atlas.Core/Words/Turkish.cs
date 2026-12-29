@@ -86,6 +86,7 @@ public static partial class L
         ["Allowed for one app or site"] = "Tek bir uygulama veya siteye verilen izinler",
         ["Remove"] = "Kaldır",
         ["Sites"] = "Siteler",
+        ["Always allow on this site"] = "Bu sitede hep izin ver",
         ["Permission to click, type and close tabs, one site at a time. “Always” above doesn't cover browsers."] = "Tıklama, yazma ve sekme kapatma izni, site site. Yukarıdaki “Her zaman” tarayıcıları kapsamaz.",
         ["Add a site to always allow"] = "Her zaman izin verilecek site ekle",
         ["Add a site to never allow"] = "Asla izin verilmeyecek site ekle",
