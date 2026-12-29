@@ -119,6 +119,8 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - `Core/Journal.cs`: `data/journal/izleme-GÜN.log`, 14 gün, [SORUN] işareti, maskeleme. Komutlar: "bunu hata olarak işaretle" (ekran görüntüsüyle), "kaydı paketle", "izlemeyi durdur/başlat"; Ayarlar'da anahtar ve düğme. Kayıt depoya konmaz.
 - 7'de: şirket hesabı içeriği canlı ses yanıtlarında da kayda girmeyecek.
 
+- İlk izleme kaydından (2026-12-29 13:51): canlı seste izleme aracı yoktu (eklendi: `trace_log`); kapatılan sekme söyleyişleri; yeni sekmede "geri" bilgisi; "Google'da ara" claude.ai kutusuna yazmıştı (arama artık adresle); Vodafone izin düğmesine basamadı (tıklama zamanlaması değişti, doğrulanmadı). Sekme geri açma olayı kayıtta yok, yeniden denenecek.
+
 ## 6 için hazırlık
 - İstek: uygulamaya verilen izin yerine site bazında izin (örnek: tarayıcıda bir siteye izin vermek öteki siteleri kapsamasın).
 - Bulgu (1.x): izin uygulama bazında, site bazında değil; kodda Balanced ile Autonomous arasında fark görülmedi. Açık kalan: Enter ile gönderme kalıcı izinle sorulmuyor (1.3).
