@@ -78,6 +78,8 @@ Kişisel kullanım. Türkçe birincil, İngilizce ikincil. Sharingan/Mangekyo ta
 
 - İzin penceresi düzeltmesini Murat doğruladı (2026-12-29). Yeni örnek: Google Görseller'de bağlantıya "yeri değişti" deyip basmıyordu. Neden: ad sadeleştirilip saklanıyor, ham adla karşılaştırılıyordu (`Hands.cs` `Still`). Düzeltildi; Murat'ın testi bekleniyor.
 
+- Test (2026-12-29, core.log): "sayfayı yenile" ana sayfayı açıyordu (sesli asistanda yenileme aracı yoktu) ve "içerik değişti, tıklayamadım" uyarısı. Eklendi: `browser` aracı, yeni yenileme söyleyişleri, hareket eden öğeyi izleme, başarısız tıklama kayda yazılıyor. Murat'ın testi bekleniyor.
+
 ## 6.2 için hazırlık (2026-12-28)
 Durum: 6.1 `dilim/6.1-enter-ve-klasor` dalında, CI yeşil (934/934), main'de değil, Murat'ın testi bekleniyor. Önce test sonucu; başarılıysa main'e al, sonra main'den `dilim/6.2-site-izni`. Tasarım onaylı (yukarıda).
 
