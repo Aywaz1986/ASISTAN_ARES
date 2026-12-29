@@ -62,3 +62,14 @@ public sealed class SiteTests
         Assert.Throws<ArgumentException>(() => r.Guardian.SetGrant("input.act", "site:merhaba", "always", Origin.Owner));
     }
 }
+
+public sealed class FrontPageTests
+{
+    [Theory]
+    [InlineData("https://www.youtube.com", true)] [InlineData("https://youtube.com/", true)] [InlineData("https://mail.google.com", true)]
+    [InlineData("http://youtube.com", false)] [InlineData("https://youtube.com/watch?v=1", false)] [InlineData("https://www.google.com/search?q=secret", false)]
+    [InlineData("https://youtube.com/?", false)] [InlineData("https://youtube.com/#secret", false)] [InlineData("https://secret.youtube.com", false)]
+    [InlineData("https://secret@youtube.com", false)] [InlineData("https://youtube.com:444", false)] [InlineData("https://youtube.com.evil.example", false)]
+    [InlineData("youtube.com", false)] [InlineData(null, false)]
+    public void Only_the_bare_front_page_of_a_known_site_counts(string? address, bool front) => Assert.Equal(front, Atlas.Core.Guardian.Site.FrontPage(address));
+}

@@ -584,7 +584,7 @@ public static partial class L
         ["Needs your approval"] = "Onayınız gerekiyor",
         ["Approve"] = "Onayla",
         ["Decline"] = "Reddet",
-        ["or say yes or no"] = "ya da sesle söyleyin",
+        ["or say yes or no"] = "ya da sesle söyleyin", ["or Ctrl+Alt+Y"] = "ya da Ctrl+Alt+Y",
         ["Stopped at a problem"] = "Bir sorunda durdu",
         ["Stopped"] = "Durduruldu",
         ["Computer task"] = "Bilgisayar görevi",

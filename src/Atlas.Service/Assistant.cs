@@ -123,7 +123,7 @@ public sealed partial class Assistant(Kernel k)
         if (o.Approval is { } id)
         {
             _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; var site = k.Guardian.SiteToAllow(q); if (site != null) _sites[id] = site; k.Sound("warn");
-            return new(L(lang, $"{summary}? I need your approval.", $"{summary}? Aapki permission chahiye.", $"{summary}? आपकी अनुमति चाहिए।"), new("notice", [new Ask(id, summary + "?", detail ?? o.Message, site)], null, 90), lang, Approval: id);
+            return new(L(lang, $"{summary}? I need your approval.", $"{summary}? Aapki permission chahiye.", $"{summary}? आपकी अनुमति चाहिए।"), new("notice", [new Ask(id, summary + "?", detail ?? o.Message, site, Capabilities.All[capability].Risk == Risk.Irreversible)], null, 90), lang, Approval: id);
         }
         if (o.Ok && undo != null) _undo.Push((summary, undo));
         if (o.Ok && o.Verified) k.Sound("done"); else if (!o.Ok) k.Sound("error"); // the completion tone means verified, nothing less
@@ -133,6 +133,14 @@ public sealed partial class Assistant(Kernel k)
 
     /// <summary>Sites the waiting cards offer to always allow.</summary>
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _sites = new();
+
+    /// <summary>True when these words say yes to a question that only the screen or the keyboard may approve.</summary>
+    public bool VoiceCannotApprove(string heard)
+    {
+        if ((Router.Read(heard.Trim())?.Name ?? Answering(heard)) != "approve") return false;
+        var p = k.Guardian.Pending(); var one = p.FirstOrDefault(x => x.Id == _lastPending) ?? (p.Count == 1 ? p[0] : null);
+        return one != null && Capabilities.All[one.Capability].Risk == Risk.Irreversible;
+    }
 
     /// <summary>The button on the card: approves this once and remembers the site. Only the screen reaches it; a spoken yes never does.</summary>
     public Task<Reply> AllowSite(string id, string lang = "en")
@@ -161,7 +169,7 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>After an answer: the next waiting question comes up, and the voice that asked is told how it ended so it can carry on.</summary>
     void Answered(Approval a, bool yes, bool ok, string result)
     {
-        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [new Ask(next.Id, next.Summary + "?", next.Reason, _sites.GetValueOrDefault(next.Id))], null, 90)); }
+        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [new Ask(next.Id, next.Summary + "?", next.Reason, _sites.GetValueOrDefault(next.Id), Capabilities.All[next.Capability].Risk == Risk.Irreversible)], null, 90)); }
         if (a.Origin == Origin.Model) k.Voice?.Settled(a.Summary, yes, ok, result);
     }
 

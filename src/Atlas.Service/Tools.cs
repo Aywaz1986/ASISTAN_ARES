@@ -129,7 +129,7 @@ public static class Tools
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(own ? exe : "ms-settings:") { UseShellExecute = !own })?.Dispose(); return own ? "ATLAS's own settings window is open." : "Windows settings are open.";
                 }
                 var r = await Act("app.launch", new { app = x }, $"Open {x}", t => k.Hands.Open(x, t), c); if (Desk.Find(x) is { } w) run.On(w.Handle); return r; }),
-            new("page_open", "Open a web page in the owner's browser.", Obj(new { url = S("full address") }, "url"), (e, c) => { var u = Need(e, "url"); return Act(run.MayVisit(u) ? "url.open" : "data.share", new { host = Atlas.Core.Guardian.Site.Of(u) ?? u, url = u }, $"Open {u}", t => k.Hands.Browse(u, t), c); }),
+            new("page_open", "Open a web page in the owner's browser.", Obj(new { url = S("full address") }, "url"), (e, c) => { var u = Need(e, "url"); return Act(run.MayVisit(u) || Atlas.Core.Guardian.Site.FrontPage(u) ? "url.open" : "data.share", new { host = Atlas.Core.Guardian.Site.Of(u) ?? u, url = u }, $"Open {u}", t => k.Hands.Browse(u, t), c); }),
             new("screen_look", "See inside any open app: its title and a numbered list of every button, link, chat, message, file name, text and field visible now. Use it before pressing, and whenever they ask what is on screen. Name the app whenever they mention one, such as WhatsApp. Look again after scrolling or pressing.", Obj(new { app = S("only if they named another open window") }), async (e, c) =>
             {
                 var f = Where(e); return f == null ? Absent(e) : Down(f) ?? Seen(await k.Hands.Look(f.Handle, c, true, true));
