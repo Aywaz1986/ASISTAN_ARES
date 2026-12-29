@@ -51,7 +51,7 @@ public static class Tools
     {
         if (words.Length == 0) return false;
         if (System.Text.RegularExpressions.Regex.IsMatch(words, @"(?i)(?<!\w)(sol|sağ|üst|alt|ön|arka|birinci|ikinci|üçüncü|ilk|son|diğer|öbür|öteki|hepsi|tüm|ikisi|bu(?!\w)|şu(?!\w)|left|right|both|all|other|first|second|this)")) return false;
-        static string[] Parts(string t) => [.. Atlas.Core.Mind.Match.Norm(t.Replace('_', ' ').Replace('-', ' ')).Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+        static string[] Parts(string t) => [.. Match.Norm(t.Replace('_', ' ').Replace('-', ' ')).Split(' ', StringSplitOptions.RemoveEmptyEntries)];
         var said = Parts(words).ToHashSet(); var common = Parts(app).Concat(others.SelectMany(Parts)).ToHashSet();
         // A word of this window's title that the others don't have, and that they said, names it.
         return !Parts(title).Any(p => p.Length >= 3 && said.Contains(p) && !common.Contains(p));

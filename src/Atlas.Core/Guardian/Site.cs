@@ -28,7 +28,8 @@ public static class Site
             if (two[0] == key && query == null) query = Uri.UnescapeDataString(two[1].Replace('+', ' '));
             else if (!(two[0] is "udm" or "tbm" && two[1] is "2" or "isch")) return false;
         }
-        static string Squash(string t) => new([.. Atlas.Core.Mind.Match.Norm(t).Where(char.IsLetterOrDigit)]);
+        // Letters and digits only, lower case, Turkish letters as their plain forms: speech and address spell them differently.
+        static string Squash(string t) => new([.. t.Replace('İ', 'i').ToLowerInvariant().Select(c => c switch { 'ç' => 'c', 'ğ' => 'g', 'ı' => 'i', 'ö' => 'o', 'ş' => 's', 'ü' => 'u', 'â' => 'a', 'î' => 'i', 'û' => 'u', _ => c }).Where(char.IsLetterOrDigit)]);
         var q = Squash(query ?? ""); return q.Length >= 2 && Squash(words).Contains(q);
     }
 
