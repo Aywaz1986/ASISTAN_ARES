@@ -68,6 +68,8 @@ A Drive upload sends the whole file to your own Google Drive, only after you app
 
 Sending mail and every change to the calendar need a fresh approval of the exact text, addresses and times shown; neither can be allowed for good. A message too long to show whole is not sent. An event that changed after the question is left alone. Mail and calendar content count as private things.
 
+The company account is reached through the classic Outlook already open on this PC, one chosen account only. No model has a tool for it, and what it says is not written to the conversation or the trace and is not given to any AI, whatever the privacy setting. Every send, change and deletion is approved on screen. Screen reading is separate: if you ask ATLAS to look at your screen while Outlook is showing, what is visible can reach an online AI.
+
 Money: ATLAS itself costs nothing and buys nothing. If you enter a key of a paid service, that service charges you for use. ATLAS can't see the amount, so it limits the number of requests in a day (200 unless you change it).
 
 ## Games and protected apps

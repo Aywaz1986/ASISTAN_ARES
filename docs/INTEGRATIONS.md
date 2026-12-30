@@ -42,6 +42,16 @@ Komutlar: "maillerime bak", "yeni maillerim var mı", "Ayşe'den gelen mailleri 
 
 Gönderme ve her takvim değişikliği onay kartı açar. Kartta tam metin görünür; 900 harften veya 14 satırdan uzun ileti gönderilmez, taslak olarak kaydedilebilir. Mail ve takvim içeriği, "Online yapay zekâ özel şeyleri görsün" kapalıyken online yapay zekâya gitmez.
 
+## Şirket hesabı (klasik Outlook)
+
+Önce şirketinizin kurallarının bu kullanıma izin verdiğini doğrulayın.
+
+1. Klasik Outlook'u açın (yeni Outlook desteklenmez) ve şirket hesabının ekli olduğunu görün.
+2. ATLAS → Ayarlar → Bağlantılar → "Outlook'taki hesapları bul" → şirket hesabınızı seçin.
+3. "Her şeyi şimdi denetle": Outlook "Bağlı" görünmeli.
+
+Komutlar: "iş maillerime bak", "iş maillerinde bütçe ara", "ilkini oku", "bu iş mailine cevap yaz: …", "bu iş mailini sil", "ali@ornek.com adresine iş maili gönder, konu …, mesaj: …", "… iş mail taslağı hazırla: …", "bugün iş takvimimde ne var", "iş takvimine yarın saat 15'te … ekle", "… iş toplantısını saat 16'ya al", "… iş toplantısını sil".
+
 ## Google: Gmail, Calendar, Drive, Sheets, YouTube (about 10 minutes, once)
 
 Sign-in asks for Drive, Gmail and Calendar; YouTube is switched on in a later step. Sponsorship mail is scanned only with “Look for sponsorship mail” on.

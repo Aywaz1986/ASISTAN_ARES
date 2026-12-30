@@ -132,6 +132,12 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Yapılan: `gmail.compose` ve `calendar.events` izinleri; `mail.send` (her seferinde kart, tam metin; 900 harf / 14 satır sınırı), taslak; `calendar.write` artık `Confirm`; Türkçe komutlar (`Service/MailTasks.cs`, `TurkishCommands.Letter`); model araçları `mail_send`, `calendar_add/move/delete`; mail ve takvim "özel"; sponsorluk taraması `mail.sponsorships` ile isteğe bağlı (varsayılan kapalı, Claude'un kararı).
 - Yok: mail silme/çöpe atma (cevap bekliyor), ek gönderme, komutla yanıtlama (yalnız model aracı), tekrarlayan etkinliğin tamamını değiştirme.
 
+### 7.3 durumu (2026-12-30)
+- Murat "Dilim 7.3 e basla" dedi. Dal `dilim/7.3-outlook`, 7.2 dalının üstünde (7.1 ve 7.2 de henüz sınanmadı). Murat'a: şirket hesabıyla denemeden önce BT kurallarını doğrula.
+- Yapılan: `Connect/Outlook.cs` (klasik Outlook COM, yalnız seçilen hesap), `WorkTasks.cs`; komutlar "iş"/"şirket" ile; model aracı yok; yanıtlar gizlilik ayarından bağımsız hiçbir AI'a ve kayda gitmez; `work.send/write/delete` her seferinde kart, yalnız ekrandan; planlayıcıya yalnız dolu saatler; Ayarlar → Bağlantılar'da hesap seçimi.
+- COM kısmı Outlook'suz sınanamaz (testler sahte Outlook'la). İlk gerçek denemede bakılacaklar: hesaptan gönderme, tekrarlayan etkinlikte yalnız seçilen tekrarın değişmesi, Outlook güvenlik uyarısı, tarih süzgeci.
+- Sınır: ekran okuma / canlı ekran paylaşımı açılırsa ekrandaki Outlook içeriği online AI'a gidebilir.
+
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).

@@ -252,6 +252,7 @@ public static partial class L
         ["update a sheet"] = "tablo güncelleme",
         ["create or move files"] = "dosya oluşturma veya taşıma",
         ["send an email"] = "e-posta gönderme",
+        ["send from the company account"] = "şirket hesabından e-posta gönderme", ["change the company calendar"] = "şirket takvimini değiştirme", ["delete company mail or events"] = "şirket e-postası veya etkinliği silme",
         ["publish a video"] = "video yayımlama",
         ["accept a sponsorship"] = "sponsorluk kabul etme",
         ["spend money"] = "para harcama",
