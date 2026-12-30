@@ -134,6 +134,12 @@ public sealed class MailTests : IDisposable
         await k.Assistant.Decide(one.Approval!, true); var sent = g.Got.Single(x => x.Method == "DELETE"); Assert.Contains("/events/e2", sent.Path); Assert.Contains("sendUpdates=all", sent.Path);
     }
 
+    [Fact] public async Task Guests_who_cannot_all_be_shown_are_not_written_to()
+    {
+        SignedIn(); g.Events = new { items = new[] { Event("e1", "Büyük toplantı", At(22, 10), [.. Enumerable.Range(0, 80).Select(i => $"davetli{i}@ornek.com")]) } };
+        var r = await Ask("büyük toplantı etkinliğini sil"); Assert.Null(r.Approval); Assert.Equal(0, Writes);
+    }
+
     [Fact] public async Task An_event_that_changed_after_the_question_is_left_alone()
     {
         SignedIn(); g.Events = new { items = new[] { Event("e1", "Diş hekimi", At(22, 10)) } };

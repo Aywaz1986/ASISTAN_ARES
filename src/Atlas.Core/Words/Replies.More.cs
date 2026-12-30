@@ -203,7 +203,7 @@ public static partial class Replies
         S(@"I couldn't confirm that it was sent\. Look in Sent before trying again\. (.+)", m => "Gönderildiğini doğrulayamadım. Yeniden denemeden önce Gönderilmiş klasörüne bakın. " + Turkish(G(m, 1))),
         S(@"The draft wasn't saved\. (.+)", m => "Taslak kaydedilemedi. " + Turkish(G(m, 1))),
         S(@"This changes your calendar, so I always check first\.", "Bu takviminizi değiştirir; o yüzden her seferinde soruyorum."),
-        S(@"Nothing on the calendar then\.", "O aralıkta takvimde bir şey yok."), S(@"(\d+) events; the first five are on screen\.", "$1 etkinlik var; ilk beşi ekranda."), S(@"(\d+) events? (?:is|are) on screen\.", "$1 etkinlik ekranda."),
+        S(@"The guest list doesn't fit on the approval card.*", "Davetli listesi onay kartına sığmıyor; bunu Google Takvim'den yapın."), S(@"Nothing on the calendar then\.", "O aralıkta takvimde bir şey yok."), S(@"(\d+) events; the first five are on screen\.", "$1 etkinlik var; ilk beşi ekranda."), S(@"(\d+) events? (?:is|are) on screen\.", "$1 etkinlik ekranda."),
         S(@"When is it\?.*", "Ne zaman? Gün veya saatle söyleyin, örneğin “takvime yarın saat 15'te diş hekimi ekle”."), S(@"What should I call it\?", "Etkinliğin adı ne olsun?"),
         S(@"To when\?.*", "Ne zamana? Örneğin “yarın saat 16'ya”."), S(@"I can't find an event called “(.+)”\.", "“$1” adında bir etkinlik bulamadım."),
         S(@"Several events match\. Say which one, for example “ikincisini seç”\.", "Birden çok etkinlik uyuyor. Hangisi olduğunu söyleyin, örneğin “ikincisini seç”."),
