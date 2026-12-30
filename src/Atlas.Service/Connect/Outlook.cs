@@ -14,11 +14,16 @@ public sealed record WorkMail(string Id, string From, string Subject, DateTimeOf
 public sealed record WorkEvent(string Id, string Title, DateTimeOffset At, DateTimeOffset End, bool AllDay, bool Free, bool Organizer, string[] Guests);
 
 /// <summary>The one account the owner chose in classic Outlook. Nothing outside that account is read or changed.</summary>
-public interface IOutlook
+public interface IOutlook : IMailbox
 {
     bool Installed { get; }
     bool Running { get; }
     Task<List<WorkAccount>> Accounts();
+}
+
+/// <summary>One mailbox and its calendar.</summary>
+public interface IMailbox
+{
     Task<List<WorkMail>> Mail(string account, string? words, bool unread, int most);
     Task<WorkMail> Read(string account, string id);
     /// <summary>Who an answer to this message would go to.</summary>

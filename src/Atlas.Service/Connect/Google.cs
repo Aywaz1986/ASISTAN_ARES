@@ -11,6 +11,30 @@ using Atlas.Core.Store;
 
 namespace Atlas.Service;
 
+/// <summary>Waits on this PC for the browser to come back from a sign-in.</summary>
+static class Loopback
+{
+    public static async Task<string> Code(TcpListener[] on, string state, string who, CancellationToken c)
+    {
+        var waiting = on.Select(l => l.AcceptTcpClientAsync(c).AsTask()).ToList(); string? code = null;
+        while (code == null)
+        {
+            var first = await Task.WhenAny(waiting); var i = waiting.IndexOf(first);
+            using var s = await first; waiting[i] = on[i].AcceptTcpClientAsync(c).AsTask();
+            using var n = s.GetStream(); using var r = new StreamReader(n, Encoding.ASCII, false, 4096, true);
+            var m = Regex.Match(await r.ReadLineAsync(c) ?? "", @"^GET /\?(\S+) HTTP");
+            var q = m.Success ? m.Groups[1].Value.Split('&').Select(x => x.Split('=', 2)).Where(x => x.Length == 2).GroupBy(x => x[0]).ToDictionary(x => x.Key, x => Uri.UnescapeDataString(x.First()[1])) : [];
+            // Anything on this PC can call that address, so only an answer carrying our own random state counts.
+            var ok = q.TryGetValue("state", out var got) && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(got), Encoding.UTF8.GetBytes(state));
+            var say = !ok ? "Nothing to see here." : q.ContainsKey("code") ? "ATLAS is connected. You can close this tab." : who + " sign-in was cancelled. You can close this tab.";
+            var body = Encoding.UTF8.GetBytes($"<!doctype html><meta charset=utf-8><title>ATLAS</title><body style=\"background:#0c0e10;color:#dfe5e8;font:18px/1.5 system-ui;margin:18vh auto;max-width:30rem\">{say}");
+            await n.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(ok ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n"), c); await n.WriteAsync(body, c); await n.FlushAsync(c);
+            if (ok) code = q.GetValueOrDefault("code") ?? throw new Refused(who + " sign-in was cancelled.", true);
+        }
+        return code;
+    }
+}
+
 /// <summary>
 /// Sign-in with the owner's own Google client, in their own browser (OAuth for installed apps, PKCE, loopback address).
 /// ATLAS never sees a password. Sending mail and changing the calendar are asked about every time.
@@ -39,19 +63,8 @@ public sealed class GoogleAccount(Kernel k, string? test = null)
             ["client_id"] = id, ["redirect_uri"] = back, ["response_type"] = "code", ["scope"] = string.Join(' ', Wanted), ["state"] = state, ["access_type"] = "offline", ["prompt"] = "consent",
             ["code_challenge"] = B64(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256",
         }));
-        using var t = CancellationTokenSource.CreateLinkedTokenSource(c); t.CancelAfter(TimeSpan.FromMinutes(5)); string? code = null;
-        while (code == null)
-        {
-            using var s = await l.AcceptTcpClientAsync(t.Token); using var n = s.GetStream(); using var r = new StreamReader(n, Encoding.ASCII, false, 4096, true);
-            var m = Regex.Match(await r.ReadLineAsync(t.Token) ?? "", @"^GET /\?(\S+) HTTP");
-            var q = m.Success ? m.Groups[1].Value.Split('&').Select(x => x.Split('=', 2)).Where(x => x.Length == 2).GroupBy(x => x[0]).ToDictionary(x => x.Key, x => Uri.UnescapeDataString(x.First()[1])) : [];
-            // Anything on this PC can call that address, so only an answer carrying our own random state counts.
-            var ok = q.TryGetValue("state", out var got) && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(got), Encoding.UTF8.GetBytes(state));
-            var say = !ok ? "Nothing to see here." : q.ContainsKey("code") ? "ATLAS is connected. You can close this tab." : "Google sign-in was cancelled. You can close this tab.";
-            var body = Encoding.UTF8.GetBytes($"<!doctype html><meta charset=utf-8><title>ATLAS</title><body style=\"background:#0c0e10;color:#dfe5e8;font:18px/1.5 system-ui;margin:18vh auto;max-width:30rem\">{say}");
-            await n.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(ok ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n"), t.Token); await n.WriteAsync(body, t.Token); await n.FlushAsync(t.Token);
-            if (ok) code = q.GetValueOrDefault("code") ?? throw new Refused("Google sign-in was cancelled.", true);
-        }
+        using var t = CancellationTokenSource.CreateLinkedTokenSource(c); t.CancelAfter(TimeSpan.FromMinutes(5));
+        var code = await Loopback.Code([l], state, "Google", t.Token);
         var d = await Token(new() { ["code"] = code, ["code_verifier"] = verifier, ["redirect_uri"] = back, ["grant_type"] = "authorization_code" }, c);
         if (d.Str("refresh_token") is not { } keep) throw new Refused("Google didn't allow staying signed in.", true);
         k.Secrets.Set("google.refresh", keep); k.Secrets.Set("google.scopes", d.Str("scope") ?? ""); k.Events.Publish("secret.changed", new { name = "google" }, Origin.Owner, "google"); return (d.Str("scope") ?? "").Split(' ');
