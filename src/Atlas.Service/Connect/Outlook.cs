@@ -38,20 +38,23 @@ public sealed class ComOutlook : IOutlook
 {
     const int Inbox = 6, Calendar = 9, Drafts = 16, MailClass = 43;
     readonly SemaphoreSlim _one = new(1);
+    readonly Func<object>? _stand;
+    /// <param name="stand">Tests give an object shaped like Outlook's; otherwise the installed program is used.</param>
+    public ComOutlook(Func<object>? stand = null) => _stand = stand;
     static Type? App => OperatingSystem.IsWindows() ? Type.GetTypeFromProgID("Outlook.Application") : null;
-    public bool Installed => App != null;
-    public bool Running { get { var p = Process.GetProcessesByName("OUTLOOK"); foreach (var x in p) x.Dispose(); return p.Length > 0; } }
+    public bool Installed => _stand != null || App != null;
+    public bool Running { get { if (_stand != null) return true; var p = Process.GetProcessesByName("OUTLOOK"); foreach (var x in p) x.Dispose(); return p.Length > 0; } }
 
     /// <summary>Outlook wants its calls from one kind of thread, and a question of its own must not hang ATLAS.</summary>
     async Task<T> Do<T>(Func<dynamic, dynamic, T> f)
     {
-        var app = App ?? throw new Refused("Classic Outlook isn't installed.", true);
+        var app = _stand != null ? null : App ?? throw new Refused("Classic Outlook isn't installed.", true);
         if (!Running) throw new Refused("Outlook isn't open.");
         if (!await _one.WaitAsync(TimeSpan.FromSeconds(60))) throw new Refused("Outlook isn't answering. Look at its window.");
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         var t = new Thread(() =>
         {
-            try { dynamic o = Activator.CreateInstance(app)!; done.SetResult(f(o, o.GetNamespace("MAPI"))); }
+            try { dynamic o = _stand?.Invoke() ?? Activator.CreateInstance(app!)!; done.SetResult(f(o, o.GetNamespace("MAPI"))); }
             catch (Refused e) { done.SetException(e); }
             catch (Exception e) { Log.Info("outlook: " + e.GetType().Name + " " + e.HResult.ToString("X8", CultureInfo.InvariantCulture)); done.SetException(new Refused("Outlook didn't do it.")); }
         }) { IsBackground = true };
@@ -83,7 +86,7 @@ public sealed class ComOutlook : IOutlook
         dynamic items = Folder(session, account, Inbox).Items;
         if (words is { Length: > 0 })
         {
-            var w = words.Replace("'", "''").Replace("%", "").Replace("_", "[_]");
+            var w = words.Replace("'", "''").Replace("%", "");
             items = items.Restrict($"@SQL=(\"urn:schemas:httpmail:subject\" like '%{w}%' OR \"urn:schemas:httpmail:fromname\" like '%{w}%' OR \"urn:schemas:httpmail:textdescription\" like '%{w}%')");
         }
         else if (unread) items = items.Restrict("[UnRead] = True");
@@ -93,7 +96,12 @@ public sealed class ComOutlook : IOutlook
         return l;
     });
 
-    static dynamic Item(dynamic session, string account, string id) => session.GetItemFromID(id, Account(session, account).DeliveryStore.StoreID);
+    static dynamic Item(dynamic session, string account, string id)
+    {
+        string store = (string)Account(session, account).DeliveryStore.StoreID; dynamic item = session.GetItemFromID(id, store);
+        if (!string.Equals((string)item.Parent.StoreID, store, StringComparison.OrdinalIgnoreCase)) throw new Refused("That message isn't in the chosen account.");
+        return item;
+    }
     public Task<WorkMail> Read(string account, string id) => Do((app, session) => (WorkMail)Letter(Item(session, account, id), 4000));
 
     static string Address(dynamic recipient)
@@ -136,8 +144,9 @@ public sealed class ComOutlook : IOutlook
 
     public Task Delete(string account, string id) => Do((app, session) => { Item(session, account, id).Delete(); return true; }); // to Deleted Items
 
-    static IEnumerable<(dynamic Item, WorkEvent Event)> Events(dynamic session, string account, DateTimeOffset from, DateTimeOffset to)
+    static IEnumerable<(object Item, WorkEvent Event)> Events(object outlookSession, string account, DateTimeOffset from, DateTimeOffset to)
     {
+        dynamic session = outlookSession;
         dynamic items = Folder(session, account, Calendar).Items; items.Sort("[Start]"); items.IncludeRecurrences = true;
         static string Stamp(DateTimeOffset t) => t.LocalDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         dynamic some = items.Restrict($"[Start] < '{Stamp(to)}' AND [End] > '{Stamp(from)}'"); var n = 0;
@@ -150,7 +159,7 @@ public sealed class ComOutlook : IOutlook
             yield return ((object)a, new WorkEvent((string)a.EntryID, (string?)a.Subject ?? "(adsız)", at, end, (bool)a.AllDayEvent, (int)a.BusyStatus == 0, organizer, [.. guests]));
         }
     }
-    public Task<List<WorkEvent>> Between(string account, DateTimeOffset from, DateTimeOffset to) => Do((app, session) => { var l = new List<WorkEvent>(); foreach (var x in Events(session, account, from, to)) l.Add(x.Event); return l; });
+    public Task<List<WorkEvent>> Between(string account, DateTimeOffset from, DateTimeOffset to) => Do((app, session) => { var l = new List<WorkEvent>(); foreach (var x in Events((object)session, account, from, to)) l.Add(x.Event); return l; });
 
     /// <summary>
     /// Every occurrence of a repeating event has the same id, and asking for the id gives the whole series. So the one shown is
@@ -158,8 +167,11 @@ public sealed class ComOutlook : IOutlook
     /// </summary>
     static dynamic? Same(dynamic session, string account, WorkEvent e)
     {
-        foreach (var x in Events(session, account, e.At.AddMinutes(-1), (e.End > e.At ? e.End : e.At).AddMinutes(1)))
-            if (x.Event.Id == e.Id && x.Event.At == e.At && x.Event.End == e.End && x.Event.Title == e.Title && x.Event.Guests.SequenceEqual(e.Guests)) return x.Item;
+        foreach (var x in Events((object)session, account, e.At.AddMinutes(-1), (e.End > e.At ? e.End : e.At).AddMinutes(1)))
+            if (x.Event.Id == e.Id && x.Event.At == e.At && x.Event.End == e.End && x.Event.Title == e.Title && x.Event.Guests.SequenceEqual(e.Guests))
+            {
+                dynamic item = x.Item; return (int)item.RecurrenceState == 1 ? null : item; // never the series itself
+            }
         return null;
     }
 
@@ -184,7 +196,12 @@ public sealed class ComOutlook : IOutlook
     public Task<bool> Remove(string account, WorkEvent e) => Do((app, session) =>
     {
         dynamic? a = Same(session, account, e); if (a == null) return false;
-        if (e.Organizer && e.Guests.Length > 0) { a.MeetingStatus = 5; From(a, Account(session, account)); a.Send(); } // tells the guests it is off
+        if (e.Organizer && e.Guests.Length > 0)
+        {
+            a.MeetingStatus = 5; From(a, Account(session, account)); a.Send(); // tells the guests it is off
+            try { a.Delete(); } catch (Exception x) { Log.Info("outlook: cancelled, not removed " + x.GetType().Name); } // Outlook may have moved it already
+            return true;
+        }
         a.Delete(); return true;
     });
 }

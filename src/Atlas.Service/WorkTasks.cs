@@ -16,7 +16,7 @@ public sealed partial class Assistant
 {
     /// <summary>Set for an answer that holds company content. Guarded by the turn.</summary>
     bool _company;
-    WorkMail? _opened; DateTimeOffset _openedAt;
+    WorkMail? _opened; string _openedIn = ""; DateTimeOffset _openedAt;
 
     static Reply Said(string text, bool ok = false) => new(text, null, "tr", Ok: ok);
     static string Fingerprint(params object?[] parts) => Ids.Hash(Json.Write(parts));
@@ -55,6 +55,7 @@ public sealed partial class Assistant
         "The chosen account isn't in Outlook any more." => "Seçtiğiniz hesap artık Outlook'ta yok. Ayarlar'dan yeniden seçin.",
         "Outlook wouldn't send from the chosen account, so nothing was sent." => "Outlook seçili hesaptan göndermeyi kabul etmedi; hiçbir şey gönderilmedi.",
         "Outlook doesn't recognise one of the addresses, so nothing was sent." => "Outlook adreslerden birini tanımadı; hiçbir şey gönderilmedi.",
+        "That message isn't in the chosen account." => "Bu ileti seçili hesapta değil.",
         _ => "Outlook bunu yapmadı.",
     };
 
@@ -72,7 +73,7 @@ public sealed partial class Assistant
         _private = _company = true;
         try
         {
-            var m = await work.Client.Read(work.Account, id); _opened = m; _openedAt = k.Clock.Now;
+            var m = await work.Client.Read(work.Account, id); _opened = m; _openedIn = work.Account; _openedAt = k.Clock.Now;
             return new("E-posta ekranda.", new("notice", [new Notice($"Gönderen: {Cropped(m.From, 80)}\nKonu: {Cropped(m.Subject, 100)}\n\n{Cropped(m.Text, 650)}")], null, 90), "tr");
         }
         catch (Refused e) { return Said(OutlookSays(e.Message)); }
@@ -97,12 +98,12 @@ public sealed partial class Assistant
         return await WorkAct("work.send", Fingerprint("send", account, to, subject, body), "Şirket hesabından e-posta gönderilsin mi", text, async () => { await work.Client.Post(account, true, to, subject, body, null); return new(true, "Gönderildi.", true); }, card, c);
     }
 
-    bool HasOpen => _opened != null && k.Clock.Now - _openedAt < TimeSpan.FromMinutes(15);
+    bool HasOpen(string account) => _opened != null && _openedIn == account && k.Clock.Now - _openedAt < TimeSpan.FromMinutes(15);
     const string NoneOpen = "Önce e-postayı açın: “iş maillerime bak”, sonra “ilkini oku”.";
 
     async Task<Reply> WorkReply(WorkOutlook work, string body, string text, CancellationToken c)
     {
-        if (!HasOpen) return Said(NoneOpen);
+        if (!HasOpen(work.Account)) return Said(NoneOpen);
         var m = _opened!; var account = work.Account; body = body.Replace("\r", "").Trim();
         if (body.Length == 0) return Said("Ne yazılsın?");
         var to = await work.Client.ReplyTo(account, m.Id);
@@ -117,7 +118,7 @@ public sealed partial class Assistant
 
     async Task<Reply> WorkDelete(WorkOutlook work, string text, CancellationToken c)
     {
-        if (!HasOpen) return Said(NoneOpen);
+        if (!HasOpen(work.Account)) return Said(NoneOpen);
         var m = _opened!; var account = work.Account;
         return await WorkAct("work.delete", Fingerprint("delete", account, m.Id), "Bu şirket e-postası silinsin mi", text, async () => { await work.Client.Delete(account, m.Id); _opened = null; return new(true, "E-posta Silinmiş Öğeler'e taşındı.", true); },
             $"Gönderen: {Cropped(m.From, 80)}\nKonu: {Cropped(m.Subject, 100)}\nSilinmiş Öğeler'e taşınır.", c);
@@ -165,6 +166,7 @@ public sealed partial class Assistant
         if (!e.Organizer) return Said("Bu toplantıyı başkası düzenlemiş; saatini yalnız düzenleyen değiştirebilir.");
         if (NewTime(whenText, e.At, e.AllDay, k.Clock.Now) is not { } at) return Said("Ne zamana? Örneğin “yarın saat 16'ya”.");
         var card = $"{e.Title}\nŞimdi: {WorkDays(e)}\nYeni: {WorkDays(e with { At = at, End = at + (e.End - e.At) })}" + Notified(e);
+        if (card.Length > 1400) return Said(WorkGuestsDontFit);
         return await WorkAct("work.write", Fingerprint("move", account, e, at), "İş takvimindeki bu etkinlik taşınsın mı", text, async () =>
         {
             if (!await work.Client.Move(account, e, at)) return new(false, "Etkinlik size sorduktan sonra değişmiş, dokunmadım.");
@@ -172,14 +174,20 @@ public sealed partial class Assistant
         }, card, c);
     }
 
-    async Task<Reply> WorkRemove(WorkOutlook work, string account, WorkEvent e, string text, CancellationToken c) =>
-        await WorkAct("work.delete", Fingerprint("remove", account, e), "İş takvimindeki bu etkinlik silinsin mi", text, async () =>
+    const string WorkGuestsDontFit = "Davetli listesi onay kartına sığmıyor; bunu Outlook'tan yapın.";
+
+    async Task<Reply> WorkRemove(WorkOutlook work, string account, WorkEvent e, string text, CancellationToken c)
+    {
+        var card = $"{e.Title}\n{WorkDays(e)}" + Notified(e) + (e.Organizer ? "" : "\nDüzenleyen başkası: yalnız sizin takviminizden kalkar.");
+        if (card.Length > 1400) return Said(WorkGuestsDontFit);
+        return await WorkAct("work.delete", Fingerprint("remove", account, e), "İş takvimindeki bu etkinlik silinsin mi", text, async () =>
         {
             if (!await work.Client.Remove(account, e)) return new(false, "Etkinlik size sorduktan sonra değişmiş, dokunmadım.");
             await RefreshWork(work); return new(true, "Etkinlik silindi.", true);
-        }, $"{e.Title}\n{WorkDays(e)}" + Notified(e) + (e.Organizer ? "" : "\nDüzenleyen başkası: yalnız sizin takviminizden kalkar."), c);
+        }, card, c);
+    }
 
-    static string Notified(WorkEvent e) => e.Guests.Length > 0 ? $"\nDavetliler: {Cropped(string.Join(", ", e.Guests), 300)}\nHepsine bildirim gider." : "";
+    static string Notified(WorkEvent e) => e.Guests.Length > 0 ? $"\nDavetliler: {string.Join(", ", e.Guests)}\nHepsine bildirim gider." : "";
 
     static async Task RefreshWork(WorkOutlook work) { try { await work.Sync(default); } catch (Refused e) { Log.Info("outlook: " + e.Message); } }
 
