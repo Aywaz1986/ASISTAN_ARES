@@ -315,7 +315,7 @@ public static class Tools
             }));
         }
         // Anything that leaves or changes something ends in a card for the owner; the tool only prepares it.
-        string Asked(Reply r, string what)
+        string Prepared(Reply r, string what)
         {
             run.Private = true;
             if (r.Approval is { } id) { asked(id, r.Scene!); return $"Waiting for the owner's approval, so {what} yet. Do not repeat this call. Ask them in one short question whether they approve. In Turkish, end it with exactly: " + a.HowToAnswer(id) + " Then wait."; }
@@ -330,7 +330,7 @@ public static class Tools
                 run.Private = true; Letter? answering = null; var to = Maybe(e, "to"); var subject = Maybe(e, "subject");
                 if (Maybe(e, "reply_to") is { Length: > 0 } rid) { answering = await mail.Read(rid, c); to = Gmail.Sender(answering.From); subject = answering.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? answering.Subject : "Re: " + answering.Subject; }
                 if (Gmail.Addresses(to) is not { } all) return "NOT DONE. Give a full email address. Search the mail to find it, or ask the owner.";
-                return Asked(await a.MailSend(true, all, subject, Need(e, "body"), answering, Words("mail"), "en", Origin.Model, run.Tainted, c), "it is not sent");
+                return Prepared(await a.MailSend(true, all, subject, Need(e, "body"), answering, Words("mail"), "en", Origin.Model, run.Tainted, c), "it is not sent");
             }));
         if (k.Connectors?.Get<GoogleCalendar>() is { } cal && cal.Missing() == null)
         {
@@ -340,7 +340,7 @@ public static class Tools
                 var start = Need(e, "start"); if (Moment(start) is not { } at) return "NOT DONE. Give start as yyyy-MM-ddTHH:mm or yyyy-MM-dd.";
                 var minutes = int.TryParse(Maybe(e, "minutes"), out var m) ? Math.Clamp(m, 5, 24 * 60) : 60;
                 var guests = Maybe(e, "guests").Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries);
-                return Asked(await a.CalendarAdd(Need(e, "title"), at, minutes, start.Length == 10, guests, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not added");
+                return Prepared(await a.CalendarAdd(Need(e, "title"), at, minutes, start.Length == 10, guests, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not added");
             }));
             async Task<(Appointment? One, string Why)> Meant(JsonElement e, CancellationToken c)
             {
@@ -352,11 +352,11 @@ public static class Tools
             list.Add(new("calendar_move", "Move one event to another time. The owner is asked every time.", Obj(new { title = S("the event's name or part of it"), date = S("the day it is on now, yyyy-MM-dd, if known"), start = S("the new start, yyyy-MM-ddTHH:mm") }, "title", "start"), async (e, c) =>
             {
                 if (Moment(Need(e, "start")) is not { } at) return "NOT DONE. Give start as yyyy-MM-ddTHH:mm.";
-                var (one, why) = await Meant(e, c); return one == null ? why : Asked(await a.CalendarMoveTo(one, at, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not moved");
+                var (one, why) = await Meant(e, c); return one == null ? why : Prepared(await a.CalendarMoveTo(one, at, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not moved");
             }));
             list.Add(new("calendar_delete", "Delete one event from the calendar. The owner is asked every time.", Obj(new { title = S("the event's name or part of it"), date = S("the day it is on, yyyy-MM-dd, if known") }, "title"), async (e, c) =>
             {
-                var (one, why) = await Meant(e, c); return one == null ? why : Asked(await a.CalendarDelete(one, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not deleted");
+                var (one, why) = await Meant(e, c); return one == null ? why : Prepared(await a.CalendarDelete(one, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not deleted");
             }));
         }
         // Connected accounts add their own tools; without a connection they simply don't exist.

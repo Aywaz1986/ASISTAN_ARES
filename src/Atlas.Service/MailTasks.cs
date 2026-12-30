@@ -4,6 +4,7 @@ using Atlas.Core;
 using Atlas.Core.Guardian;
 using Atlas.Core.Mind;
 using Atlas.Core.Planning;
+using Atlas.Core.Store;
 
 namespace Atlas.Service;
 
