@@ -138,6 +138,13 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - COM kısmı Outlook'suz sınanamaz (testler sahte Outlook'la). İlk gerçek denemede bakılacaklar: hesaptan gönderme, tekrarlayan etkinlikte yalnız seçilen tekrarın değişmesi, Outlook güvenlik uyarısı, tarih süzgeci.
 - Sınır: ekran okuma / canlı ekran paylaşımı açılırsa ekrandaki Outlook içeriği online AI'a gidebilir.
 
+### 7.4 durumu (2026-12-30)
+- Murat "7.4 e devam et" dedi. A/B sorusu yanıtsız kaldığı için SARTNAME'deki karar (Graph) uygulandı. Murat'a: uygulama kaydı için Azure ücretsiz hesabı ve kart gerekebilir; istemezse A yolu (klasik Outlook'a ikinci hesap) yapılabilir.
+- Dal `dilim/7.4-microsoft`, 7.3 dalının üstünde (7.1–7.3 de henüz sınanmadı).
+- Yapılan: `Connect/Graph.cs` (PKCE giriş, `IMailbox`, `microsoft` bağlayıcısı); `WorkTasks.cs` iki hesaba hizmet eder; komutlar "şahsi/kişisel/hotmail" ile; model aracı yok; içerik "özel" (cloud.private'a bağlı); yeni `mail.delete` yetkisi; planlayıcıya yalnız dolu saatler.
+- Yok: ek gönderme, taslak olarak yanıtlama, tekrarlayan serinin tamamını değiştirme, model araçları.
+- Gerçek Microsoft hesabıyla sınanmadı (testler sahte sunucuyla). İlk denemede bakılacaklar: localhost dönüşü, `$search`, yanıtta önceki yazışma, tüm gün etkinliğin günü, `outlook.timezone` başlığı.
+
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).

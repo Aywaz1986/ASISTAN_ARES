@@ -52,6 +52,25 @@ Gönderme ve her takvim değişikliği onay kartı açar. Kartta tam metin gör�
 
 Komutlar: "iş maillerime bak", "iş maillerinde bütçe ara", "ilkini oku", "bu iş mailine cevap yaz: …", "bu iş mailini sil", "ali@ornek.com adresine iş maili gönder, konu …, mesaj: …", "… iş mail taslağı hazırla: …", "bugün iş takvimimde ne var", "iş takvimine yarın saat 15'te … ekle", "… iş toplantısını saat 16'ya al", "… iş toplantısını sil".
 
+## Şahsi Microsoft hesabı (Türkçe adımlar, yaklaşık 20 dakika, bir kez)
+
+Hotmail, Outlook.com veya Live hesabınız için. ATLAS şifrenizi görmez; giriş tarayıcınızda yapılır.
+
+**Önce bilin:** Microsoft, uygulama kaydı için bir "dizin" istiyor. Dizini yoksa olağan yol Azure ücretsiz hesabıdır ve **telefon ile banka/kredi kartı doğrulaması ister**. Kartsız, doğrulanmış bir yol bulamadık. Kart vermek istemiyorsanız bu kurulumu yapmayın.
+
+1. `portal.azure.com` adresine şahsi Microsoft hesabınızla girin. Dizininiz yoksa sizi ücretsiz hesap açmaya yönlendirir. Ücretli aboneliğe ("pay as you go") yükseltmeyin; uygulama kaydı ücretsizdir.
+2. Üstteki aramaya **App registrations** yazın, açın, **New registration** deyin.
+3. **Name:** `ATLAS`.
+4. **Supported account types:** yalnız şahsi hesaplar (**Personal Microsoft accounts only** / **Personal accounts only**).
+5. **Redirect URI:** platform olarak **Public client/native (mobile & desktop)**, değer olarak `http://localhost`.
+6. **Register**. Açılan sayfadaki **Application (client) ID** değerini kopyalayın. "Client secret" oluşturmayın.
+7. ATLAS: **Ayarlar → Bağlantılar → Şahsi Microsoft hesabı → Uygulama kimliği** alanına yapıştırıp Enter'a basın.
+8. **Microsoft'ta oturum aç**'a basın, tarayıcıda hesabınızı seçin, izinleri (posta, takvim, profil) onaylayın.
+
+Komutlarda "şahsi" (veya "kişisel", "hotmail") deyin: "şahsi maillerime bak", "ilkini oku", "bu şahsi maile cevap yaz: …", "bu şahsi maili sil", "ali@ornek.com adresine şahsi mail gönder, konu …, mesaj: …", "bugün şahsi takvimimde ne var", "şahsi takvimime yarın saat 15'te … ekle".
+
+İzni tümüyle geri almak için: `account.live.com/consent/Manage` sayfasında ATLAS'ı kaldırın. ATLAS'taki "Bu bilgisayarda oturumu kapat" yalnız bu bilgisayardaki anahtarı siler.
+
 ## Google: Gmail, Calendar, Drive, Sheets, YouTube (about 10 minutes, once)
 
 Sign-in asks for Drive, Gmail and Calendar; YouTube is switched on in a later step. Sponsorship mail is scanned only with “Look for sponsorship mail” on.
