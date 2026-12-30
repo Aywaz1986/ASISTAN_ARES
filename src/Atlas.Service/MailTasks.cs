@@ -167,6 +167,7 @@ public sealed partial class Assistant
         title = Cropped(Regex.Replace(title, @"[\r\n]+", " ").Trim(), 200); var end = allDay ? at.AddDays(1) : at.AddMinutes(minutes);
         _private = true;
         var card = $"{title}\n{Days(new("", title, at, end, allDay, guests))}" + (guests.Length > 0 ? $"\nDavetliler: {string.Join(", ", guests)}\nDavet e-postası gönderilir." : "");
+        if (card.Length > 1400) return new(GuestsDontFit, null, g, Ok: false);
         return await Act("calendar.write", new { op = "add", title, at, end, allDay, guests }, "Add this to your calendar", text, x => Changed(async () => await TheCalendar!.Add(title, at, end, allDay, guests, x) ? new(true, "Added to your calendar.", true) : new Outcome(false, "Google didn't confirm the event.")), g, origin, tainted, detail: card, c: c);
     }
 
@@ -178,6 +179,7 @@ public sealed partial class Assistant
         _private = true;
         var after = e with { At = at, End = at + (e.End - e.At) };
         var card = $"{e.Title}\nŞimdi: {Days(e)}\nYeni: {Days(after)}" + Guests(e);
+        if (card.Length > 1400) return new(GuestsDontFit, null, g, Ok: false);
         return await Act("calendar.write", new { op = "move", e.Id, at }, "Move this event", text, x => Changed(async () =>
             !await TheCalendar!.Unchanged(e, x) ? new(false, "The event changed after you were asked, so I didn't change it.") : await TheCalendar!.Move(e, at, x) ? new(true, "The event was moved.", true) : new Outcome(false, "Google didn't confirm the change.")), g, origin, tainted, detail: card, c: c);
     }
@@ -185,14 +187,18 @@ public sealed partial class Assistant
     internal async Task<Reply> CalendarDelete(Appointment e, string text, string g, Origin origin, bool tainted, CancellationToken c)
     {
         _private = true;
+        var shown = $"{e.Title}\n{Days(e)}" + Guests(e);
+        if (shown.Length > 1400) return new(GuestsDontFit, null, g, Ok: false);
         return await Act("calendar.write", new { op = "delete", e.Id }, "Delete this event", text, x => Changed(async () =>
         {
             if (!await TheCalendar!.Unchanged(e, x)) return new(false, "The event changed after you were asked, so I didn't change it.");
             await TheCalendar!.Delete(e, x); return new(true, "The event was deleted.", true);
-        }), g, origin, tainted, detail: $"{e.Title}\n{Days(e)}" + Guests(e), c: c);
+        }), g, origin, tainted, detail: shown, c: c);
     }
 
-    static string Guests(Appointment e) => e.Guests.Length > 0 ? $"\nDavetliler: {Cropped(string.Join(", ", e.Guests), 300)}\nHepsine bildirim gider." : "";
+    const string GuestsDontFit = "The guest list doesn't fit on the approval card, so I don't do it here. Use Google Calendar for this one.";
+
+    static string Guests(Appointment e) => e.Guests.Length > 0 ? $"\nDavetliler: {string.Join(", ", e.Guests)}\nHepsine bildirim gider." : "";
 
     /// <summary>A change to the calendar, then a fresh look so the plan of the day agrees with it.</summary>
     async Task<Outcome> Changed(Func<Task<Outcome>> change)
