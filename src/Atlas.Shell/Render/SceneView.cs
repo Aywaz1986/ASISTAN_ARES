@@ -170,7 +170,7 @@ public sealed class SceneView
             if (p is Ask a)
             {
                 y += s.Text(a.Text, Face.Title, cx, y, cw, Ink.Ice, 21, 3, center: true).H + 6;
-                if (a.Detail != null) y += s.Text(a.Detail, Face.Body, cx, y, cw, Ink.Mist, 16, 30, center: true).H + 4;
+                if (a.Detail != null) y += s.Text(a.Detail, Face.Body, cx, y, cw, Ink.Mist, 16, 45, center: true).H + 4;
                 y += 16;
                 var yes = s.Text(L.T("Approve"), Face.Title, cx - 70, y, 160, Ink.Signal, 19, center: true); var no = s.Text(L.T("Not now"), Face.Title, cx + 70, y, 160, Ink.Ice, 19, center: true);
                 s.Text("Ctrl+Alt+Y", Face.Label, cx - 70, y + 27, 160, Ink.Faint, 12.5f, center: true); s.Text("Ctrl+Alt+N", Face.Label, cx + 70, y + 27, 160, Ink.Faint, 12.5f, center: true);

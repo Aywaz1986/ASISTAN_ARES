@@ -75,6 +75,12 @@ public sealed class MailTests : IDisposable
         SignedIn(); var r = await Ask("ali@ornek.com adresine mail gönder: " + new string('a', 1000)); Assert.Null(r.Approval); Assert.False(r.Ok); Assert.Equal(0, g.Count("/messages/send"));
     }
 
+    [Fact] public async Task Long_addresses_never_push_the_text_off_the_card()
+    {
+        SignedIn(); var to = string.Join(", ", Enumerable.Range(0, 5).Select(i => new string('a', 90) + i + "@ornek.com"));
+        var r = await Ask(to + " adresine mail gönder: " + new string('b', 890)); Assert.Null(r.Approval); Assert.Equal(0, g.Count("/messages/send"));
+    }
+
     [Fact] public void Sending_and_calendar_changes_can_never_be_allowed_for_good()
     {
         foreach (var c in new[] { "mail.send", "calendar.write" })

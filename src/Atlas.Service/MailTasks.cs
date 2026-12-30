@@ -57,6 +57,8 @@ public sealed partial class Assistant
         _private = true;
         string me; try { me = await m!.Me(c); } catch (Refused e) { return new("Gmail isn't connected. " + e.Message, null, g, Ok: false); }
         var card = $"Kimden: {me}\nKime: {string.Join(", ", to)}\nKonu: {(subject.Length > 0 ? subject : "(konu yok)")}\n\n{body}";
+        // The screen cuts a card at this length; a message is never sent with part of it unseen.
+        if (send && card.Length > 1400) return new("That is too long to show whole on the approval card, so I don't send it. Say “taslak hazırla” instead and send it from Gmail.", null, g, Ok: false);
         return await Act(send ? "mail.send" : "draft.write", new { to, subject, body, reply = answering?.Id }, send ? "Send this email" : "Save this as a Gmail draft", text, async x =>
         {
             try
