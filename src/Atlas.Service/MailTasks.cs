@@ -72,6 +72,41 @@ public sealed partial class Assistant
 
     // ---------------------------------------------------------------- the calendar
 
+    static (DateTime From, DateTime To) Range(string when, DateTime today)
+    {
+        var monday = today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7);
+        return when switch { "bugun" => (today, today.AddDays(1)), "yarin" => (today.AddDays(1), today.AddDays(2)), "bu hafta" => (today, monday), "haftaya" or "gelecek hafta" => (monday, monday.AddDays(7)), _ => (today, today.AddDays(7)) };
+    }
+
+    /// <summary>A new event as it was said: name, time, length and whoever is invited. Otherwise what is missing, to ask.</summary>
+    static ((string Title, DateTimeOffset At, int Minutes, bool AllDay, string[] Guests)? Event, string? Problem) NewEvent(string what, DateTimeOffset now)
+    {
+        const string Mailbox = @"[\w.+-]+@[\w-]+(?:\.[\w-]+)+";
+        var guests = Regex.Matches(what, Mailbox).Select(x => x.Value).ToArray();
+        if (guests.Length > 0) what = Regex.Replace(Regex.Replace(what, Mailbox + @"(?:'[a-zçğıöşü]+)?", " "), @"(?<!\w)(?:davetli(?:ler)?|ile birlikte)(?!\w)[ :]*", " ", RegexOptions.IgnoreCase);
+        var minutes = 60;
+        if (Regex.Match(When.Fold(what), @"(?<!\w)(?<n>\d{1,3}|yarim|bir|iki|uc) (?<u>saatlik|dakikalik|dk'?lik)(?!\w)") is { Success: true } d)
+        {
+            var n = d.Groups["n"].Value switch { "yarim" => .5, "bir" => 1, "iki" => 2, "uc" => 3, var x => int.Parse(x) };
+            minutes = Math.Clamp((int)(n * (d.Groups["u"].Value.StartsWith('s') ? 60 : 1)), 5, 24 * 60); what = what.Remove(d.Index, d.Length);
+        }
+        var (at, title, timed) = When.Parse(Regex.Replace(what, @"\s{2,}", " "), now);
+        title = Regex.Replace(title, @"\s+diye$", "").Trim(' ', ',', '.', '"', '“', '”', ':');
+        if (at is not { } when) return (null, "Ne zaman? Gün veya saatle söyleyin.");
+        if (title.Length == 0) return (null, "Etkinliğin adı ne olsun?");
+        var day = when.LocalDateTime.Date;
+        return ((Cropped(title, 200), timed ? when : new DateTimeOffset(day, TimeZoneInfo.Local.GetUtcOffset(day)), timed ? minutes : 24 * 60, !timed, guests), null);
+    }
+
+    /// <summary>"yarın", "saat 16'ya", "cuma 10'da": what isn't said stays as it is. Null when neither day nor time was.</summary>
+    static DateTimeOffset? NewTime(string said, DateTimeOffset was, bool allDay, DateTimeOffset now)
+    {
+        var (to, _, timed) = When.Parse(said, now); if (to is not { } when) return null;
+        var named = Regex.IsMatch(When.Fold(said), DayWords); if (!timed && !named) return null;
+        var date = named ? when.LocalDateTime.Date : was.LocalDateTime.Date; var time = timed ? when.LocalDateTime.TimeOfDay : was.LocalDateTime.TimeOfDay;
+        var local = allDay ? date : date + time; return new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local));
+    }
+
     static readonly string DayWords = @"\b(?:bugun|yarin|obur gun|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar|haftaya|gelecek|ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik|gun sonra|hafta sonra)|\d+[./]\d+";
     static string Days(Appointment e) => e.AllDay ? $"{e.At.LocalDateTime.ToString("d MMMM dddd", Turkish)}, tüm gün" : $"{e.At.LocalDateTime.ToString("d MMMM dddd HH:mm", Turkish)}–{e.End.LocalDateTime:HH:mm}";
     static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
@@ -89,27 +124,16 @@ public sealed partial class Assistant
         {
             if (i.Name == "calendar.list")
             {
-                var monday = today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7);
-                var (from, to) = When.Fold(i["when"] ?? "") switch { "bugun" => (today, today.AddDays(1)), "yarin" => (today.AddDays(1), today.AddDays(2)), "bu hafta" => (today, monday), "haftaya" or "gelecek hafta" => (monday, monday.AddDays(7)), _ => (today, today.AddDays(7)) };
+                var (from, to) = Range(When.Fold(i["when"] ?? ""), today);
                 var on = await cal.Between(Local(from), Local(to), c);
                 if (on.Count == 0) return new("Nothing on the calendar then.", null, g);
                 return new(on.Count > 5 ? $"{on.Count} events; the first five are on screen." : $"{on.Count} {(on.Count == 1 ? "event is" : "events are")} on screen.", new("notice", [new Agenda([.. on.Take(5).Select((e, n) => Item(e, n + 1))], "Takvim")], null, 40), g);
             }
             if (i.Name == "calendar.add")
             {
-                var what = i["what"]!; var guests = Regex.Matches(what, @"[\w.+-]+@[\w-]+(?:\.[\w-]+)+").Select(x => x.Value).ToArray();
-                if (guests.Length > 0) what = Regex.Replace(Regex.Replace(what, @"[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?:'[a-zçğıöşü]+)?", " "), @"(?<!\w)(?:davetli(?:ler)?|ile birlikte)(?!\w)[ :]*", " ", RegexOptions.IgnoreCase);
-                var minutes = 60;
-                if (Regex.Match(When.Fold(what), @"(?<!\w)(?<n>\d{1,3}|yarim|bir|iki|uc) (?<u>saatlik|dakikalik|dk'?lik)(?!\w)") is { Success: true } d)
-                {
-                    var n = d.Groups["n"].Value switch { "yarim" => .5, "bir" => 1, "iki" => 2, "uc" => 3, var x => int.Parse(x) };
-                    minutes = Math.Clamp((int)(n * (d.Groups["u"].Value.StartsWith('s') ? 60 : 1)), 5, 24 * 60); what = what.Remove(d.Index, d.Length);
-                }
-                var (at, title, timed) = When.Parse(Regex.Replace(what, @"\s{2,}", " "), now);
-                title = Regex.Replace(title, @"\s+diye$", "").Trim(' ', ',', '.', '"', '“', '”', ':');
-                if (at is not { } when) return new("When is it? Say it with a day or a time, for example “takvime yarın saat 15'te diş hekimi ekle”.", null, g, Ok: false);
-                if (title.Length == 0) return new("What should I call it?", null, g, Ok: false);
-                return await CalendarAdd(title, timed ? when : Local(when.LocalDateTime.Date), timed ? minutes : 24 * 60, !timed, guests, text, g, Origin.Owner, false, c);
+                var (event_, problem_) = NewEvent(i["what"]!, now);
+                if (event_ is not { } e) return new(problem_!.StartsWith("Ne zaman") ? "When is it? Say it with a day or a time, for example “takvime yarın saat 15'te diş hekimi ekle”." : "What should I call it?", null, g, Ok: false);
+                return await CalendarAdd(e.Title, e.At, e.Minutes, e.AllDay, e.Guests, text, g, Origin.Owner, false, c);
             }
             // Moving and deleting: find the one meant among what is coming.
             var said = i["what"]!; DateTime? day = null;
@@ -146,16 +170,8 @@ public sealed partial class Assistant
         return await Act("calendar.write", new { op = "add", title, at, end, allDay, guests }, "Add this to your calendar", text, x => Changed(async () => await TheCalendar!.Add(title, at, end, allDay, guests, x) ? new(true, "Added to your calendar.", true) : new Outcome(false, "Google didn't confirm the event.")), g, origin, tainted, detail: card, c: c);
     }
 
-    internal async Task<Reply> CalendarMove(Appointment e, string whenText, string text, string g, Origin origin, bool tainted, CancellationToken c)
-    {
-        var (to, _, timed) = When.Parse(whenText, k.Clock.Now);
-        if (to is not { } when) return new("To when? For example “yarın saat 16'ya”.", null, g, Ok: false);
-        var named = Regex.IsMatch(When.Fold(whenText), DayWords);
-        var date = named ? when.LocalDateTime.Date : e.At.LocalDateTime.Date; var time = timed ? when.LocalDateTime.TimeOfDay : e.At.LocalDateTime.TimeOfDay;
-        if (!timed && !named) return new("To when? For example “yarın saat 16'ya”.", null, g, Ok: false);
-        var local = e.AllDay ? date : date + time; var at = new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local));
-        return await CalendarMoveTo(e, at, text, g, origin, tainted, c);
-    }
+    internal async Task<Reply> CalendarMove(Appointment e, string whenText, string text, string g, Origin origin, bool tainted, CancellationToken c) =>
+        NewTime(whenText, e.At, e.AllDay, k.Clock.Now) is { } at ? await CalendarMoveTo(e, at, text, g, origin, tainted, c) : new("To when? For example “yarın saat 16'ya”.", null, g, Ok: false);
 
     internal async Task<Reply> CalendarMoveTo(Appointment e, DateTimeOffset at, string text, string g, Origin origin, bool tainted, CancellationToken c)
     {

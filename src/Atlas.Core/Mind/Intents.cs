@@ -165,7 +165,7 @@ public static class Router
 
     /// <summary>The commands whose replies are written in Turkish so far; the rest still answer in English.</summary>
     static readonly HashSet<string> AnsweredInTurkish = ["task.add", "task.list", "task.done", "task.drop", "task.move", "task.restore", "remind", "remind.list", "undo",
-        "app.open", "url.open", "search", "window", "file.open", "file.find", "drive.find", "drive.open", "drive.upload", "mail.list", "mail.find", "mail.send", "mail.draft", "calendar.list", "calendar.add", "calendar.move", "calendar.delete", "refer", "youtube", "volume", "media.pause", "media.skip", "click", "keys", "scroll", "screenshot", "journal"];
+        "app.open", "url.open", "search", "window", "file.open", "file.find", "drive.find", "drive.open", "drive.upload", "mail.list", "mail.find", "mail.send", "mail.draft", "calendar.list", "calendar.add", "calendar.move", "calendar.delete", "work.mail.list", "work.mail.find", "work.send", "work.draft", "work.reply", "work.mail.delete", "work.cal.list", "work.cal.add", "work.cal.move", "work.cal.delete", "refer", "youtube", "volume", "media.pause", "media.skip", "click", "keys", "scroll", "screenshot", "journal"];
     public static string Strip(string text) => Wake.Replace(text.Normalize(), "").Trim();
     /// <summary>The separate commands in one request, when every part is clearly a command; otherwise null.</summary>
     public static string[]? Several(string text) => Daily.Split(text);

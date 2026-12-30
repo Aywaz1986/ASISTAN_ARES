@@ -18,6 +18,7 @@ public static class TurkishCommands
     const string Play = @"(?:cal|calar misin|oynat|oynatir misin|ac|acar misin|baslat)";
     const string Num = @"\d{1,3}";
     const string Drive = @"(?:google )?(?:drive|drayv)";
+    const string Work = @"(?:is|sirket|outlook)";
     // Words that are switches or parts of the PC, never the name of a program to open or close.
     const string NotAnApp = @"(?!(?:sesi?|isik\w*|wi-?fi\w*|bluetooth\w*|mikrofon\w*|kamera\w*|bilgisayar\w*|ekran\w*|muzigi?|videoyu?|sarkiyi?|bunu|sunu|onu|bu|su|o|her ?seyi|hepsini|tum\w*|butun\w*|bir|dosyayi?|klasoru?|sayfayi?|karnim)(?![\w-]))(?![^']*(?:sharingan|mod(?:u|unu)?(?!\w)))";
     const string App = $@"(?<app>{NotAnApp}[\w+.#&-]+?(?: [\w+.#&-]+?){{0,2}}?)(?:'[a-z]{{1,3}}|(?<=ri|si)ni| uygulamasini| programini)?";
@@ -38,6 +39,19 @@ public static class TurkishCommands
         R("refer", $@"(?:ucuncusunu|ucuncuyu) (?:{Open}|sec|oku)", ("n", "third")),
         R("refer", $@"(?:dorduncusunu|dorduncuyu) (?:{Open}|sec|oku)", ("n", "fourth")),
         R("refer", $@"(?:besincisini|besinciyi) (?:{Open}|sec|oku)", ("n", "fifth")),
+        // The company account is always named ("iş", "şirket"), and comes before the same words about Google.
+        R("work.mail.list", $@"(?:(?<which>yeni|okunmamis|son|gelen) )?{Work} (?:maillerim(?:i|e)?|mailleri(?:mi)?|e-?postalarim(?:i|a)?|e-?postalari(?:mi)?|gelen kutu(?:mu|ma|su(?:nu)?)?) (?:goster|gosterir misin|listele|oku|bak|kontrol et|neler)"),
+        R("work.mail.list", $@"(?<which>yeni|okunmamis) {Work} (?:mail(?:im|ler|lerim)?|e-?posta(?:m|lar|larim)?) var mi"),
+        R("work.mail.find", $@"{Work} (?:mailleri(?:mde|nde)|maillerde) (?<q>.{{2,}}?) (?:ara|bul|arat)"),
+        R("work.mail.find", $@"(?<q>.{{2,}}?)(?:'?(?:den|dan|ten|tan) gelen| ile ilgili| hakkindaki| konulu) {Work} (?:mail(?:leri(?:mi|ni)?|i)?|e-?posta(?:lari(?:ni)?|yi)?) (?:goster|bul|listele|ara|oku)"),
+        R("work.mail.delete", $@"(?:bu|su|o) {Work} (?:mailini|maili|e-?postasini|e-?postayi) sil"),
+        R("work.cal.list", $@"(?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?{Work} (?:takvimim|takvim)(?:de|deki|i)? (?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?(?:ne(?:ler)? var|goster|listele|bak)"),
+        R("work.cal.list", $@"(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta)(?:ku|ki)? {Work} (?:toplantilarim|etkinliklerim|randevularim)(?: (?:var|ne|neler|goster))?"),
+        R("work.cal.add", $@"{Work} takvim(?:ime|ine|e) (?<what>.{{2,}}?) (?:ekle|yaz|koy|ekler misin)"),
+        R("work.cal.add", $@"(?<what>.{{2,}}?) {Work} takvim(?:ime|ine|e) (?:ekle|yaz|koy|ekler misin)"),
+        R("work.cal.delete", $@"{Work} takvim(?:imden|inden|den) (?<what>.{{2,}}?)(?: (?:etkinligini|toplantisini|randevusunu))? (?:sil|kaldir|iptal et)"),
+        R("work.cal.delete", $@"(?<what>.{{2,}}?) {Work} (?:etkinligini|toplantisini|randevusunu) (?:sil|kaldir|iptal et)"),
+        R("work.cal.move", $@"(?<what>.{{2,}}?) {Work} (?:etkinligini|toplantisini|randevusunu) (?<when>.{{2,}}?) (?:tasi|ertele|al|cek)"),
         // Mail and the calendar. Sending a new message is read by Letter below, which has no length limit.
         R("mail.list", @"(?:(?<which>yeni|okunmamis|son|gelen) )?(?:maillerim(?:i|e)?|mailleri|e-?postalarim(?:i|a)?|e-?postalari|gelen kutu(?:mu|ma|su(?:nu)?)?) (?:goster|gosterir misin|listele|oku|bak|kontrol et|neler)"),
         R("mail.list", @"(?<which>yeni|okunmamis) (?:mail(?:im|ler|lerim)?|e-?posta(?:m|lar|larim)?) var mi"),
@@ -169,15 +183,20 @@ public static class TurkishCommands
     }
 
     const string Mailbox = @"[\w.+-]+@[\w-]+(?:\.[\w-]+)+";
-    static readonly Regex Message = new($@"^(?:lutfen )?(?<to>{Mailbox}(?:(?: ?[,;] ?| ve ){Mailbox})*)(?:'?y?[ae]| adresine| adreslerine)? (?:bir )?(?:mail|e-?posta)(?:(?<draft> taslagi (?:hazirla|olustur|yaz|kaydet))| (?:gonder|gonderir misin|at|yolla))"
+    static readonly Regex Message = new($@"^(?:lutfen )?(?<to>{Mailbox}(?:(?: ?[,;] ?| ve ){Mailbox})*)(?:'?y?[ae]| adresine| adreslerine)? (?:bir )?(?:(?<work>is|sirket|sirketten|outlook(?:'?tan)?) )?(?:bir )?(?:mail|e-?posta)i?(?:(?<draft> taslagi (?:hazirla|olustur|yaz|kaydet))| (?:gonder|gonderir misin|at|yolla))"
         + @"(?:(?:[ ,;.]+konu(?:su)?[ :]+(?<subject>[^:]{1,150}?))?(?:[ ,;.]+(?:mesaj|metin|icerik)(?:i)?[ :]+|[ ]?:[ ]*)(?<body>[\s\S]+)|[.!]*)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    static readonly Regex Answer = new(@"^(?:bu|su|o) (?:is|sirket|outlook) (?:mailine|maile|e-?postasina|e-?postaya) (?:cevap|yanit) (?:yaz|ver|gonder)[ ,]*(?::|mesaj[ :])[ ]*(?<body>[\s\S]+)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>"ali@… adresine mail gönder, konu …, mesaj: …". The message keeps its own capitals and punctuation, however long it is.</summary>
     public static (string Name, Dictionary<string, string> Slots)? Letter(string t)
     {
-        t = t.Trim(); var m = Message.Match(When.Fold(t)); if (!m.Success) return null;
+        t = t.Trim(); var folded = When.Fold(t);
+        if (Answer.Match(folded) is { Success: true } a) return ("work.reply", new() { ["body"] = t.Substring(a.Groups["body"].Index, a.Groups["body"].Length).Trim() });
+        var m = Message.Match(folded); if (!m.Success) return null;
         string Said(string group) => m.Groups[group] is { Success: true } x ? t.Substring(x.Index, x.Length).Trim() : "";
-        return (m.Groups["draft"].Success ? "mail.draft" : "mail.send", new() { ["to"] = Said("to"), ["subject"] = Said("subject").TrimEnd(',', ';', '.'), ["body"] = Said("body") });
+        var work = m.Groups["work"].Success;
+        return (m.Groups["draft"].Success ? work ? "work.draft" : "mail.draft" : work ? "work.send" : "mail.send", new() { ["to"] = Said("to"), ["subject"] = Said("subject").TrimEnd(',', ';', '.'), ["body"] = Said("body") });
     }
 
     public static (string Name, Dictionary<string, string> Slots)? Read(string t)

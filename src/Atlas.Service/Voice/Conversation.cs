@@ -389,7 +389,7 @@ public sealed class Conversation : IVoice, IDisposable
     /// <summary>What goes back to the model after ATLAS ran a sentence itself. A private answer is shown on screen instead.</summary>
     string Told(Reply r)
     {
-        if (r.Private && !k.Settings.Flag("cloud.private"))
+        if (r.Company || r.Private && !k.Settings.Flag("cloud.private"))
         {
             if (r.Scene == null && r.Text.Length > 0) k.Show(new("notice", [new Notice(r.Text)], null, 14));
             if (r.Approval is { } waiting) return "A question is on the owner's screen and nothing is done yet. What it says is private and is not given to you. Ask them in one short sentence to read the screen and whether they approve. In Turkish, end it with exactly: " + k.Assistant.HowToAnswer(waiting) + " Then wait.";

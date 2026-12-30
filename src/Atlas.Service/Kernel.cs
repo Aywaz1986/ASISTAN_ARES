@@ -62,7 +62,10 @@ public sealed class Kernel : IDisposable
     public int Panels { get; set; } = -1;
     public Connectors? Connectors { get; set; }
     public Presence? Presence { get; set; }
-    public List<Core.Planning.Span> Busy { get; set; } = [];
+    List<Core.Planning.Span> _busy = [];
+    /// <summary>Busy hours from the company calendar; only the hours, never what they are for.</summary>
+    public List<Core.Planning.Span> WorkBusy { get; set; } = [];
+    public List<Core.Planning.Span> Busy { get => [.. _busy, .. WorkBusy]; set => _busy = value; }
     public List<Tool> MoreTools { get; } = [];
     public DateTimeOffset Started { get; }
     /// <summary>Until when the screen belongs to the conversation; nothing unprompted may replace an answer being read.</summary>

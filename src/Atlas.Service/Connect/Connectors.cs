@@ -34,10 +34,10 @@ public sealed class Connectors : IDisposable
     public GoogleAccount Google { get; }
 
     /// <param name="google">A test server standing in for Google. Null means the real one.</param>
-    public Connectors(Kernel kernel, string? google = null, string? github = null)
+    public Connectors(Kernel kernel, string? google = null, string? github = null, IOutlook? outlook = null)
     {
         k = kernel; Google = new(k, google);
-        All = [new Gmail(k, Google), new GoogleCalendar(k, Google), new Drive(k, Google), new Sheets(k, Google), new YouTube(k, Google), new GitHub(k, github), new Phone(k)];
+        All = [new Gmail(k, Google), new GoogleCalendar(k, Google), new Drive(k, Google), new Sheets(k, Google), new YouTube(k, Google), new GitHub(k, github), new Phone(k), new WorkOutlook(k, outlook ?? new ComOutlook())];
         foreach (var x in All) if (x.Missing() is { } m) Set(x.Id, "setup", m); else if (State(x.Id) is null or "setup") Set(x.Id, "waiting", "Ready; nothing has been requested yet.");
         foreach (var x in All) if (x is IGivesTools g) k.MoreTools.AddRange(g.Tools().Select(t => t with { Ready = () => x.Missing() == null }));
         k.Events.Subscribe("sync.requested", _ => SyncAll(true)); k.Events.Subscribe("secret.changed", _ => SyncAll(true));
