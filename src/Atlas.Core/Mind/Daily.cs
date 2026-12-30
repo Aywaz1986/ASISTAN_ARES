@@ -67,7 +67,7 @@ static class Daily
     public static readonly HashSet<string> Chainable = ["app.open", "url.open", "window", "volume", "media.pause", "media.skip", "youtube", "file.open", "workspace", "agenda", "next.video", "blocking", "issues", "remaining", "time", "weather", "scroll", "pick", "keys", "screenshot", "quiet.on", "quiet.off", "break", "settings.open", "status", "panels", "deals", "payments", "replies", "find.recording", "sync", "remind.list", "profile", "sum"];
     /// <summary>Questions and timers that can't be the tail of a task. "Buy milk and open the parcel" is one task; "buy milk and what's the weather" isn't.</summary>
     static readonly HashSet<string> Apart = ["sum", "weather", "time", "agenda", "volume", "media.pause", "media.skip", "screenshot", "status", "blocking", "next.video", "remind.list"];
-    static readonly HashSet<string> Opens = ["task.add", "search", "remember", "correct", "video.new", "type", "remind", "workspace.set", "knowledge", "recall", "delay", "capacity", "file.find", "drive.find", "drive.open", "drive.upload", "youtube.favorite"];
+    static readonly HashSet<string> Opens = ["task.add", "search", "remember", "correct", "video.new", "type", "remind", "workspace.set", "knowledge", "recall", "delay", "capacity", "file.find", "drive.find", "drive.open", "drive.upload", "mail.find", "calendar.add", "calendar.move", "calendar.delete", "youtube.favorite"];
     static readonly Regex Sentences = new(@"\s*(?:[.!?।]+\s+|;\s*)(?=\S)|\s*,?\s+(?:and then|then|after that|aur phir|phir|uske baad|और फिर|फिर|उसके बाद)\s+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     static readonly Regex Ands = new(@"\s*,\s*(?:and |aur |और )?|\s+(?:and|aur|और)\s+(?:also )?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 

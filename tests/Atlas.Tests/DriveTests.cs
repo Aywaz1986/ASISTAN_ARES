@@ -34,11 +34,11 @@ public sealed class DriveTests : IDisposable
     [InlineData("ikincisini aç", "second")] [InlineData("ilkini aç", "first")]
     public void A_number_picks_from_the_list(string said, string n) { var i = Router.Read(said)!; Assert.Equal("refer", i.Name); Assert.Equal(n, i["n"]); }
 
-    [Fact] public async Task Sign_in_asks_only_for_Drive()
+    [Fact] public async Task Sign_in_asks_for_Drive_mail_and_the_calendar()
     {
         k.Secrets.Set("google.client", "cid"); string? url = null; using var stop = new CancellationTokenSource(); var t = n.Google.SignIn(u => url = u, stop.Token);
         var scope = Uri.UnescapeDataString(System.Text.RegularExpressions.Regex.Match(url!, @"[?&]scope=([^&]+)").Groups[1].Value);
-        Assert.Equal(GoogleAccount.DriveMeta + " " + GoogleAccount.OwnFiles, scope); stop.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => t);
+        Assert.Equal(string.Join(' ', GoogleAccount.DriveMeta, GoogleAccount.OwnFiles, GoogleAccount.Mail, GoogleAccount.Compose, GoogleAccount.Cal), scope); stop.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => t);
     }
 
     [Fact] public async Task Finding_lists_the_files_and_keeps_the_names_from_the_online_AI()

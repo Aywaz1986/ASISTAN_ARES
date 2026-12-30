@@ -18,6 +18,7 @@ public static partial class Replies
     [
         S(@"Add “(.+)”", "“$1” eklensin mi"), S(@"Rename “(.+)”", "“$1” yeniden adlandırılsın mı"), S(@"Update “(.+)”", "“$1” güncellensin mi"),
         S(@"Delete “(.+)”", "“$1” silinsin mi"), S(@"Mark “(.+)” done", "“$1” tamamlandı sayılsın mı"), S(@"Move “(.+)”", "“$1” ertelensin mi"), S(@"Bring back “(.+)”", "“$1” geri getirilsin mi"),
+        S(@"Send this email", "Bu e-posta gönderilsin mi"), S(@"Save this as a Gmail draft", "Bu, Gmail taslağı olarak kaydedilsin mi"), S(@"Add this to your calendar", "Bu, takviminize eklensin mi"), S(@"Move this event", "Bu etkinlik taşınsın mı"), S(@"Delete this event", "Bu etkinlik silinsin mi"),
         S(@"Open “(.+)” from Drive", "Drive'dan “$1” açılsın mı"), S(@"Upload “(.+)” \((.+)\) to your Google Drive", "“$1” ($2) Google Drive'ınıza yüklensin mi"),
         S(@"Search (YouTube|Google) for “(.+)”", "$1 üzerinde “$2” aransın mı"), S(@"Find “(.+)” on YouTube", "YouTube'da “$1” bulunsun mu"), S(@"Play “(.+)”", "“$1” oynatılsın mı"),
         S(@"Bring (.+) to the front", "$1 öne getirilsin mi"), S(@"Close the tab in (.+)", "$1 içindeki sekme kapatılsın mı"), S(@"Close (.+)", "$1 kapatılsın mı"),
@@ -183,6 +184,32 @@ public static partial class Replies
         S(@"Uploaded “(.+)” to your Drive\.", "“$1” Drive'ınıza yüklendi."),
         S(@"Drive didn't confirm the upload\.", "Drive yüklemeyi doğrulamadı."),
         S(@"The upload failed\. (.+)", m => "Yükleme başarısız oldu. " + Turkish(G(m, 1))),
+        // Gmail and the calendar
+        S(@"Gmail isn't connected\. (.+)", m => "Gmail bağlı değil. " + Turkish(G(m, 1))),
+        S(@"The calendar isn't connected\. (.+)", m => "Takvim bağlı değil. " + Turkish(G(m, 1))),
+        S(@"(Gmail|Google Calendar) refused access\. Please sign in again\.", "$1 erişimi reddetti. Yeniden oturum açın."),
+        S(@"The (Gmail|Google Calendar) API isn't switched on in your Google Cloud project\.", "Google Cloud projenizde $1 API etkin değil."),
+        S(@"(Gmail|Google Calendar) asked me to slow down\.", "$1 yavaşlamamı istedi. Biraz sonra yeniden deneyin."),
+        S(@"No mail matches that\.", "Buna uyan e-posta yok."), S(@"One message\. Say “ilkini oku”\.", "Bir ileti bulundu. Okumak için “ilkini oku” deyin."),
+        S(@"The newest (\d+) messages are on screen\. Say which one, for example “ikincisini oku”\.", "En yeni $1 ileti ekranda. Hangisi olduğunu söyleyin, örneğin “ikincisini oku”."),
+        S(@"The message is on screen\.", "İleti ekranda."),
+        S(@"What should it say\?.*", "Ne yazılsın? Örneğin “ali@ornek.com adresine mail gönder, konu Toplantı, mesaj: Yarın görüşelim”."),
+        S(@"That address doesn't look right, so I didn't do anything\.", "Bu adres doğru görünmüyor, hiçbir şey yapmadım."),
+        S(@"The message is empty, so I didn't do anything\.", "İleti boş, hiçbir şey yapmadım."),
+        S(@"That is too long to show whole on the approval card.*", "Onay kartında tamamını gösteremeyecek kadar uzun, bu yüzden göndermiyorum. “Gönder” yerine “taslağı hazırla” deyip Gmail'den gönderin."),
+        S(@"That is too long for a draft\.", "Taslak için bile çok uzun."),
+        S(@"Sent\.", "Gönderildi."), S(@"The draft is in Gmail\. Nothing has been sent\.", "Taslak Gmail'de. Hiçbir şey gönderilmedi."),
+        S(@"Gmail didn't confirm that it was sent\..*", "Gmail gönderildiğini doğrulamadı. Yeniden denemeden önce Gönderilmiş klasörüne bakın."), S(@"Gmail didn't confirm the draft\.", "Gmail taslağı doğrulamadı."),
+        S(@"I couldn't confirm that it was sent\. Look in Sent before trying again\. (.+)", m => "Gönderildiğini doğrulayamadım. Yeniden denemeden önce Gönderilmiş klasörüne bakın. " + Turkish(G(m, 1))),
+        S(@"The draft wasn't saved\. (.+)", m => "Taslak kaydedilemedi. " + Turkish(G(m, 1))),
+        S(@"This changes your calendar, so I always check first\.", "Bu takviminizi değiştirir; o yüzden her seferinde soruyorum."),
+        S(@"Nothing on the calendar then\.", "O aralıkta takvimde bir şey yok."), S(@"(\d+) events; the first five are on screen\.", "$1 etkinlik var; ilk beşi ekranda."), S(@"(\d+) events? (?:is|are) on screen\.", "$1 etkinlik ekranda."),
+        S(@"When is it\?.*", "Ne zaman? Gün veya saatle söyleyin, örneğin “takvime yarın saat 15'te diş hekimi ekle”."), S(@"What should I call it\?", "Etkinliğin adı ne olsun?"),
+        S(@"To when\?.*", "Ne zamana? Örneğin “yarın saat 16'ya”."), S(@"I can't find an event called “(.+)”\.", "“$1” adında bir etkinlik bulamadım."),
+        S(@"Several events match\. Say which one, for example “ikincisini seç”\.", "Birden çok etkinlik uyuyor. Hangisi olduğunu söyleyin, örneğin “ikincisini seç”."),
+        S(@"Added to your calendar\.", "Takviminize eklendi."), S(@"Google didn't confirm the event\.", "Google etkinliği doğrulamadı."), S(@"Google didn't confirm the change\.", "Google değişikliği doğrulamadı."),
+        S(@"The event was moved\.", "Etkinlik taşındı."), S(@"The event was deleted\.", "Etkinlik silindi."), S(@"The event changed after you were asked, so I didn't change it\.", "Etkinlik size sorduktan sonra değişmiş, dokunmadım."),
+        S(@"I couldn't confirm the change\. Look at your calendar before trying again\. (.+)", m => "Değişikliği doğrulayamadım. Yeniden denemeden önce takvime bakın. " + Turkish(G(m, 1))),
         S(@"Signing out closes everything you have open, so I leave that one to you\.", "Oturumu kapatmak açık olan her şeyi kapatır; onu size bırakıyorum."),
         S(@"Cancelled\. The PC stays on\.", "İptal edildi. Bilgisayar açık kalacak."), S(@"No shutdown was running\.", "Bekleyen bir kapatma yoktu."),
         S(@"Restarting in 40 seconds\..*", "40 saniye içinde yeniden başlatılacak. Durdurmak için “cancel the restart” deyin."),
@@ -216,8 +243,8 @@ public static partial class Replies
     {
         Parts = [.. s.Parts.Select(p => p switch
         {
-            Notice n => n with { Text = Turkish(n.Text) },
-            Ask a => a with { Text = Question(a.Text), Detail = a.Detail == null ? null : Turkish(a.Detail) },
+            Notice n => n.Text.StartsWith("Gönderen: ") ? n : n with { Text = Turkish(n.Text) }, // a message is shown as it was written
+            Ask a => a with { Text = Question(a.Text), Detail = a.Detail == null ? null : a.Detail.Contains('\n') ? a.Detail : Turkish(a.Detail) },
             Agenda a => a with { Heading = a.Heading switch { "Found" => "Bulunanlar", "Which one?" => "Hangisi?", "Tasks" => "Görevler", _ => a.Heading } },
             _ => p,
         })]

@@ -86,10 +86,13 @@ public sealed partial class Assistant(Kernel k)
     {
         var w = Stopwatch.StartNew(); var lang = Spoken(Router.Language(text));
         // What a window fetches for itself was never said by anyone, so it stays out of the conversation the model remembers.
-        var said = via != "screen"; if (said) Journal.Owner(via, text); if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text, lang, via });
+        var said = via != "screen"; var letter = Router.Letter(text); if (letter != null) lang = "tr";
+        // What a message says stays out of the trace, and out of what an online AI is later given as the conversation.
+        if (said) Journal.Owner(via, letter == null ? text : "(mail komutu, içerik yazılmaz)");
+        if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text = letter != null && CloudMind.Away(k.Settings) ? "(mail komutu)" : text, lang, via });
         // With the explainer open, "next tab" or a tab's name means that window.
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
-        var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
+        var i = letter ?? k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
         if (i?.Name is not ("stop" or "app.quit") && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
         // Closing needs no turn and no AI. The answer goes out first, then both programs end.

@@ -163,14 +163,14 @@ public sealed class SceneView
     void Note()
     {
         var s = Stage; var cx = _w / 2; float y = 54; const float cw = 620;
-        var est = Scene.Parts.Sum(p => p switch { Headline h => 46 + (h.Sub?.Length ?? 0) / 62f * 26 + (h.Sub != null ? 26 : 0), Notice n => 30 + n.Text.Length / 58f * 27, Ask a => 110 + (a.Detail?.Length ?? 0) / 62f * 24 + (a.Site != null ? 40 : 0), Agenda a => 20 + a.Items.Sum(i => 42 + (i.Note != null ? 26 : 0)), Progress => 46, _ => 130 });
+        var est = Scene.Parts.Sum(p => p switch { Headline h => 46 + (h.Sub?.Length ?? 0) / 62f * 26 + (h.Sub != null ? 26 : 0), Notice n => 30 + n.Text.Length / 58f * 27, Ask a => 110 + ((a.Detail?.Length ?? 0) / 62f + (a.Detail?.Count(ch => ch == '\n') ?? 0)) * 24 + (a.Site != null ? 40 : 0), Agenda a => 20 + a.Items.Sum(i => 42 + (i.Note != null ? 26 : 0)), Progress => 46, _ => 130 });
         s.Haze(cx - cw * .82f, -60, cw * 1.64f, est + 220, fromTop: true); s.Veil(cx - cw * .82f, -90, cw * 1.64f, est + 250, .80f, fromTop: true);
         foreach (var p in Scene.Parts)
         {
             if (p is Ask a)
             {
                 y += s.Text(a.Text, Face.Title, cx, y, cw, Ink.Ice, 21, 3, center: true).H + 6;
-                if (a.Detail != null) y += s.Text(a.Detail, Face.Body, cx, y, cw, Ink.Mist, 16, 6, center: true).H + 4;
+                if (a.Detail != null) y += s.Text(a.Detail, Face.Body, cx, y, cw, Ink.Mist, 16, 30, center: true).H + 4;
                 y += 16;
                 var yes = s.Text(L.T("Approve"), Face.Title, cx - 70, y, 160, Ink.Signal, 19, center: true); var no = s.Text(L.T("Not now"), Face.Title, cx + 70, y, 160, Ink.Ice, 19, center: true);
                 s.Text("Ctrl+Alt+Y", Face.Label, cx - 70, y + 27, 160, Ink.Faint, 12.5f, center: true); s.Text("Ctrl+Alt+N", Face.Label, cx + 70, y + 27, 160, Ink.Faint, 12.5f, center: true);
@@ -179,7 +179,7 @@ public sealed class SceneView
                 if (a.Site != null) { s.Text(L.T("Always allow on this site"), Face.Title, cx, y, 320, Ink.Signal, 17, center: true); Hots.Add(new("approve.site:" + a.ApprovalId, cx - 160, y - 8, 320, 40)); y += 40; }
                 continue;
             }
-            if (p is Notice n) { y += s.Text(n.Text, Face.Title, cx, y, cw, Ink.Tone(n.Tone), 21, 5, center: true).H + 14; continue; }
+            if (p is Notice n) { y += s.Text(n.Text, Face.Title, cx, y, cw, Ink.Tone(n.Tone), n.Text.Length > 260 ? 16 : 21, n.Text.Length > 260 ? 26 : 5, center: true).H + 14; continue; }
             if (p is Headline h) { y += s.Text(h.Text, Face.Display, cx, y, cw + 100, Ink.Ice, 38, 2, center: true).H + 4; if (h.Sub != null) y += s.Text(h.Sub, Face.Title, cx, y, cw, Ink.Mist, 19, 5, center: true).H; y += 14; continue; }
             y = Flow(p, cx - 200, y, 400) + 16;
         }

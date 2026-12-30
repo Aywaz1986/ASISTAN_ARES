@@ -33,11 +33,24 @@ public static class TurkishCommands
         R("drive.find", $@"{Drive}(?:['’]?(?:da|de|daki|deki))? (?<name>.{{2,}}?)(?: (?:dosyasini|dosyasi|belgesini|belgesi|klasorunu))? (?:{Find}|ara|arat|var mi)"),
         R("drive.open", $@"{Drive}(?:['’]?(?:daki|deki|dan|den)) (?<name>.{{2,}}?)(?: (?:dosyasini|belgesini|klasorunu))? {Open}"),
         R("drive.open", $@"{Drive}(?:['’]?(?:da|de)) (?<name>.{{2,}}?) (?:dosyasini|belgesini|klasorunu) {Open}"),
-        R("refer", $@"(?:birincisini|birinciyi|ilkini) {Open}", ("n", "first")),
-        R("refer", $@"(?:ikincisini|ikinciyi) {Open}", ("n", "second")),
-        R("refer", $@"(?:ucuncusunu|ucuncuyu) {Open}", ("n", "third")),
-        R("refer", $@"(?:dorduncusunu|dorduncuyu) {Open}", ("n", "fourth")),
-        R("refer", $@"(?:besincisini|besinciyi) {Open}", ("n", "fifth")),
+        R("refer", $@"(?:birincisini|birinciyi|ilkini) (?:{Open}|sec|oku)", ("n", "first")),
+        R("refer", $@"(?:ikincisini|ikinciyi) (?:{Open}|sec|oku)", ("n", "second")),
+        R("refer", $@"(?:ucuncusunu|ucuncuyu) (?:{Open}|sec|oku)", ("n", "third")),
+        R("refer", $@"(?:dorduncusunu|dorduncuyu) (?:{Open}|sec|oku)", ("n", "fourth")),
+        R("refer", $@"(?:besincisini|besinciyi) (?:{Open}|sec|oku)", ("n", "fifth")),
+        // Mail and the calendar. Sending a new message is read by Letter below, which has no length limit.
+        R("mail.list", @"(?:(?<which>yeni|okunmamis|son|gelen) )?(?:maillerim(?:i|e)?|mailleri|e-?postalarim(?:i|a)?|e-?postalari|gelen kutu(?:mu|ma|su(?:nu)?)?) (?:goster|gosterir misin|listele|oku|bak|kontrol et|neler)"),
+        R("mail.list", @"(?<which>yeni|okunmamis) (?:mail(?:im|ler|lerim)?|e-?posta(?:m|lar|larim)?) var mi"),
+        R("mail.find", @"(?<from>.{2,}?)'?(?:den|dan|ten|tan) gelen (?:mail(?:leri|ler|i)?|e-?posta(?:lari|lar|yi)?) (?:goster|bul|listele|oku|var mi)"),
+        R("mail.find", @"(?<q>.{2,}?) (?:ile ilgili|hakkindaki|konulu) (?:mail(?:leri|i)?|e-?posta(?:lari|yi)?) (?:goster|bul|listele|ara|oku)"),
+        R("mail.find", @"maillerde (?<q>.{2,}?) (?:ara|bul|arat)"),
+        R("calendar.list", @"(?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?(?:takvimim|takvim)(?:de|deki|i)? (?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?(?:ne(?:ler)? var|goster|listele|bak)"),
+        R("calendar.list", @"(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta)(?:ku|ki)? (?:(?:hangi )?(?:toplantilarim|etkinliklerim|randevularim))(?: (?:var|ne|neler|goster))?"),
+        R("calendar.add", @"takvim(?:ime|e) (?<what>.{2,}?) (?:ekle|yaz|koy|ekler misin)"),
+        R("calendar.add", @"(?<what>.{2,}?) takvim(?:ime|e) (?:ekle|yaz|koy|ekler misin)"),
+        R("calendar.delete", @"takvimden (?<what>.{2,}?)(?: (?:etkinligini|toplantisini|randevusunu))? (?:sil|kaldir|iptal et)"),
+        R("calendar.delete", @"(?<what>.{2,}?) (?:etkinligini|toplantisini|randevusunu) (?:takvimden )?(?:sil|kaldir|iptal et)"),
+        R("calendar.move", @"(?<what>.{2,}?) (?:etkinligini|toplantisini|randevusunu) (?<when>.{2,}?) (?:tasi|ertele|al|cek)"),
         // Tasks come first: "… görevini kapat" is about the task, not a program window.
         R("task.list", $@"(?:(?:acik|bekleyen|tum) )?(?:gorevler|gorevleri|gorevlerim|gorevlerimi) (?:{Show}|neler)"),
         R("task.drop", @"(?:tum|butun) (?:gorevleri|hatirlatmalari) (?:sil|temizle|iptal et|kaldir)", ("all", "1")),
@@ -153,6 +166,18 @@ public static class TurkishCommands
         var f = When.Fold(app).Trim(' ', '.', '!');
         if (Regex.IsMatch(f, @"^(?:windows|bilgisayar|pc|sistem|system)(?:['’]?(?:un|in|s))? (?:ayarlar(?:ini|in|i)?|settings)$")) return "windows";
         return Regex.IsMatch(f, @"^(?:(?:atlas(?:['’]?(?:in|nin|s))?|senin|kendi|your) )*(?:ayarlar(?:ini|in|i)?|atlas settings|settings)$") && f != "settings" ? "atlas" : null;
+    }
+
+    const string Mailbox = @"[\w.+-]+@[\w-]+(?:\.[\w-]+)+";
+    static readonly Regex Message = new($@"^(?:lutfen )?(?<to>{Mailbox}(?:(?: ?[,;] ?| ve ){Mailbox})*)(?:'?y?[ae]| adresine| adreslerine)? (?:bir )?(?:mail|e-?posta)(?:(?<draft> taslagi (?:hazirla|olustur|yaz|kaydet))| (?:gonder|gonderir misin|at|yolla))"
+        + @"(?:(?:[ ,;.]+konu(?:su)?[ :]+(?<subject>[^:]{1,150}?))?(?:[ ,;.]+(?:mesaj|metin|icerik)(?:i)?[ :]+|[ ]?:[ ]*)(?<body>[\s\S]+)|[.!]*)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>"ali@… adresine mail gönder, konu …, mesaj: …". The message keeps its own capitals and punctuation, however long it is.</summary>
+    public static (string Name, Dictionary<string, string> Slots)? Letter(string t)
+    {
+        t = t.Trim(); var m = Message.Match(When.Fold(t)); if (!m.Success) return null;
+        string Said(string group) => m.Groups[group] is { Success: true } x ? t.Substring(x.Index, x.Length).Trim() : "";
+        return (m.Groups["draft"].Success ? "mail.draft" : "mail.send", new() { ["to"] = Said("to"), ["subject"] = Said("subject").TrimEnd(',', ';', '.'), ["body"] = Said("body") });
     }
 
     public static (string Name, Dictionary<string, string> Slots)? Read(string t)

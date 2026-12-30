@@ -27,7 +27,7 @@ public static class Capabilities
         new("app.launch", Risk.Reversible, "open an app", Scoped: "app"), new("url.open", Risk.Reversible, "open a page", Scoped: "host"), new("window.manage", Risk.Reversible, "move or minimize a window", Scoped: "app"),
         new("media.pause", Risk.Reversible, "pause playback", Scoped: "app"), new("volume.set", Risk.Reversible, "change the volume"), new("file.open", Risk.Reversible, "open a file or folder"), new("screen.save", Risk.Reversible, "save a screenshot"), new("power.lock", Risk.Reversible, "lock the PC"), new("draft.write", Risk.Reversible, "prepare a draft"), new("media.process", Risk.Reversible, "make an edited copy of a video"),
         new("view.scroll", Risk.Reversible, "scroll a window", Scoped: "app"), new("input.act", Risk.Consequential, "click or type in an app", Scoped: "app"), new("window.close", Risk.Consequential, "close a window", Scoped: "app"), new("power.off", Risk.Consequential, "shut down, restart or sleep the PC", Confirm: true), new("tab.close", Risk.Consequential, "close a tab", Scoped: "host"), new("workflow.run", Risk.Consequential, "run a saved workflow", Scoped: "workflow"),
-        new("calendar.write", Risk.Consequential, "change your calendar"), new("sheets.write", Risk.Consequential, "update a sheet"), new("files.write", Risk.Consequential, "create or move files"),
+        new("calendar.write", Risk.Consequential, "change your calendar", Confirm: true), new("sheets.write", Risk.Consequential, "update a sheet"), new("files.write", Risk.Consequential, "create or move files"),
         new("mail.send", Risk.Irreversible, "send an email"), new("video.publish", Risk.Irreversible, "publish a video"), new("deal.accept", Risk.Irreversible, "accept a sponsorship"),
         new("money.spend", Risk.Irreversible, "spend money"), new("files.delete", Risk.Irreversible, "delete files"), new("data.share", Risk.Irreversible, "share private information"),
         new("command.run", Risk.Irreversible, "run a command"), new("software.install", Risk.Irreversible, "install software"),
@@ -86,7 +86,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         var grant = site == null ? Grant(cap, args) : SiteGrant(cap, args, site);
         if (grant == "never") return new(Verdict.Deny, "You've switched off my permission for this in settings.");
         if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "This can't be undone, so it needs your approval every time.");
-        if (cap.Confirm) return new(Verdict.Ask, cap.Id == "drive.upload" ? "This sends a file from this PC to your Google Drive, so I always check first." : "This interrupts everything you have open, so I always check first.");
+        if (cap.Confirm) return new(Verdict.Ask, cap.Id switch { "drive.upload" => "This sends a file from this PC to your Google Drive, so I always check first.", "calendar.write" => "This changes your calendar, so I always check first.", _ => "This interrupts everything you have open, so I always check first." });
         // It might be one of the sites switched off, so even a direct command is checked first.
         if (site == "" && AnySiteBlocked()) return new(Verdict.Ask, "I can't tell which site this is and you've blocked some sites, so please check it.");
         // Set by code that compared the request with the owner's own words, never by a model. It covers one ordinary press, not anything weighty.
@@ -216,7 +216,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
     void Log(string action, string phase, string capability, Origin origin, string trigger, string objective, object detail) => db.Tx(() =>
     {
         var at = clock.Now; var body = Json.Write(detail);
-        var closed = capability.StartsWith("mail.") || capability.StartsWith("memory.") || capability.StartsWith("calendar."); // their contents stay out of the trace
+        var closed = capability.StartsWith("mail.") || capability.StartsWith("memory.") || capability.StartsWith("calendar.") || capability.StartsWith("draft."); // their contents stay out of the trace
         Journal.Write(phase == "asked" ? "ONAY" : "İŞLEM", $"{capability} {phase} ({origin}): {objective}{(closed ? "" : " " + body)}", phase is "failed" or "denied" or "done-unverified");
         var prev = db.Scalar("SELECT hash FROM ledger ORDER BY seq DESC LIMIT 1") as string ?? "genesis";
         var hash = Chain(prev, action, at.ToUnixTimeMilliseconds(), phase, capability, origin.ToString().ToLowerInvariant(), trigger, objective, body);

@@ -28,9 +28,10 @@ sealed class FakeGoogle : IDisposable
             else if (Fail is { } f) { code = f; var raw = Encoding.UTF8.GetBytes(FailWith); c.Response.StatusCode = code; c.Response.OutputStream.Write(raw); c.Response.Close(); continue; }
             else if (abs.EndsWith("/profile")) o = new { emailAddress = "me@example.com" };
             else if (abs.EndsWith("/drafts")) o = new { id = "d1" };
+            else if (abs.EndsWith("/messages/send")) o = new { id = "sent1" };
             else if (abs.EndsWith("/messages")) o = new { messages = Mail.Keys.Reverse().Select(i => new { id = i }) };
             else if (Regex.Match(abs, "/messages/(.+)") is { Success: true } m) o = Mail[m.Groups[1].Value];
-            else if (abs.Contains("/calendars/")) o = Events;
+            else if (abs.Contains("/calendars/")) o = c.Request.HttpMethod == "GET" ? Events : new { id = "e9" };
             else if (abs == "/upload/drive/v3/files") { c.Response.Headers["Location"] = Url + "/upload/session"; o = new { }; }
             else if (abs == "/upload/session") o = new { id = "u1", size = Encoding.UTF8.GetByteCount(body).ToString() };
             else if (abs.EndsWith("/drive/v3/files")) o = new { files = Files.Select((f, i) => new { id = "f" + i, name = f, modifiedTime = "2026-12-17T10:00:00Z", webViewLink = DriveLink }) };
@@ -48,7 +49,7 @@ sealed class FakeGoogle : IDisposable
 public class ConnectorTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "atlas-con-" + Guid.NewGuid().ToString("n")); readonly FakeClock _clock; readonly FakeGoogle g = new(); readonly Scripted _mind = new("local"); readonly Kernel k; readonly Connectors n;
-    public ConnectorTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = new(_dir, _clock, _ => [_mind]); n = k.Connectors = new(k, g.Url, g.Url); k.Settings.Set("ui.language", "en", Atlas.Core.Origin.Owner); }
+    public ConnectorTests() { var d = new DateTime(2026, 12, 18, 15, 10, 0); _clock = new(new(d, TimeZoneInfo.Local.GetUtcOffset(d))); k = new(_dir, _clock, _ => [_mind]); n = k.Connectors = new(k, g.Url, g.Url); k.Settings.Set("ui.language", "en", Atlas.Core.Origin.Owner); k.Settings.Set("mail.sponsorships", "true", Atlas.Core.Origin.Owner); }
     public void Dispose() { k.Dispose(); g.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
     void SignedIn(string? scopes = null) { k.Secrets.Set("google.client", "cid"); k.Secrets.Set("google.refresh", "rt"); k.Secrets.Set("google.scopes", scopes ?? g.Scopes); }
     void Form(object o) => _mind.Say(Json.Write(o));
@@ -64,7 +65,7 @@ public class ConnectorTests : IDisposable
     [Fact] public async Task Sign_in_uses_pkce_ignores_strangers_and_keeps_tokens_out_of_sight()
     {
         k.Secrets.Set("google.client", "cid"); string? url = null; using var h = new HttpClient(); var t = n.Google.SignIn(u => url = u, default); var q = new Uri(url!).Query; string Q(string x) => Uri.UnescapeDataString(Regex.Match(q, $@"[?&]{x}=([^&]+)").Groups[1].Value);
-        Assert.Equal("S256", Q("code_challenge_method")); Assert.DoesNotContain("gmail.send", q); Assert.DoesNotContain("gmail.compose", q); Assert.StartsWith("http://127.0.0.1:", Q("redirect_uri"));
+        Assert.Equal("S256", Q("code_challenge_method")); Assert.DoesNotContain("gmail.send", q); Assert.Contains("gmail.compose", q); Assert.StartsWith("http://127.0.0.1:", Q("redirect_uri"));
         Assert.Equal(HttpStatusCode.NotFound, (await h.GetAsync(Q("redirect_uri") + "?code=evil&state=wrong")).StatusCode); Assert.False(t.IsCompleted); await h.GetAsync(Q("redirect_uri") + "?code=good&state=" + Uri.EscapeDataString(Q("state"))); Assert.Contains(GoogleAccount.Mail, await t);
         var sent = g.Got.First(x => x.Path == "/token").Body; Assert.Contains("code=good", sent); var verifier = Regex.Match(sent, "code_verifier=([^&]+)").Groups[1].Value; Assert.Equal(Q("code_challenge"), Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(Encoding.ASCII.GetBytes(verifier))).TrimEnd('=').Replace('+', '-').Replace('/', '_'));
         Assert.Equal("rt", k.Secrets.Get("google.refresh")); Assert.DoesNotContain("rt", Directory.GetFiles(Path.Combine(_dir, "secrets")).Select(f => Encoding.ASCII.GetString(File.ReadAllBytes(f)))); Assert.DoesNotContain(k.Events.Recent("", 100), e => e.Payload.GetRawText().Contains("\"rt\""));
@@ -92,7 +93,7 @@ public class ConnectorTests : IDisposable
 
     [Fact] public async Task Mail_is_only_ever_read_by_the_private_model()
     {
-        var cloud = new Scripted("gemini", false); using var k2 = new Kernel(_dir + "b", _clock, _ => [cloud]); k2.Secrets.Set("google.client", "c"); k2.Secrets.Set("google.refresh", "r"); k2.Secrets.Set("google.scopes", g.Scopes); var n2 = new Connectors(k2, g.Url, g.Url); g.Mail["a"] = FakeGoogle.Letter("ria@nimbus.example", "Sponsorship", Text, _clock.Now); await n2.SyncAll(true); Assert.Equal(0, cloud.Calls); Assert.Contains("waiting", Json.Write(n2.Report()));
+        var cloud = new Scripted("gemini", false); using var k2 = new Kernel(_dir + "b", _clock, _ => [cloud]); k2.Settings.Set("mail.sponsorships", "true", Origin.Owner); k2.Secrets.Set("google.client", "c"); k2.Secrets.Set("google.refresh", "r"); k2.Secrets.Set("google.scopes", g.Scopes); var n2 = new Connectors(k2, g.Url, g.Url); g.Mail["a"] = FakeGoogle.Letter("ria@nimbus.example", "Sponsorship", Text, _clock.Now); await n2.SyncAll(true); Assert.Equal(0, cloud.Calls); Assert.Contains("waiting", Json.Write(n2.Report()));
     }
 
     [Fact] public async Task Meetings_are_kept_free_but_declined_and_all_day_ones_are_not()
@@ -121,7 +122,7 @@ public class ConnectorTests : IDisposable
         SignedIn(); await n.SyncAll(true); Assert.Equal(0, g.Count("spreadsheets")); k.Settings.Set("sheets.sponsorships", "true", Origin.Owner); k.Work.SaveDeal("=HYPERLINK(1)", "offer", [], null, null, null, Certainty.Proposed, "t"); await n.SyncAll(true); var put = g.Got.Last(x => x.Method == "PUT"); Assert.Contains("valueInputOption=RAW", put.Path); Assert.Equal("connected", n.State("sheets"));
     }
 
-    [Fact] public async Task A_draft_cannot_smuggle_headers_and_nothing_can_send()
+    [Fact] public async Task A_draft_cannot_smuggle_headers_and_sends_nothing()
     {
         SignedIn(g.Scopes + " " + GoogleAccount.Compose); g.Mail["a"] = FakeGoogle.Letter("Ria <ria@nimbus.example>", "Hello\r\nBcc: thief@evil.example", "Hi", _clock.Now); var r = await k.MoreTools.First(t => t.Name == "mail_draft").Run(Json.Element(new { reply_to = "a", body = "Thanks!\nBcc: no" }), default); Assert.Contains("Nothing has been sent", r);
         var raw = Json.Read<JsonElement>(g.Got.Last(x => x.Path.EndsWith("/drafts")).Body).GetProperty("message").Str("raw")!.Replace('-', '+').Replace('_', '/'); var text = Encoding.UTF8.GetString(Convert.FromBase64String(raw.PadRight((raw.Length + 3) / 4 * 4, '='))); Assert.DoesNotContain(text.Split("\r\n\r\n")[0].Split("\r\n"), l => l.StartsWith("Bcc", StringComparison.OrdinalIgnoreCase)); Assert.DoesNotContain(g.Got, x => x.Path.Contains("send")); Assert.DoesNotContain(k.MoreTools, t => t.Name.Contains("send"));

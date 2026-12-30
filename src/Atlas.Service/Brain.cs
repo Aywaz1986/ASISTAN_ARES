@@ -148,7 +148,7 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
                         else if (!m.Private && kept?.Invoke(name) == true)
                         {
                             if (!acted && Available(true)) { acted = true; return await Think(system, talk, tools, deep, true, step, c, maxSteps, taints, must, kept); }
-                            result = "NOT DONE. Nothing was read. The owner keeps mail, memory, earlier chats and Drive file names from the online AI. Tell them you can't see these, and that they can allow it in settings with “Let the online AI see private things”.";
+                            result = "NOT DONE. Nothing was read. The owner keeps mail, the calendar, memory, earlier chats and Drive file names from the online AI. Tell them you can't see these, and that they can allow it in settings with “Let the online AI see private things”.";
                         }
                         else
                         {

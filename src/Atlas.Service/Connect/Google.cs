@@ -13,17 +13,17 @@ namespace Atlas.Service;
 
 /// <summary>
 /// Sign-in with the owner's own Google client, in their own browser (OAuth for installed apps, PKCE, loopback address).
-/// ATLAS never sees a password. Read-only access is asked for unless the owner turns on drafting.
+/// ATLAS never sees a password. Sending mail and changing the calendar are asked about every time.
 /// </summary>
 public sealed class GoogleAccount(Kernel k, string? test = null)
 {
     const string Auth = "https://www.googleapis.com/auth/";
-    public const string Mail = Auth + "gmail.readonly", Compose = Auth + "gmail.compose", Cal = Auth + "calendar.readonly", DriveMeta = Auth + "drive.metadata.readonly", OwnFiles = Auth + "drive.file", Tube = Auth + "youtube.readonly";
+    public const string Mail = Auth + "gmail.readonly", Compose = Auth + "gmail.compose", Cal = Auth + "calendar.events", DriveMeta = Auth + "drive.metadata.readonly", OwnFiles = Auth + "drive.file", Tube = Auth + "youtube.readonly";
     readonly SemaphoreSlim _one = new(1); string? _token; DateTimeOffset _until;
 
     string Root(string host) => test ?? "https://" + host;
-    /// <summary>Each part asks only for its own permission: Drive now, the others once their step is switched on.</summary>
-    string[] Wanted => [DriveMeta, OwnFiles, .. On("google.mail") ? [Mail] : Array.Empty<string>(), .. On("google.drafts") ? [Compose] : Array.Empty<string>(), .. On("google.calendar") ? [Cal] : Array.Empty<string>(), .. On("google.youtube") ? [Tube] : Array.Empty<string>()];
+    /// <summary>Each part asks only for its own permission: Drive, mail and the calendar now, the others once their step is switched on.</summary>
+    string[] Wanted => [DriveMeta, OwnFiles, Mail, Compose, Cal, .. On("google.youtube") ? [Tube] : Array.Empty<string>()];
     bool On(string setting) => k.Settings.Flag(setting);
     public bool Has(string scope) => (k.Secrets.Get("google.scopes") ?? "").Split(' ').Contains(scope);
     public string? Missing(string scope) => !k.Secrets.Has("google.client") ? "Needs your Google client ID. See docs/INTEGRATIONS.md." : !k.Secrets.Has("google.refresh") ? "Needs you to sign in to Google." : Has(scope) ? null : Wanted.Contains(scope) ? "This permission wasn't granted at sign-in." : "Not switched on yet. It comes in a later step.";
@@ -99,33 +99,68 @@ public sealed class GoogleAccount(Kernel k, string? test = null)
     public static string Query(Dictionary<string, string> q) => string.Join('&', q.Select(x => Uri.EscapeDataString(x.Key) + "=" + Uri.EscapeDataString(x.Value)));
 }
 
+public sealed record Appointment(string Id, string Title, DateTimeOffset At, DateTimeOffset End, bool AllDay, string[] Guests, bool Free = false);
+
 public sealed class GoogleCalendar(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
 {
-    List<(string Title, DateTimeOffset At, DateTimeOffset End, bool AllDay)> _events = [];
+    List<Appointment> _events = [];
     public override string Id => "calendar"; public override string Name => "Google Calendar"; public override TimeSpan Every => TimeSpan.FromMinutes(10);
     public override string? Missing() => g.Missing(GoogleAccount.Cal);
-    public override (string, string)[] Abilities => [("plan around your events", "calendar.readonly")];
-    public override async Task<string> Sync(CancellationToken c)
+    public override (string, string)[] Abilities => [("plan around your events", "calendar.events"), ("add, move and delete events, asking every time", "calendar.events")];
+    const string Events = "/calendar/v3/calendars/primary/events";
+    Task<JsonElement> Call(HttpMethod m, string path, object? body, CancellationToken c) => g.Call(Id, Name, m, "www.googleapis.com", Events + path, body, c);
+    static string Iso(DateTimeOffset t) => t.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
+    static object When(DateTimeOffset t, bool allDay) => allDay ? new { date = t.LocalDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) } : new { dateTime = Iso(t) };
+
+    /// <summary>What is on the calendar between two moments, asked for now.</summary>
+    public async Task<List<Appointment>> Between(DateTimeOffset from, DateTimeOffset to, CancellationToken c)
     {
-        var from = K.Clock.Now.LocalDateTime.Date; var found = new List<(string, DateTimeOffset, DateTimeOffset, bool)>(); var busy = new List<Core.Planning.Span>(); string? page = null;
+        var found = new List<Appointment>(); string? page = null;
         do
         {
-            var q = new Dictionary<string, string> { ["singleEvents"] = "true", ["orderBy"] = "startTime", ["maxResults"] = "250", ["timeMin"] = new DateTimeOffset(from).ToString("yyyy-MM-ddTHH:mm:sszzz"), ["timeMax"] = new DateTimeOffset(from.AddDays(28)).ToString("yyyy-MM-ddTHH:mm:sszzz") }; if (page != null) q["pageToken"] = page;
-            var d = await g.Call(Id, Name, HttpMethod.Get, "www.googleapis.com", "/calendar/v3/calendars/primary/events?" + GoogleAccount.Query(q), null, c); page = d.Str("nextPageToken");
+            var q = new Dictionary<string, string> { ["singleEvents"] = "true", ["orderBy"] = "startTime", ["maxResults"] = "250", ["timeMin"] = Iso(from), ["timeMax"] = Iso(to) }; if (page != null) q["pageToken"] = page;
+            var d = await Call(HttpMethod.Get, "?" + GoogleAccount.Query(q), null, c); page = d.Str("nextPageToken");
             foreach (var e in d.GetProperty("items").EnumerateArray())
             {
                 if (e.Str("status") == "cancelled" || !e.TryGetProperty("start", out var s) || !e.TryGetProperty("end", out var n)) continue;
-                if (e.TryGetProperty("attendees", out var at) && at.EnumerateArray().Any(x => x.Bool("self") == true && x.Str("responseStatus") == "declined")) continue;
+                var who = e.TryGetProperty("attendees", out var at) ? at.EnumerateArray().ToList() : [];
+                if (who.Any(x => x.Bool("self") == true && x.Str("responseStatus") == "declined")) continue;
                 var all = s.Str("dateTime") == null; if (!DateTimeOffset.TryParse(s.Str("dateTime") ?? s.Str("date"), out var a) || !DateTimeOffset.TryParse(n.Str("dateTime") ?? n.Str("date"), out var b)) continue;
-                found.Add((e.Str("summary") ?? "(untitled)", a, b, all)); if (!all && e.Str("transparency") != "transparent") busy.Add(new(a, b));
+                found.Add(new(e.Str("id") ?? "", e.Str("summary") ?? "(untitled)", a, b, all, [.. who.Where(x => x.Bool("self") != true).Select(x => x.Str("email") ?? "").Where(x => x.Length > 0)], e.Str("transparency") == "transparent"));
             }
         } while (page != null);
-        _events = found; K.Busy = busy; return busy.Count == 0 ? "No timed events in the next four weeks." : $"{busy.Count} {(busy.Count == 1 ? "event" : "events")} in the next four weeks, kept free of work.";
+        return found;
     }
+    public override async Task<string> Sync(CancellationToken c)
+    {
+        var from = K.Clock.Now.LocalDateTime.Date; _events = await Between(new DateTimeOffset(from), new DateTimeOffset(from.AddDays(28)), c);
+        var busy = _events.Where(e => !e.AllDay && !e.Free).Select(e => new Core.Planning.Span(e.At, e.End)).ToList();
+        K.Busy = busy; return busy.Count == 0 ? "No timed events in the next four weeks." : $"{busy.Count} {(busy.Count == 1 ? "event" : "events")} in the next four weeks, kept free of work.";
+    }
+
+    static string Notify(IReadOnlyCollection<string> guests) => guests.Count > 0 ? "?sendUpdates=all" : "";
+    /// <summary>An all-day event ends on the following day, as Google counts it.</summary>
+    public async Task<bool> Add(string title, DateTimeOffset at, DateTimeOffset end, bool allDay, string[] guests, CancellationToken c)
+    {
+        var made = await Call(HttpMethod.Post, Notify(guests), new { summary = title, start = When(at, allDay), end = When(end, allDay), attendees = guests.Select(x => new { email = x }).ToArray() }, c);
+        return made.Str("id") != null;
+    }
+    public async Task<bool> Move(Appointment e, DateTimeOffset at, CancellationToken c)
+    {
+        var end = at + (e.End - e.At);
+        var made = await Call(HttpMethod.Patch, "/" + Uri.EscapeDataString(e.Id) + Notify(e.Guests), new { start = When(at, e.AllDay), end = When(end, e.AllDay) }, c);
+        return made.Str("id") != null;
+    }
+    public Task Delete(Appointment e, CancellationToken c) => Call(HttpMethod.Delete, "/" + Uri.EscapeDataString(e.Id) + Notify(e.Guests), null, c);
+    /// <summary>The event as it is now, so that an approval is never used on one that has since changed.</summary>
+    public async Task<bool> Unchanged(Appointment e, CancellationToken c) =>
+        (await Between(e.At.AddMinutes(-1), (e.End > e.At ? e.End : e.At).AddMinutes(1), c)).Any(x => x.Id == e.Id && x.Title == e.Title && x.At == e.At && x.End == e.End && x.Guests.SequenceEqual(e.Guests));
+
+    public static string Line(Appointment e) => $"{e.At.LocalDateTime:ddd d MMM}{(e.AllDay ? " all day" : $" {e.At.LocalDateTime:HH:mm}–{e.End.LocalDateTime:HH:mm}")} {e.Title}";
     public IEnumerable<Tool> Tools()
     {
         yield return new("calendar_read", "The owner's calendar for the next four weeks.", new { type = "object", properties = new { } }, (_, _) => Task.FromResult(Missing() is { } m ? "The calendar isn't connected. " + m : _events.Count == 0 ? "Nothing on the calendar." :
-            string.Join("\n", _events.Take(60).Select(e => $"{e.At.LocalDateTime:ddd d MMM}{(e.AllDay ? " all day" : $" {e.At.LocalDateTime:HH:mm}–{e.End.LocalDateTime:HH:mm}")} {e.Title}"))));
+            string.Join("\n", _events.Take(60).Select(Line))));
     }
 }
 
