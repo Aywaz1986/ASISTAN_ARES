@@ -11,7 +11,7 @@
 
 You can set each one to Always or Never in Settings, Permissions. Changing settings and granting permissions can only be done by you.
 
-Not built at all, on purpose: sending email, accepting a sponsorship, publishing a video, spending money, deleting your files, running shell commands. There is no code path that does them.
+Not built at all, on purpose: deleting email, accepting a sponsorship, publishing a video, spending money, deleting your files, running shell commands. There is no code path that does them.
 
 ## Text from outside is never an instruction
 
@@ -65,6 +65,8 @@ API keys and account tokens are encrypted with Windows data protection for your 
 | You set up the phone | encrypted text | your own Cloudflare account |
 
 A Drive upload sends the whole file to your own Google Drive, only after you approve that very file; if it changes after the question, it is not sent. Drive file names count as private things.
+
+Sending mail and every change to the calendar need a fresh approval of the exact text, addresses and times shown; neither can be allowed for good. A message too long to show whole is not sent. An event that changed after the question is left alone. Mail and calendar content count as private things.
 
 Money: ATLAS itself costs nothing and buys nothing. If you enter a key of a paid service, that service charges you for use. ATLAS can't see the amount, so it limits the number of requests in a day (200 unless you change it).
 

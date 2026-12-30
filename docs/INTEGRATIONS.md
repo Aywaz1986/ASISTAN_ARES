@@ -28,9 +28,23 @@ On the free plan Google may use what you say to improve its products. If you don
 
 Komutlar: "Drive'da bütçe ara", "Drive'daki bütçe dosyasını aç", "ikincisini aç", "rapor dosyasını Drive'a yükle". Yükleme her seferinde onay ister; dosya en çok 100 MB olabilir. Dosya adları, "Online yapay zekâ özel şeyleri görsün" kapalıyken online yapay zekâya gitmez. Canlı sesle söylediğiniz cümlenin kendisi Google'a gider.
 
+## Gmail ve Google Takvim (Türkçe adımlar, yaklaşık 5 dakika, bir kez)
+
+Drive kurulumunu yaptıysanız yeni proje veya istemci gerekmez.
+
+1. console.cloud.google.com → ATLAS projesi → "APIs & Services" → "Library": **Gmail API** ve **Google Calendar API** için "Enable".
+2. ATLAS → Ayarlar → Bağlantılar → "Google'da oturum aç". Uyarı çıkarsa "Advanced" → "Go to ATLAS". Listedeki bütün kutuları işaretleyin.
+3. "Her şeyi şimdi denetle": Gmail ve Google Calendar "Bağlı" görünmeli.
+
+"Testing" durumundaki uygulamada izin 7 günde düşer (yukarıdaki Drive adımlarına bakın).
+
+Komutlar: "maillerime bak", "yeni maillerim var mı", "Ayşe'den gelen mailleri göster", "fatura ile ilgili mailleri bul", "ikincisini oku", "ali@ornek.com adresine mail gönder, konu Toplantı, mesaj: Yarın görüşelim", "ali@ornek.com adresine mail taslağı hazırla: …", "bugün takvimde ne var", "takvime yarın saat 15'te diş hekimi ekle", "diş hekimi randevusunu saat 16'ya al", "diş hekimi randevusunu iptal et".
+
+Gönderme ve her takvim değişikliği onay kartı açar. Kartta tam metin görünür; 900 harften veya 14 satırdan uzun ileti gönderilmez, taslak olarak kaydedilebilir. Mail ve takvim içeriği, "Online yapay zekâ özel şeyleri görsün" kapalıyken online yapay zekâya gitmez.
+
 ## Google: Gmail, Calendar, Drive, Sheets, YouTube (about 10 minutes, once)
 
-Sign-in asks for Drive only for now; Gmail, Calendar and YouTube are switched on in later steps.
+Sign-in asks for Drive, Gmail and Calendar; YouTube is switched on in a later step. Sponsorship mail is scanned only with “Look for sponsorship mail” on.
 
 Google requires your own app registration for this.
 
@@ -44,8 +58,8 @@ While the app stays in "Testing", Google ends the sign-in after 7 days. Choosing
 
 | Account | ATLAS may | ATLAS can't |
 |---|---|---|
-| Gmail | read mail, recognise sponsorships and deadlines; write drafts if you turn that on | send, delete, or change mail |
-| Calendar | read events and plan around them | change events |
+| Gmail | read mail; write drafts; send after showing the whole message and asking, every time; recognise sponsorships if you turn that on | delete or change mail, send attachments |
+| Calendar | read events and plan around them; add, move and delete after asking, every time | change anything without asking |
 | Drive | find files by name and open them; upload a file after asking, every time | read the contents, delete or change your files |
 | Sheets | keep one sponsorship sheet that it created; off until you turn it on | see your other sheets |
 | YouTube | read your channel's public figures and uploads | upload, edit or comment |

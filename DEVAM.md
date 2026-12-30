@@ -127,6 +127,11 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Yapılan: giriş yalnız Drive izinlerini ister (`google.mail/calendar/youtube` ayarları sonraki parçalarda açılacak); `drive.find/open/upload` Türkçe komutları (`Service/DriveTasks.cs`); "ikincisini aç"; `drive_open`, `drive_upload` araçları; `drive.upload` her seferinde onay (100 MB sınır); Drive dosya adları "özel" sayılır (Claude'un önerisi, Murat ayrıca cevaplamadı); özel yanıtlar sohbet geçmişine yazılmaz.
 - Cevap bekleyen tasarım soruları: (1) şahsi Microsoft: klasik Outlook'a ekleme (öneri) mi Graph mı: Graph için artık Entra dizini gerekiyor; (2) Gmail'de çöpe atma; (3) Sheets/YouTube gerekli mi, sponsorluk taraması kapatılsın mı.
 
+### 7.2 durumu (2026-12-30)
+- Murat "7.2 ye basla" dedi (7.1 henüz sınanmadan). Dal `dilim/7.2-gmail-takvim`, 7.1 dalının üstüne açıldı: 7.2 main'e alınırsa 7.1 de gelir; ikisi de Murat'ın testini bekliyor.
+- Yapılan: `gmail.compose` ve `calendar.events` izinleri; `mail.send` (her seferinde kart, tam metin; 900 harf / 14 satır sınırı), taslak; `calendar.write` artık `Confirm`; Türkçe komutlar (`Service/MailTasks.cs`, `TurkishCommands.Letter`); model araçları `mail_send`, `calendar_add/move/delete`; mail ve takvim "özel"; sponsorluk taraması `mail.sponsorships` ile isteğe bağlı (varsayılan kapalı, Claude'un kararı).
+- Yok: mail silme/çöpe atma (cevap bekliyor), ek gönderme, komutla yanıtlama (yalnız model aracı), tekrarlayan etkinliğin tamamını değiştirme.
+
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).
