@@ -21,7 +21,7 @@ public static class Capabilities
     {
         new("memory.read", Risk.Read, "look something up"), new("task.read", Risk.Read, "read your tasks"), new("screen.read", Risk.Read, "read the current window"),
         new("web.read", Risk.Read, "read public pages"), new("mail.read", Risk.Read, "read authorized mail"), new("calendar.read", Risk.Read, "read your calendar"),
-        new("drive.read", Risk.Read, "find Drive files"), new("youtube.read", Risk.Read, "read channel statistics"), new("files.read", Risk.Read, "find files"),
+        new("drive.read", Risk.Read, "find Drive files"), new("drive.upload", Risk.Consequential, "upload a file to your Google Drive", Confirm: true), new("youtube.read", Risk.Read, "read channel statistics"), new("files.read", Risk.Read, "find files"),
         new("memory.write", Risk.Reversible, "remember something"), new("task.write", Risk.Reversible, "organize your tasks"), new("deal.write", Risk.Reversible, "update sponsorship records"),
         new("overlay.show", Risk.Reversible, "show something on screen"), new("speak", Risk.Reversible, "speak"),
         new("app.launch", Risk.Reversible, "open an app", Scoped: "app"), new("url.open", Risk.Reversible, "open a page", Scoped: "host"), new("window.manage", Risk.Reversible, "move or minimize a window", Scoped: "app"),
@@ -86,7 +86,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         var grant = site == null ? Grant(cap, args) : SiteGrant(cap, args, site);
         if (grant == "never") return new(Verdict.Deny, "You've switched off my permission for this in settings.");
         if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "This can't be undone, so it needs your approval every time.");
-        if (cap.Confirm) return new(Verdict.Ask, "This interrupts everything you have open, so I always check first.");
+        if (cap.Confirm) return new(Verdict.Ask, cap.Id == "drive.upload" ? "This sends a file from this PC to your Google Drive, so I always check first." : "This interrupts everything you have open, so I always check first.");
         // It might be one of the sites switched off, so even a direct command is checked first.
         if (site == "" && AnySiteBlocked()) return new(Verdict.Ask, "I can't tell which site this is and you've blocked some sites, so please check it.");
         // Set by code that compared the request with the owner's own words, never by a model. It covers one ordinary press, not anything weighty.

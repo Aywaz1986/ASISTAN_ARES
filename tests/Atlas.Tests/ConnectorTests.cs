@@ -14,7 +14,7 @@ namespace Atlas.Tests;
 sealed class FakeGoogle : IDisposable
 {
     readonly HttpListener _l = new(); public readonly string Url; public readonly List<(string Method, string Path, string Body, string? Auth)> Got = []; public readonly Dictionary<string, object> Mail = []; public object Events = new { items = Array.Empty<object>() };
-    public int? Fail; public string FailWith = "{}"; public string Scopes = string.Join(' ', GoogleAccount.Mail, GoogleAccount.Cal, GoogleAccount.DriveMeta, GoogleAccount.OwnFiles, GoogleAccount.Tube); public bool Expired;
+    public int? Fail; public string FailWith = "{}"; public string[] Files = ["Script draft"]; public string DriveLink = "https://docs.google.com/x"; public string Scopes = string.Join(' ', GoogleAccount.Mail, GoogleAccount.Cal, GoogleAccount.DriveMeta, GoogleAccount.OwnFiles, GoogleAccount.Tube); public bool Expired;
     public FakeGoogle() { var p = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); p.Start(); var port = ((IPEndPoint)p.LocalEndpoint).Port; p.Stop(); Url = $"http://localhost:{port}"; _l.Prefixes.Add(Url + "/"); _l.Start(); _ = Task.Run(Run); }
     public int Count(string path) { lock (Got) return Got.Count(g => g.Path.Contains(path)); }
     public static object Letter(string from, string subject, string text, DateTimeOffset at, string thread = "t1") => new { threadId = thread, internalDate = at.ToUnixTimeMilliseconds().ToString(), payload = new { mimeType = "multipart/alternative", headers = new[] { new { name = "From", value = from }, new { name = "To", value = "me@example.com" }, new { name = "Subject", value = subject }, new { name = "Message-ID", value = "<m1@x>" } }, parts = new[] { new { mimeType = "text/plain", body = new { data = Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).Replace('+', '-').Replace('/', '_').TrimEnd('=') } } } } };
@@ -31,7 +31,9 @@ sealed class FakeGoogle : IDisposable
             else if (abs.EndsWith("/messages")) o = new { messages = Mail.Keys.Reverse().Select(i => new { id = i }) };
             else if (Regex.Match(abs, "/messages/(.+)") is { Success: true } m) o = Mail[m.Groups[1].Value];
             else if (abs.Contains("/calendars/")) o = Events;
-            else if (abs.EndsWith("/drive/v3/files")) o = new { files = new[] { new { id = "f", name = "Script draft", modifiedTime = "2026-12-17T10:00:00Z", webViewLink = "https://docs.google.com/x" } } };
+            else if (abs == "/upload/drive/v3/files") { c.Response.Headers["Location"] = Url + "/upload/session"; o = new { }; }
+            else if (abs == "/upload/session") o = new { id = "u1", size = Encoding.UTF8.GetByteCount(body).ToString() };
+            else if (abs.EndsWith("/drive/v3/files")) o = new { files = Files.Select((f, i) => new { id = "f" + i, name = f, modifiedTime = "2026-12-17T10:00:00Z", webViewLink = DriveLink }) };
             else if (abs.EndsWith("/channels")) o = new { items = new[] { new { snippet = new { title = "Test Channel" }, statistics = new { subscriberCount = "1200", viewCount = "90000", videoCount = "40" }, contentDetails = new { relatedPlaylists = new { uploads = "UU1" } } } } };
             else if (abs.EndsWith("/playlistItems")) o = new { items = Enumerable.Range(0, 5).Select(i => new { contentDetails = new { videoId = "v" + i } }) };
             else if (abs.EndsWith("/videos")) o = new { items = Enumerable.Range(0, 5).Select(i => new { snippet = new { title = i == 0 ? "Local agents" : "Video " + i, publishedAt = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc).AddDays(-3 * i) }, statistics = new { viewCount = "500" }, status = new { privacyStatus = "public" } }) };

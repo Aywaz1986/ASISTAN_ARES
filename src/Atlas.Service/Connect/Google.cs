@@ -22,9 +22,11 @@ public sealed class GoogleAccount(Kernel k, string? test = null)
     readonly SemaphoreSlim _one = new(1); string? _token; DateTimeOffset _until;
 
     string Root(string host) => test ?? "https://" + host;
-    string[] Wanted => k.Settings.Flag("google.drafts") ? [Mail, Compose, Cal, DriveMeta, OwnFiles, Tube] : [Mail, Cal, DriveMeta, OwnFiles, Tube];
+    /// <summary>Each part asks only for its own permission: Drive now, the others once their step is switched on.</summary>
+    string[] Wanted => [DriveMeta, OwnFiles, .. On("google.mail") ? [Mail] : Array.Empty<string>(), .. On("google.drafts") ? [Compose] : Array.Empty<string>(), .. On("google.calendar") ? [Cal] : Array.Empty<string>(), .. On("google.youtube") ? [Tube] : Array.Empty<string>()];
+    bool On(string setting) => k.Settings.Flag(setting);
     public bool Has(string scope) => (k.Secrets.Get("google.scopes") ?? "").Split(' ').Contains(scope);
-    public string? Missing(string scope) => !k.Secrets.Has("google.client") ? "Needs your Google client ID. See docs/INTEGRATIONS.md." : !k.Secrets.Has("google.refresh") ? "Needs you to sign in to Google." : !Has(scope) ? "This permission wasn't granted at sign-in." : null;
+    public string? Missing(string scope) => !k.Secrets.Has("google.client") ? "Needs your Google client ID. See docs/INTEGRATIONS.md." : !k.Secrets.Has("google.refresh") ? "Needs you to sign in to Google." : Has(scope) ? null : Wanted.Contains(scope) ? "This permission wasn't granted at sign-in." : "Not switched on yet. It comes in a later step.";
 
     /// <summary>Opens the browser for consent and waits for Google to come back. Returns what was granted.</summary>
     public async Task<string[]> SignIn(Action<string> open, CancellationToken c)
@@ -69,6 +71,23 @@ public sealed class GoogleAccount(Kernel k, string? test = null)
         k.Usage.Add(id); try { return await Api.Call(service, m, Root(host) + path, token, body, c); } catch (Refused e) when (e.SignIn) { _token = null; throw; }
     }
 
+    // A file takes longer than a question, so uploads have their own patience.
+    static readonly HttpClient Sender = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(10) };
+
+    /// <summary>Puts one file into the owner's Drive. The bytes go only to the address Google's own upload service gives.</summary>
+    public async Task<JsonElement> Upload(string id, string file, CancellationToken c)
+    {
+        await _one.WaitAsync(c); string token;
+        try { if (_token == null || k.Clock.Now >= _until) await Token(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = k.Secrets.Get("google.refresh") ?? throw new Refused("Please sign in to Google.", true) }, c); token = _token!; } finally { _one.Release(); }
+        var root = Root("www.googleapis.com"); await using var bytes = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var first = new HttpRequestMessage(HttpMethod.Post, root + "/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,webViewLink") { Content = new StringContent(Json.Write(new { name = Path.GetFileName(file) }), Encoding.UTF8, "application/json") };
+        first.Headers.Authorization = new("Bearer", token); first.Headers.Add("X-Upload-Content-Length", bytes.Length.ToString());
+        k.Usage.Add(id); using var opened = await Sender.SendAsync(first, c); if (!opened.IsSuccessStatusCode) Api.Refuse("Google Drive", opened, await opened.Content.ReadAsStringAsync(c));
+        var to = opened.Headers.Location?.ToString(); if (to == null || !to.StartsWith(root + "/", StringComparison.Ordinal)) throw new HttpRequestException("Google Drive didn't give an upload address.");
+        using var put = new HttpRequestMessage(HttpMethod.Put, to) { Content = new StreamContent(bytes) }; put.Headers.Authorization = new("Bearer", token);
+        using var done = await Sender.SendAsync(put, c); var s = await done.Content.ReadAsStringAsync(c); if (!done.IsSuccessStatusCode) Api.Refuse("Google Drive", done, s); return Json.Read<JsonElement>(s);
+    }
+
     /// <summary>Forgets the account here and asks Google to cancel the permission too.</summary>
     public async Task SignOut(CancellationToken c)
     {
@@ -110,19 +129,44 @@ public sealed class GoogleCalendar(Kernel k, GoogleAccount g) : Connector(k), IG
     }
 }
 
+public sealed record DriveFile(string Name, string Modified, string Link);
+
 public sealed class Drive(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
 {
+    /// <summary>Above this a file isn't sent: the question on screen should not be followed by a long silence.</summary>
+    public const long Largest = 100_000_000;
     public override string Id => "drive"; public override string Name => "Google Drive"; public override TimeSpan Every => TimeSpan.FromHours(2);
     public override string? Missing() => g.Missing(GoogleAccount.DriveMeta);
-    public override (string, string)[] Abilities => [("find files by name; contents are not read", "drive.metadata.readonly")];
+    public string? MissingUpload() => g.Missing(GoogleAccount.OwnFiles);
+    public override (string, string)[] Abilities => [("find files by name and open them; contents are not read", "drive.metadata.readonly"), ("upload a file, asking every time", "drive.file")];
     Task<JsonElement> Find(string q, int n, CancellationToken c) => g.Call(Id, Name, HttpMethod.Get, "www.googleapis.com", "/drive/v3/files?" + GoogleAccount.Query(new() { ["q"] = q, ["pageSize"] = n.ToString(), ["orderBy"] = "modifiedTime desc", ["fields"] = "files(id,name,mimeType,modifiedTime,webViewLink)" }), null, c);
     public override async Task<string> Sync(CancellationToken c) => (await Find("trashed=false", 1, c)).GetProperty("files").GetArrayLength() == 0 ? "Connected; no files." : "File names can be searched.";
+
+    static string Quoted(string s) => "name contains '" + s.Replace("\\", "\\\\").Replace("'", "\\'") + "'";
+    /// <summary>The words as said first; if no name holds them together, each word on its own.</summary>
+    public async Task<List<DriveFile>> Search(string said, CancellationToken c)
+    {
+        async Task<List<DriveFile>> Ask(string q) => [.. (await Find("trashed=false and " + q, 10, c)).GetProperty("files").EnumerateArray().Select(f => new DriveFile(f.Str("name") ?? "", f.Str("modifiedTime") ?? "", f.Str("webViewLink") ?? ""))];
+        var name = said.Trim(); if (name.Length == 0) return [];
+        var found = await Ask(Quoted(name)); var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return found.Count > 0 || words.Length < 2 ? found : await Ask(string.Join(" and ", words.Take(6).Select(Quoted)));
+    }
+    /// <summary>The one meant: the only match, or the only one with exactly that name. Otherwise null, and the owner is asked.</summary>
+    public static DriveFile? Sure(IReadOnlyList<DriveFile> found, string said)
+    {
+        if (found.Count == 1) return found[0];
+        var exact = found.Where(f => Memory.Norm(f.Name) == Memory.Norm(said) || Memory.Norm(Path.GetFileNameWithoutExtension(f.Name)) == Memory.Norm(said)).ToList(); return exact.Count == 1 ? exact[0] : null;
+    }
+    /// <summary>Only Google's own pages are opened, whatever an answer says.</summary>
+    public static bool Trusted(string link) => Uri.TryCreate(link, UriKind.Absolute, out var u) && u.Scheme == "https" && (u.Host == "google.com" || u.Host.EndsWith(".google.com", StringComparison.Ordinal));
+    public Task<JsonElement> Upload(string file, CancellationToken c) => g.Upload(Id, file, c);
+
     public IEnumerable<Tool> Tools()
     {
-        yield return new("drive_search", "Find files in the owner's Google Drive by name.", new { type = "object", properties = new { name = new { type = "string" } }, required = new[] { "name" } }, async (a, c) =>
+        yield return new("drive_search", "Find files in the owner's Google Drive by name. To open one use drive_open.", new { type = "object", properties = new { name = new { type = "string" } }, required = new[] { "name" } }, async (a, c) =>
         {
-            if (Missing() is { } m) return "Drive isn't connected. " + m; var d = await Find($"trashed=false and name contains '{(a.Str("name") ?? "").Replace("\\", "\\\\").Replace("'", "\\'")}'", 10, c);
-            return string.Join("\n", d.GetProperty("files").EnumerateArray().Select(f => $"{f.Str("name")} | {f.Str("modifiedTime")} | {f.Str("webViewLink")}")) is { Length: > 0 } s ? s : "No file has that name.";
+            if (Missing() is { } m) return "Drive isn't connected. " + m;
+            return string.Join("\n", (await Search(a.Str("name") ?? "", c)).Select(f => $"{f.Name} | {f.Modified} | {f.Link}")) is { Length: > 0 } s ? s : "No file has that name.";
         });
     }
 }

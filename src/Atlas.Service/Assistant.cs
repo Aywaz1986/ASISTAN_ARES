@@ -108,7 +108,8 @@ public sealed partial class Assistant(Kernel k)
             if (lang == "tr") r = InTurkish(r);
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private };
             if (said) Journal.Write("ATLAS", $"“{(r.Private ? $"(özel içerik, {r.Text.Length} harf)" : r.Text)}” [{r.Intent}, {r.Ms:0} ms]{(r.Ok ? "" : " başarısız")}", !r.Ok || r.Ms > 8000);
-            if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'atlas',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
+            // A private answer must not travel to an online AI later as part of the conversation.
+            if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'atlas',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Private && CloudMind.Away(k.Settings) ? "(Özel yanıt, yalnız ekranda gösterildi.)" : r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
             if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
             k.Mood("idle"); k.TalkingUntil = k.Clock.Now.AddSeconds(Math.Max(45, (r.Scene?.Seconds ?? 8) + 10));
         }

@@ -15,7 +15,22 @@ Settings, AI. Choose a service, press "Get a key", paste the key and press Enter
 
 On the free plan Google may use what you say to improve its products. If you don't want that, leave the key out; ATLAS then uses the voice on this PC.
 
+## Google Drive (Türkçe adımlar, yaklaşık 10 dakika, bir kez)
+
+1. https://console.cloud.google.com adresinde ATLAS adlı bir proje oluşturun. Faturalandırma eklemeyin.
+2. "APIs & Services" → "Library" → **Google Drive API** → "Enable".
+3. "Google Auth Platform" → "Branding": uygulama adı ATLAS, destek ve iletişim e-postası sizinki.
+4. "Audience": kullanıcı tipinde "Personal" seçeneği sunuluyorsa onu seçin. Sunulmuyorsa "External" seçin, "Test users" altına kendi adresinizi ekleyin, sonra "Publish app" ile "In production" yapın. "Testing"de kalırsa oturum 7 günde bir düşer.
+5. "Clients" → "Create client" → "Desktop app". Client ID ve Client secret değerlerini kopyalayın.
+6. ATLAS → Ayarlar → Bağlantılar: iki değeri yapıştırıp her birinde Enter'a basın.
+7. "Google'da oturum aç" düğmesine basın. "Google bu uygulamayı doğrulamadı" uyarısı çıkarsa "Advanced" → "Go to ATLAS": uygulama sizindir. İki Drive iznini de işaretleyin.
+8. "Her şeyi şimdi denetle": Google Drive "Bağlı" görünmeli.
+
+Komutlar: "Drive'da bütçe ara", "Drive'daki bütçe dosyasını aç", "ikincisini aç", "rapor dosyasını Drive'a yükle". Yükleme her seferinde onay ister; dosya en çok 100 MB olabilir. Dosya adları, "Online yapay zekâ özel şeyleri görsün" kapalıyken online yapay zekâya gitmez. Canlı sesle söylediğiniz cümlenin kendisi Google'a gider.
+
 ## Google: Gmail, Calendar, Drive, Sheets, YouTube (about 10 minutes, once)
+
+Sign-in asks for Drive only for now; Gmail, Calendar and YouTube are switched on in later steps.
 
 Google requires your own app registration for this.
 
@@ -31,7 +46,7 @@ While the app stays in "Testing", Google ends the sign-in after 7 days. Choosing
 |---|---|---|
 | Gmail | read mail, recognise sponsorships and deadlines; write drafts if you turn that on | send, delete, or change mail |
 | Calendar | read events and plan around them | change events |
-| Drive | find files by name | read the contents |
+| Drive | find files by name and open them; upload a file after asking, every time | read the contents, delete or change your files |
 | Sheets | keep one sponsorship sheet that it created; off until you turn it on | see your other sheets |
 | YouTube | read your channel's public figures and uploads | upload, edit or comment |
 

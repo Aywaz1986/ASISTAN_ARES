@@ -122,6 +122,11 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Karar (2026-12-29, Murat): klasik ve yeni Outlook için ortak posta/takvim katmanı hazırlanacak; bağlayıcılar: klasik Outlook (COM) ve Microsoft Graph. Şahsi hesap: (b) Graph. Şirket içeriği online yapay zekâya gitmez (onaylandı). ATLAS şirket bilgisayarında gerektiğinde çalıştırılacak.
 - Sınır: yeni Outlook'ta COM yok; şirket hesabı için Graph BT izni ister.
 
+### 7.1 durumu (2026-12-30)
+- Tasarım sohbette gösterildi; Murat "7.1'i uygula" dedi. Dal `dilim/7.1-google-drive` (main'den). Murat'ın testi bekleniyor; test başarılı olmadan main'e alınmaz.
+- Yapılan: giriş yalnız Drive izinlerini ister (`google.mail/calendar/youtube` ayarları sonraki parçalarda açılacak); `drive.find/open/upload` Türkçe komutları (`Service/DriveTasks.cs`); "ikincisini aç"; `drive_open`, `drive_upload` araçları; `drive.upload` her seferinde onay (100 MB sınır); Drive dosya adları "özel" sayılır (Claude'un önerisi, Murat ayrıca cevaplamadı); özel yanıtlar sohbet geçmişine yazılmaz.
+- Cevap bekleyen tasarım soruları: (1) şahsi Microsoft: klasik Outlook'a ekleme (öneri) mi Graph mı: Graph için artık Entra dizini gerekiyor; (2) Gmail'de çöpe atma; (3) Sheets/YouTube gerekli mi, sponsorluk taraması kapatılsın mı.
+
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).

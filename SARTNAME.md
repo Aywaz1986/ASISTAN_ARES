@@ -56,11 +56,11 @@ Açık sayfada istenen yeri bulmakta ve basmakta zorlanıyor. Örnek (sayfa, sö
 
 ### Dilim 7: bağlantılar (Plan)
 
-Henüz hiçbir bağlantı yapılmadı. Kodun bir bölümü hazır ama denenmedi.
+7.1 kodlandı, Murat'ın testi bekleniyor. Öteki bağlantılar yapılmadı; kodun bir bölümü hazır ama denenmedi.
 
 | Parça | İstenen |
 |---|---|
-| 7.1 | Google girişi ve Drive: dosya bulma, açma, onaylı yükleme |
+| 7.1 | Google girişi ve Drive: dosya bulma, açma, onaylı yükleme (**Test**) |
 | 7.2 | Gmail ve Google Takvim: okuma; takvimde ekleme, değiştirme, silme (onaylı); istenince yeni mail gönderme |
 | 7.3 | Şirket Exchange hesabı, kurulu Outlook üzerinden: posta ve takvim (iş planı) okuma, ekleme, değiştirme, gönderme, silme |
 | 7.4 | Şahsi Microsoft hesabı, Microsoft Graph ile (tarayıcıdan giriş): aynı işlemler |

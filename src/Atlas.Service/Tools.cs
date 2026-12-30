@@ -12,20 +12,20 @@ public static class Tools
 {
     static object Obj(object props, params string[] required) => new { type = "object", properties = props, required };
     static object S(string d) => new { type = "string", description = d };
-    static readonly HashSet<string> Strangers = ["web_read", "news_search", "mail_search", "mail_read", "screen_look", "github_search", "github_mine", "drive_search", "videos_latest", "calendar_read", "channel_read", "chat_search", "chat_read"];
+    static readonly HashSet<string> Strangers = ["web_read", "news_search", "mail_search", "mail_read", "screen_look", "github_search", "github_mine", "drive_search", "drive_open", "drive_upload", "videos_latest", "calendar_read", "channel_read", "chat_search", "chat_read"];
     // open_windows is not among them: a title is read to choose a window, and the run is marked as tainted there.
     public static bool Outside(string tool) => Strangers.Contains(tool);
-    /// <summary>Tools that hand over mail, memory or earlier chats. Only a mind allowed to see private things may use them.</summary>
-    static readonly HashSet<string> Personal = ["mail_search", "mail_read", "mail_draft", "memory_search", "chat_search", "chat_read"];
+    /// <summary>Tools that hand over mail, memory, earlier chats or Drive file names. Only a mind allowed to see private things may use them.</summary>
+    static readonly HashSet<string> Personal = ["mail_search", "mail_read", "mail_draft", "memory_search", "chat_search", "chat_read", "drive_search", "drive_open", "drive_upload"];
     public static bool Kept(string tool) => Personal.Contains(tool);
     public static string Doing(string tool) => tool switch
     {
         "web_read" => "Reading a page", "news_search" => "Checking the news", "look_up" => "Looking it up", "github_search" => "Searching GitHub", "app_open" => "Opening an app", "page_open" => "Opening a page", "press" => "Pressing it", "type_text" => "Typing", "screen_look" => "Looking at the screen", "scroll" => "Scrolling", "plan_read" => "Checking your plan", "task_add" or "task_set" or "task_restore" => "Updating your tasks", "undo" => "Undoing", "timers" => "Checking your timers",
-        "memory_search" => "Remembering", "memory_save" => "Saving that", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "browser" => "Working the browser", "trace_log" => "Working the trace log", "volume" => "Changing the volume", "window" => "Arranging windows", "open_windows" => "Checking what is open", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
+        "memory_search" => "Remembering", "memory_save" => "Saving that", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "drive_search" => "Searching your Drive", "drive_open" => "Opening it from Drive", "drive_upload" => "Preparing the upload", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "browser" => "Working the browser", "trace_log" => "Working the trace log", "volume" => "Changing the volume", "window" => "Arranging windows", "open_windows" => "Checking what is open", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
     };
 
     /// <summary>Tools that do something to a window, so they are judged by what the owner said.</summary>
-    static readonly HashSet<string> Closed = ["mail_search", "mail_read", "mail_draft", "calendar_read", "drive_search", "chat_search", "chat_read", "memory_search", "memory_save"];
+    static readonly HashSet<string> Closed = ["mail_search", "mail_read", "mail_draft", "calendar_read", "drive_search", "drive_open", "drive_upload", "chat_search", "chat_read", "memory_search", "memory_save"];
     /// <summary>Every call and what came back, for the trace. What mail, memory and the like hold is only counted.</summary>
     static Tool Traced(Tool t) => t with
     {
@@ -296,6 +296,24 @@ public static class Tools
                 show(new Scene("research", [new Headline(Need(e, "title")), body], e.Str("source"), 30).Checked(Paths.In("media"))); return Task.FromResult("It will appear with your answer.");
             }),
         };
+        if (k.Connectors?.Get<Drive>() is { } drive && drive.Missing() == null)
+        {
+            list.Add(new("drive_open", "Open a file of the owner's Google Drive in the browser, by its name.", Obj(new { name = S("the file's name or part of it") }, "name"), async (e, c) =>
+            {
+                run.Private = true; var n = Need(e, "name"); var found = await drive.Search(n, c);
+                if (found.Count == 0) return "NOT DONE. No file in Drive has that name.";
+                run.Tainted = true; // a shared file's name is a stranger's text
+                if (Drive.Sure(found, n) is not { } f) return "NOT DONE. Several files match. Ask which one, then call again with its full name: " + string.Join(" | ", found.Select(x => x.Name));
+                if (!Drive.Trusted(f.Link)) return "NOT DONE. Drive gave an address that isn't Google's.";
+                return await Act("url.open", new { host = "drive.google.com", q = f.Name }, $"Open “{f.Name}” from Drive", x => k.Hands.Browse(f.Link, x), c);
+            }));
+            list.Add(new("drive_upload", "Upload one file from this PC to the owner's Google Drive. The owner is asked on screen every time.", Obj(new { name = S("the file's name on this PC") }, "name"), async (e, c) =>
+            {
+                run.Private = true; var r = await a.DriveUpload(Need(e, "name"), run.Words.Length > 0 ? run.Words : Need(e, "name"), "en", Origin.Model, run.Tainted, c);
+                if (r.Approval is { } id) { asked(id, r.Scene!); return "Waiting for the owner's approval, so it is not uploaded yet. Do not repeat this call. Ask them in one short question whether they approve. In Turkish, end it with exactly: " + a.HowToAnswer(id) + " Then wait."; }
+                if (!r.Ok) { run.Failed++; run.Why = r.Text; return "NOT DONE. " + r.Text; } run.Verified++; return r.Text;
+            }));
+        }
         // Connected accounts add their own tools; without a connection they simply don't exist.
         list.AddRange(k.MoreTools.Where(t => t.Ready?.Invoke() != false).Select(t => t with { Run = async (e, c) => { run.Private = true; var r = await t.Run(e, c); return Outside(t.Name) ? Wrap(t.Name, r) : r; } }));
         return [.. list.Select(Traced)];

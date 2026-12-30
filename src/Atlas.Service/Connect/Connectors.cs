@@ -103,6 +103,13 @@ public static class Api
         if (body is HttpContent h) q.Content = h; else if (body != null) q.Content = new StringContent(Json.Write(body), System.Text.Encoding.UTF8, "application/json");
         using var r = await Http.SendAsync(q, c); var s = await r.Content.ReadAsStringAsync(c);
         if (r.IsSuccessStatusCode) return s.Trim().Length == 0 ? Json.Element(new { }) : Json.Read<JsonElement>(s);
+        Refuse(service, r, s); return default;
+    }
+
+    /// <summary>Turns a refusal into words the owner can act on.</summary>
+    [System.Diagnostics.CodeAnalysis.DoesNotReturn]
+    public static void Refuse(string service, HttpResponseMessage r, string s)
+    {
         var why = ""; try { var e = Json.Read<JsonElement>(s); why = e.TryGetProperty("error", out var x) && x.ValueKind == JsonValueKind.Object ? x.Str("message") ?? "" : $"{e.Str("error")} {e.Str("error_description") ?? e.Str("message")}".Trim(); } catch (JsonException) { }
         var code = (int)r.StatusCode;
         if (code == 429 || code == 403 && Regex.IsMatch(why, "rate|quota|limit", RegexOptions.IgnoreCase)) throw new Refused($"{service} asked me to slow down.", false, r.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(30));

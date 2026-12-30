@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Read | your tasks, a public page | runs | runs |
 | Can be undone | add a task, open an app, pause a video, make an edited copy | runs | runs in Balanced and Autonomous, only suggests in Observer |
-| Has consequences | click or type in an app, close a window, change a calendar | runs | clicking, typing and closing run if your own words asked for them; the rest asks first, unless you allowed that app |
+| Has consequences | click or type in an app, close a window, change a calendar, upload a file to Drive (asks every time) | runs | clicking, typing and closing run if your own words asked for them; the rest asks first, unless you allowed that app |
 | Cannot be undone | send mail, publish, spend, delete | asks every time | asks every time |
 
 You can set each one to Always or Never in Settings, Permissions. Changing settings and granting permissions can only be done by you.
@@ -63,6 +63,8 @@ API keys and account tokens are encrypted with Windows data protection for your 
 | You press Download under Offline | nothing about you, only the request for the file | GitHub or Hugging Face |
 | You connect an account | requests to that account | Google or GitHub |
 | You set up the phone | encrypted text | your own Cloudflare account |
+
+A Drive upload sends the whole file to your own Google Drive, only after you approve that very file; if it changes after the question, it is not sent. Drive file names count as private things.
 
 Money: ATLAS itself costs nothing and buys nothing. If you enter a key of a paid service, that service charges you for use. ATLAS can't see the amount, so it limits the number of requests in a day (200 unless you change it).
 

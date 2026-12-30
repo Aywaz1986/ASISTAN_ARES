@@ -17,6 +17,7 @@ public static class TurkishCommands
     const string Find = @"(?:bul|bulun|bulsana|bulur musun|bulabilir misin)";
     const string Play = @"(?:cal|calar misin|oynat|oynatir misin|ac|acar misin|baslat)";
     const string Num = @"\d{1,3}";
+    const string Drive = @"(?:google )?(?:drive|drayv)";
     // Words that are switches or parts of the PC, never the name of a program to open or close.
     const string NotAnApp = @"(?!(?:sesi?|isik\w*|wi-?fi\w*|bluetooth\w*|mikrofon\w*|kamera\w*|bilgisayar\w*|ekran\w*|muzigi?|videoyu?|sarkiyi?|bunu|sunu|onu|bu|su|o|her ?seyi|hepsini|tum\w*|butun\w*|bir|dosyayi?|klasoru?|sayfayi?|karnim)(?![\w-]))(?![^']*(?:sharingan|mod(?:u|unu)?(?!\w)))";
     const string App = $@"(?<app>{NotAnApp}[\w+.#&-]+?(?: [\w+.#&-]+?){{0,2}}?)(?:'[a-z]{{1,3}}|(?<=ri|si)ni| uygulamasini| programini)?";
@@ -27,6 +28,16 @@ public static class TurkishCommands
         R("journal", @"(?:bu )?(?:izleme )?kaydi(?:ni)? paketle", ("op", "pack")),
         R("journal", @"(?:izlemeyi|izleme kaydini|kayit tutmayi|kaydi) (?:durdur|kapat)", ("op", "off")),
         R("journal", @"(?:izlemeyi|izleme kaydini|kayit tutmayi|kaydi) (?:baslat|ac)", ("op", "on")),
+        // Drive comes early: "Drive'da … ara" is not a web search, and "ikincisini aç" is not a program.
+        R("drive.upload", $@"(?<name>.{{2,}}?)(?: (?:dosyasini|belgesini|pdf'?ini|videosunu|resmini|fotografini))? {Drive}(?:['’]?y?[ae])? (?:yukle|yukler misin|yukleyebilir misin|gonder|at|kaydet)"),
+        R("drive.find", $@"{Drive}(?:['’]?(?:da|de|daki|deki))? (?<name>.{{2,}}?)(?: (?:dosyasini|dosyasi|belgesini|belgesi|klasorunu))? (?:{Find}|ara|arat|var mi)"),
+        R("drive.open", $@"{Drive}(?:['’]?(?:daki|deki|dan|den)) (?<name>.{{2,}}?)(?: (?:dosyasini|belgesini|klasorunu))? {Open}"),
+        R("drive.open", $@"{Drive}(?:['’]?(?:da|de)) (?<name>.{{2,}}?) (?:dosyasini|belgesini|klasorunu) {Open}"),
+        R("refer", $@"(?:birincisini|birinciyi|ilkini) {Open}", ("n", "first")),
+        R("refer", $@"(?:ikincisini|ikinciyi) {Open}", ("n", "second")),
+        R("refer", $@"(?:ucuncusunu|ucuncuyu) {Open}", ("n", "third")),
+        R("refer", $@"(?:dorduncusunu|dorduncuyu) {Open}", ("n", "fourth")),
+        R("refer", $@"(?:besincisini|besinciyi) {Open}", ("n", "fifth")),
         // Tasks come first: "… görevini kapat" is about the task, not a program window.
         R("task.list", $@"(?:(?:acik|bekleyen|tum) )?(?:gorevler|gorevleri|gorevlerim|gorevlerimi) (?:{Show}|neler)"),
         R("task.drop", @"(?:tum|butun) (?:gorevleri|hatirlatmalari) (?:sil|temizle|iptal et|kaldir)", ("all", "1")),
