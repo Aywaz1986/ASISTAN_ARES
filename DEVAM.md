@@ -144,6 +144,7 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Yapılan: `Connect/Graph.cs` (PKCE giriş, `IMailbox`, `microsoft` bağlayıcısı); `WorkTasks.cs` iki hesaba hizmet eder; komutlar "şahsi/kişisel/hotmail" ile; model aracı yok; içerik "özel" (cloud.private'a bağlı); yeni `mail.delete` yetkisi; planlayıcıya yalnız dolu saatler.
 - Yok: ek gönderme, taslak olarak yanıtlama, tekrarlayan serinin tamamını değiştirme, model araçları.
 - Gerçek Microsoft hesabıyla sınanmadı (testler sahte sunucuyla). İlk denemede bakılacaklar: localhost dönüşü, `$search`, yanıtta önceki yazışma, tüm gün etkinliğin günü, `outlook.timezone` başlığı.
+- CI yeşil (1170 test). Ayrı ajan incelemesinin bulguları giderildi (düzeltmeler yeniden incelenmedi). Takvim etkinliği silme artık `calendar.delete` yetkisiyle, Google dahil yalnız ekrandan onaylanır. Kurulum kılavuzu Word olarak verildi.
 
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
