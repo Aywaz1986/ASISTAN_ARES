@@ -12,20 +12,20 @@ public static class Tools
 {
     static object Obj(object props, params string[] required) => new { type = "object", properties = props, required };
     static object S(string d) => new { type = "string", description = d };
-    static readonly HashSet<string> Strangers = ["web_read", "news_search", "mail_search", "mail_read", "screen_look", "github_search", "github_mine", "drive_search", "videos_latest", "calendar_read", "channel_read", "chat_search", "chat_read"];
+    static readonly HashSet<string> Strangers = ["web_read", "news_search", "mail_search", "mail_read", "screen_look", "github_search", "github_mine", "drive_search", "drive_open", "drive_upload", "videos_latest", "calendar_read", "mail_send", "calendar_add", "calendar_move", "calendar_delete", "channel_read", "chat_search", "chat_read"];
     // open_windows is not among them: a title is read to choose a window, and the run is marked as tainted there.
     public static bool Outside(string tool) => Strangers.Contains(tool);
-    /// <summary>Tools that hand over mail, memory or earlier chats. Only a mind allowed to see private things may use them.</summary>
-    static readonly HashSet<string> Personal = ["mail_search", "mail_read", "mail_draft", "memory_search", "chat_search", "chat_read"];
+    /// <summary>Tools that hand over or act on mail, the calendar, memory, earlier chats or Drive file names. Only a mind allowed to see private things may use them.</summary>
+    static readonly HashSet<string> Personal = ["mail_search", "mail_read", "mail_draft", "calendar_read", "mail_send", "calendar_add", "calendar_move", "calendar_delete", "memory_search", "chat_search", "chat_read", "drive_search", "drive_open", "drive_upload"];
     public static bool Kept(string tool) => Personal.Contains(tool);
     public static string Doing(string tool) => tool switch
     {
         "web_read" => "Reading a page", "news_search" => "Checking the news", "look_up" => "Looking it up", "github_search" => "Searching GitHub", "app_open" => "Opening an app", "page_open" => "Opening a page", "press" => "Pressing it", "type_text" => "Typing", "screen_look" => "Looking at the screen", "scroll" => "Scrolling", "plan_read" => "Checking your plan", "task_add" or "task_set" or "task_restore" => "Updating your tasks", "undo" => "Undoing", "timers" => "Checking your timers",
-        "memory_search" => "Remembering", "memory_save" => "Saving that", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "browser" => "Working the browser", "trace_log" => "Working the trace log", "volume" => "Changing the volume", "window" => "Arranging windows", "open_windows" => "Checking what is open", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
+        "memory_search" => "Remembering", "memory_save" => "Saving that", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "mail_send" => "Preparing the message", "calendar_add" or "calendar_move" or "calendar_delete" => "Preparing the calendar change", "drive_search" => "Searching your Drive", "drive_open" => "Opening it from Drive", "drive_upload" => "Preparing the upload", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "browser" => "Working the browser", "trace_log" => "Working the trace log", "volume" => "Changing the volume", "window" => "Arranging windows", "open_windows" => "Checking what is open", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
     };
 
     /// <summary>Tools that do something to a window, so they are judged by what the owner said.</summary>
-    static readonly HashSet<string> Closed = ["mail_search", "mail_read", "mail_draft", "calendar_read", "drive_search", "chat_search", "chat_read", "memory_search", "memory_save"];
+    static readonly HashSet<string> Closed = ["mail_search", "mail_read", "mail_draft", "calendar_read", "mail_send", "calendar_add", "calendar_move", "calendar_delete", "drive_search", "drive_open", "drive_upload", "chat_search", "chat_read", "memory_search", "memory_save"];
     /// <summary>Every call and what came back, for the trace. What mail, memory and the like hold is only counted.</summary>
     static Tool Traced(Tool t) => t with
     {
@@ -296,6 +296,69 @@ public static class Tools
                 show(new Scene("research", [new Headline(Need(e, "title")), body], e.Str("source"), 30).Checked(Paths.In("media"))); return Task.FromResult("It will appear with your answer.");
             }),
         };
+        if (k.Connectors?.Get<Drive>() is { } drive && drive.Missing() == null)
+        {
+            list.Add(new("drive_open", "Open a file of the owner's Google Drive in the browser, by its name.", Obj(new { name = S("the file's name or part of it") }, "name"), async (e, c) =>
+            {
+                run.Private = true; var n = Need(e, "name"); var found = await drive.Search(n, c);
+                if (found.Count == 0) return "NOT DONE. No file in Drive has that name.";
+                run.Tainted = true; // a shared file's name is a stranger's text
+                if (Drive.Sure(found, n) is not { } f) return "NOT DONE. Several files match. Ask which one, then call again with its full name: " + string.Join(" | ", found.Select(x => x.Name));
+                if (!Drive.Trusted(f.Link)) return "NOT DONE. Drive gave an address that isn't Google's.";
+                return await Act("url.open", new { host = "drive.google.com", q = f.Name }, $"Open “{f.Name}” from Drive", x => k.Hands.Browse(f.Link, x), c);
+            }));
+            list.Add(new("drive_upload", "Upload one file from this PC to the owner's Google Drive. The owner is asked on screen every time.", Obj(new { name = S("the file's name on this PC") }, "name"), async (e, c) =>
+            {
+                run.Private = true; var r = await a.DriveUpload(Need(e, "name"), run.Words.Length > 0 ? run.Words : Need(e, "name"), "en", Origin.Model, run.Tainted, c);
+                if (r.Approval is { } id) { asked(id, r.Scene!); return "Waiting for the owner's approval, so it is not uploaded yet. Do not repeat this call. Ask them in one short question whether they approve. In Turkish, end it with exactly: " + a.HowToAnswer(id) + " Then wait."; }
+                if (!r.Ok) { run.Failed++; run.Why = r.Text; return "NOT DONE. " + r.Text; } run.Verified++; return r.Text;
+            }));
+        }
+        // Anything that leaves or changes something ends in a card for the owner; the tool only prepares it.
+        string Prepared(Reply r, string what)
+        {
+            run.Private = true;
+            if (r.Approval is { } id) { asked(id, r.Scene!); return $"Waiting for the owner's approval, so {what} yet. Do not repeat this call. Ask them in one short question whether they approve. In Turkish, end it with exactly: " + a.HowToAnswer(id) + " Then wait."; }
+            if (!r.Ok) { run.Failed++; run.Why = r.Text; return "NOT DONE. " + r.Text; }
+            run.Verified++; return r.Text;
+        }
+        string Words(string otherwise) => run.Words.Length > 0 ? run.Words : otherwise;
+        string Maybe(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+        if (k.Connectors?.Get<Gmail>() is { } mail && mail.Missing() == null)
+            list.Add(new("mail_send", "Send an email from the owner's Gmail. The owner sees the whole message and is asked every time. To answer a message give reply_to; otherwise give to and subject. Keep the text under 900 characters.", Obj(new { to = S("addresses, comma separated"), subject = S("the subject"), body = S("the whole message"), reply_to = S("id of the email being answered, from mail_search") }, "body"), async (e, c) =>
+            {
+                run.Private = true; Letter? answering = null; var to = Maybe(e, "to"); var subject = Maybe(e, "subject");
+                if (Maybe(e, "reply_to") is { Length: > 0 } rid) { answering = await mail.Read(rid, c); to = Gmail.Sender(answering.From); subject = answering.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? answering.Subject : "Re: " + answering.Subject; }
+                if (Gmail.Addresses(to) is not { } all) return "NOT DONE. Give a full email address. Search the mail to find it, or ask the owner.";
+                return Prepared(await a.MailSend(true, all, subject, Need(e, "body"), answering, Words("mail"), "en", Origin.Model, run.Tainted, c), "it is not sent");
+            }));
+        if (k.Connectors?.Get<GoogleCalendar>() is { } cal && cal.Missing() == null)
+        {
+            static DateTimeOffset? Moment(string s) => DateTime.TryParseExact(s, ["yyyy-MM-ddTHH:mm", "yyyy-MM-dd HH:mm", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd"], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? new DateTimeOffset(d, TimeZoneInfo.Local.GetUtcOffset(d)) : null;
+            list.Add(new("calendar_add", "Add an event to the owner's Google Calendar. The owner is asked every time.", Obj(new { title = S("the event's name"), start = S("yyyy-MM-ddTHH:mm in local time, or yyyy-MM-dd for a whole day"), minutes = S("length in minutes, 60 when not said"), guests = S("email addresses to invite, only when the owner asked") }, "title", "start"), async (e, c) =>
+            {
+                var start = Need(e, "start"); if (Moment(start) is not { } at) return "NOT DONE. Give start as yyyy-MM-ddTHH:mm or yyyy-MM-dd.";
+                var minutes = int.TryParse(Maybe(e, "minutes"), out var m) ? Math.Clamp(m, 5, 24 * 60) : 60;
+                var guests = Maybe(e, "guests").Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries);
+                return Prepared(await a.CalendarAdd(Need(e, "title"), at, minutes, start.Length == 10, guests, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not added");
+            }));
+            async Task<(Appointment? One, string Why)> Meant(JsonElement e, CancellationToken c)
+            {
+                run.Private = true; var (found, problem) = await a.CalendarFind(Need(e, "title"), Moment(Maybe(e, "date"))?.LocalDateTime.Date, c);
+                if (problem != null) return (null, "NOT DONE. " + problem);
+                run.Tainted = true; // an invitation's title is a stranger's text
+                return found.Count == 1 ? (found[0], "") : (null, "NOT DONE. Several events match. Ask which one, then call again with its date:\n" + string.Join("\n", found.Take(8).Select(GoogleCalendar.Line)));
+            }
+            list.Add(new("calendar_move", "Move one event to another time. The owner is asked every time.", Obj(new { title = S("the event's name or part of it"), date = S("the day it is on now, yyyy-MM-dd, if known"), start = S("the new start, yyyy-MM-ddTHH:mm") }, "title", "start"), async (e, c) =>
+            {
+                if (Moment(Need(e, "start")) is not { } at) return "NOT DONE. Give start as yyyy-MM-ddTHH:mm.";
+                var (one, why) = await Meant(e, c); return one == null ? why : Prepared(await a.CalendarMoveTo(one, at, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not moved");
+            }));
+            list.Add(new("calendar_delete", "Delete one event from the calendar. The owner is asked every time.", Obj(new { title = S("the event's name or part of it"), date = S("the day it is on, yyyy-MM-dd, if known") }, "title"), async (e, c) =>
+            {
+                var (one, why) = await Meant(e, c); return one == null ? why : Prepared(await a.CalendarDelete(one, Words("calendar"), "en", Origin.Model, run.Tainted, c), "it is not deleted");
+            }));
+        }
         // Connected accounts add their own tools; without a connection they simply don't exist.
         list.AddRange(k.MoreTools.Where(t => t.Ready?.Invoke() != false).Select(t => t with { Run = async (e, c) => { run.Private = true; var r = await t.Run(e, c); return Outside(t.Name) ? Wrap(t.Name, r) : r; } }));
         return [.. list.Select(Traced)];

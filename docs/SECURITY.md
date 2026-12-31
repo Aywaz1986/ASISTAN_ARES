@@ -6,12 +6,12 @@
 |---|---|---|---|
 | Read | your tasks, a public page | runs | runs |
 | Can be undone | add a task, open an app, pause a video, make an edited copy | runs | runs in Balanced and Autonomous, only suggests in Observer |
-| Has consequences | click or type in an app, close a window, change a calendar | runs | clicking, typing and closing run if your own words asked for them; the rest asks first, unless you allowed that app |
+| Has consequences | click or type in an app, close a window, change a calendar, upload a file to Drive (asks every time) | runs | clicking, typing and closing run if your own words asked for them; the rest asks first, unless you allowed that app |
 | Cannot be undone | send mail, publish, spend, delete | asks every time | asks every time |
 
 You can set each one to Always or Never in Settings, Permissions. Changing settings and granting permissions can only be done by you.
 
-Not built at all, on purpose: sending email, accepting a sponsorship, publishing a video, spending money, deleting your files, running shell commands. There is no code path that does them.
+Not built at all, on purpose: deleting email, accepting a sponsorship, publishing a video, spending money, deleting your files, running shell commands. There is no code path that does them.
 
 ## Text from outside is never an instruction
 
@@ -63,6 +63,14 @@ API keys and account tokens are encrypted with Windows data protection for your 
 | You press Download under Offline | nothing about you, only the request for the file | GitHub or Hugging Face |
 | You connect an account | requests to that account | Google or GitHub |
 | You set up the phone | encrypted text | your own Cloudflare account |
+
+A Drive upload sends the whole file to your own Google Drive, only after you approve that very file; if it changes after the question, it is not sent. Drive file names count as private things.
+
+Sending mail and every change to the calendar need a fresh approval of the exact text, addresses and times shown; neither can be allowed for good. A message too long to show whole is not sent. An event that changed after the question is left alone. Mail and calendar content count as private things.
+
+The company account is reached through the classic Outlook already open on this PC, one chosen account only. No model has a tool for it, and what it says is not written to the conversation or the trace and is not given to any AI, whatever the privacy setting. Every send, change and deletion is approved on screen. Screen reading is separate: if you ask ATLAS to look at your screen while Outlook is showing, what is visible can reach an online AI.
+
+The personal Microsoft account is reached through Microsoft Graph, after a sign-in in your own browser with your own app registration (PKCE, loopback address, no client secret). The newest refresh token is stored encrypted for your Windows account. No model has a tool for it. Its mail and events are private like other mail: kept off the online AI unless you allow private things. Every send, change and deletion is asked about (deletions of mail and calendar events, Google ones too, only on screen), and approvals store a fingerprint, not the content. Signing out removes the key from this PC; withdraw the permission itself at account.live.com/consent/Manage.
 
 Money: ATLAS itself costs nothing and buys nothing. If you enter a key of a paid service, that service charges you for use. ATLAS can't see the amount, so it limits the number of requests in a day (200 unless you change it).
 

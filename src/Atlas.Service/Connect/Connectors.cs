@@ -32,12 +32,13 @@ public sealed class Connectors : IDisposable
     readonly Kernel k; readonly SemaphoreSlim _one = new(1); readonly Dictionary<string, (DateTimeOffset Next, int Fails)> _due = [];
     public List<Connector> All { get; }
     public GoogleAccount Google { get; }
+    public MicrosoftAccount Microsoft { get; }
 
     /// <param name="google">A test server standing in for Google. Null means the real one.</param>
-    public Connectors(Kernel kernel, string? google = null, string? github = null)
+    public Connectors(Kernel kernel, string? google = null, string? github = null, IOutlook? outlook = null, string? microsoft = null)
     {
-        k = kernel; Google = new(k, google);
-        All = [new Gmail(k, Google), new GoogleCalendar(k, Google), new Drive(k, Google), new Sheets(k, Google), new YouTube(k, Google), new GitHub(k, github), new Phone(k)];
+        k = kernel; Google = new(k, google); Microsoft = new(k, microsoft);
+        All = [new Gmail(k, Google), new GoogleCalendar(k, Google), new Drive(k, Google), new Sheets(k, Google), new YouTube(k, Google), new GitHub(k, github), new Phone(k), new WorkOutlook(k, outlook ?? new ComOutlook()), new PersonalMicrosoft(k, Microsoft)];
         foreach (var x in All) if (x.Missing() is { } m) Set(x.Id, "setup", m); else if (State(x.Id) is null or "setup") Set(x.Id, "waiting", "Ready; nothing has been requested yet.");
         foreach (var x in All) if (x is IGivesTools g) k.MoreTools.AddRange(g.Tools().Select(t => t with { Ready = () => x.Missing() == null }));
         k.Events.Subscribe("sync.requested", _ => SyncAll(true)); k.Events.Subscribe("secret.changed", _ => SyncAll(true));
@@ -97,12 +98,20 @@ public static class Api
 {
     static readonly HttpClient Http = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(5), AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(25), DefaultRequestHeaders = { { "User-Agent", "ATLAS/0.1 (personal desktop assistant)" } } };
 
-    public static async Task<JsonElement> Call(string service, HttpMethod m, string url, string? bearer, object? body, CancellationToken c)
+    public static async Task<JsonElement> Call(string service, HttpMethod m, string url, string? bearer, object? body, CancellationToken c, string? prefer = null)
     {
         using var q = new HttpRequestMessage(m, url); if (bearer != null) q.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        if (prefer != null) q.Headers.TryAddWithoutValidation("Prefer", prefer);
         if (body is HttpContent h) q.Content = h; else if (body != null) q.Content = new StringContent(Json.Write(body), System.Text.Encoding.UTF8, "application/json");
         using var r = await Http.SendAsync(q, c); var s = await r.Content.ReadAsStringAsync(c);
         if (r.IsSuccessStatusCode) return s.Trim().Length == 0 ? Json.Element(new { }) : Json.Read<JsonElement>(s);
+        Refuse(service, r, s); return default;
+    }
+
+    /// <summary>Turns a refusal into words the owner can act on.</summary>
+    [System.Diagnostics.CodeAnalysis.DoesNotReturn]
+    public static void Refuse(string service, HttpResponseMessage r, string s)
+    {
         var why = ""; try { var e = Json.Read<JsonElement>(s); why = e.TryGetProperty("error", out var x) && x.ValueKind == JsonValueKind.Object ? x.Str("message") ?? "" : $"{e.Str("error")} {e.Str("error_description") ?? e.Str("message")}".Trim(); } catch (JsonException) { }
         var code = (int)r.StatusCode;
         if (code == 429 || code == 403 && Regex.IsMatch(why, "rate|quota|limit", RegexOptions.IgnoreCase)) throw new Refused($"{service} asked me to slow down.", false, r.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(30));

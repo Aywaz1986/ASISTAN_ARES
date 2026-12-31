@@ -42,6 +42,11 @@ public sealed partial class Assistant
             }
             case "youtube.favorite": { var ch = i["channel"]!; k.Settings.Set("youtube.favorite", ch, Origin.Owner); return Say($"Got it. {ch} is your favourite channel.", $"Yaad rakhunga, aapka favourite channel {ch} hai.", $"याद रखूँगा, आपका पसंदीदा चैनल {ch} है।"); }
             case "youtube": return await Video(i, text, g, c);
+            case "drive.find" or "drive.open" or "drive.upload": return await DriveCommand(i, text, g, c);
+            case "work.mail.list" or "work.mail.find" or "work.send" or "work.draft" or "work.reply" or "work.mail.delete" or "work.cal.list" or "work.cal.add" or "work.cal.move" or "work.cal.delete": return await WorkCommand(i, text, c);
+            case "ms.mail.list" or "ms.mail.find" or "ms.send" or "ms.draft" or "ms.reply" or "ms.mail.delete" or "ms.cal.list" or "ms.cal.add" or "ms.cal.move" or "ms.cal.delete": return await WorkCommand(i, text, c);
+            case "mail.list" or "mail.find" or "mail.send" or "mail.draft": return await MailCommand(i, text, g, c);
+            case "calendar.list" or "calendar.add" or "calendar.move" or "calendar.delete": return await CalendarCommand(i, text, g, c);
             case "file.open": return await OpenFile(i, text, g, c);
             case "file.find": { var (hits, cut) = await Files.Find(k, i["name"]!, text, Described.Folder(text), c); return Found(hits, cut, i["name"]!, text, g); }
             case "refer": return await Refer(i, g, c);

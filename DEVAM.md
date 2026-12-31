@@ -17,7 +17,7 @@ Murat ATLAS'ta "kaydı paketle" deyip masaüstündeki zip'i sohbete atar. Ayrıc
 7. Geliştirme süresince kayıtta e-posta ve numaralar açık yazılır (Murat, 2026-12-29); şifre ve anahtarlar gizli, mail/hafıza içeriği kayıt dışı. SON KULLANIMA GEÇMEDEN `Journal.Building = false` yapılır.
 
 Aramalar yeni sekmede açılmaya devam eder (Murat, 2026-12-29).
-Güncel çalışma dalı: `main` (2026-12-30, Murat'ın isteğiyle dilim 6, düzeltmeler, izleme kaydı ve sesli onay birleştirildi; son düzeltmeler ve sesli onay henüz Murat tarafından sınanmadı). Sıradaki: dilim 7, `dilim/7.1-...` dalı main'den açılır; önce tasarım gösterilir.
+Güncel çalışma dalı: `main` (2026-12-31, Murat'ın isteğiyle 7.1–7.4 ve uygulama içi kılavuzlar birleştirildi; **hiçbiri gerçek hesaplarla henüz sınanmadı**). Sıradaki: 7.5 (Sheets ve YouTube), aşağıdaki "7.5 için".
 
 ## Sonraya notlar (Murat, 2026-12-27)
 
@@ -121,6 +121,38 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - vidIQ: giriş yolu yok, yapılmayacak.
 - Karar (2026-12-29, Murat): klasik ve yeni Outlook için ortak posta/takvim katmanı hazırlanacak; bağlayıcılar: klasik Outlook (COM) ve Microsoft Graph. Şahsi hesap: (b) Graph. Şirket içeriği online yapay zekâya gitmez (onaylandı). ATLAS şirket bilgisayarında gerektiğinde çalıştırılacak.
 - Sınır: yeni Outlook'ta COM yok; şirket hesabı için Graph BT izni ister.
+
+### 7.1 durumu (2026-12-30)
+- Tasarım sohbette gösterildi; Murat "7.1'i uygula" dedi. Dal `dilim/7.1-google-drive` (main'den). Murat'ın testi bekleniyor; test başarılı olmadan main'e alınmaz.
+- Yapılan: giriş yalnız Drive izinlerini ister (`google.mail/calendar/youtube` ayarları sonraki parçalarda açılacak); `drive.find/open/upload` Türkçe komutları (`Service/DriveTasks.cs`); "ikincisini aç"; `drive_open`, `drive_upload` araçları; `drive.upload` her seferinde onay (100 MB sınır); Drive dosya adları "özel" sayılır (Claude'un önerisi, Murat ayrıca cevaplamadı); özel yanıtlar sohbet geçmişine yazılmaz.
+- Cevap bekleyen tasarım soruları: (1) şahsi Microsoft: klasik Outlook'a ekleme (öneri) mi Graph mı: Graph için artık Entra dizini gerekiyor; (2) Gmail'de çöpe atma; (3) Sheets/YouTube gerekli mi, sponsorluk taraması kapatılsın mı.
+
+### 7.2 durumu (2026-12-30)
+- Murat "7.2 ye basla" dedi (7.1 henüz sınanmadan). Dal `dilim/7.2-gmail-takvim`, 7.1 dalının üstüne açıldı: 7.2 main'e alınırsa 7.1 de gelir; ikisi de Murat'ın testini bekliyor.
+- Yapılan: `gmail.compose` ve `calendar.events` izinleri; `mail.send` (her seferinde kart, tam metin; 900 harf / 14 satır sınırı), taslak; `calendar.write` artık `Confirm`; Türkçe komutlar (`Service/MailTasks.cs`, `TurkishCommands.Letter`); model araçları `mail_send`, `calendar_add/move/delete`; mail ve takvim "özel"; sponsorluk taraması `mail.sponsorships` ile isteğe bağlı (varsayılan kapalı, Claude'un kararı).
+- Yok: mail silme/çöpe atma (cevap bekliyor), ek gönderme, komutla yanıtlama (yalnız model aracı), tekrarlayan etkinliğin tamamını değiştirme.
+
+### 7.3 durumu (2026-12-30)
+- Murat "Dilim 7.3 e basla" dedi. Dal `dilim/7.3-outlook`, 7.2 dalının üstünde (7.1 ve 7.2 de henüz sınanmadı). Murat'a: şirket hesabıyla denemeden önce BT kurallarını doğrula.
+- Yapılan: `Connect/Outlook.cs` (klasik Outlook COM, yalnız seçilen hesap), `WorkTasks.cs`; komutlar "iş"/"şirket" ile; model aracı yok; yanıtlar gizlilik ayarından bağımsız hiçbir AI'a ve kayda gitmez; `work.send/write/delete` her seferinde kart, yalnız ekrandan; planlayıcıya yalnız dolu saatler; Ayarlar → Bağlantılar'da hesap seçimi.
+- COM kısmı Outlook'suz sınanamaz (testler sahte Outlook'la). İlk gerçek denemede bakılacaklar: hesaptan gönderme, tekrarlayan etkinlikte yalnız seçilen tekrarın değişmesi, Outlook güvenlik uyarısı, tarih süzgeci.
+- Sınır: ekran okuma / canlı ekran paylaşımı açılırsa ekrandaki Outlook içeriği online AI'a gidebilir.
+
+### 7.4 durumu (2026-12-30)
+- Murat "7.4 e devam et" dedi. A/B sorusu yanıtsız kaldığı için SARTNAME'deki karar (Graph) uygulandı. Murat'a: uygulama kaydı için Azure ücretsiz hesabı ve kart gerekebilir; istemezse A yolu (klasik Outlook'a ikinci hesap) yapılabilir.
+- Dal `dilim/7.4-microsoft`, 7.3 dalının üstünde (7.1–7.3 de henüz sınanmadı).
+- Yapılan: `Connect/Graph.cs` (PKCE giriş, `IMailbox`, `microsoft` bağlayıcısı); `WorkTasks.cs` iki hesaba hizmet eder; komutlar "şahsi/kişisel/hotmail" ile; model aracı yok; içerik "özel" (cloud.private'a bağlı); yeni `mail.delete` yetkisi; planlayıcıya yalnız dolu saatler.
+- Yok: ek gönderme, taslak olarak yanıtlama, tekrarlayan serinin tamamını değiştirme, model araçları.
+- Gerçek Microsoft hesabıyla sınanmadı (testler sahte sunucuyla). İlk denemede bakılacaklar: localhost dönüşü, `$search`, yanıtta önceki yazışma, tüm gün etkinliğin günü, `outlook.timezone` başlığı.
+- CI yeşil (1170 test). Ayrı ajan incelemesinin bulguları giderildi (düzeltmeler yeniden incelenmedi). Takvim etkinliği silme artık `calendar.delete` yetkisiyle, Google dahil yalnız ekrandan onaylanır. Kurulum kılavuzu Word olarak verildi.
+
+### Kılavuzlar (2026-12-31)
+- Murat: "kılavuzları uygulama içine entegre et, 7.4'e kadar main'e ekle". Kaynak `docs/guides/*.md`, `Atlas.Core`'a gömülü (`Core/Guides.cs`); Ayarlar → Kılavuzlar; Bağlantılar'daki "Kılavuzu aç" oraya gider.
+- Kural: her yeni bağlantı parçasının kılavuzu `docs/guides`'a eklenir ve `GuideTests` listesine yazılır; "Takılırsanız" bölümü olur. Düğme adları arayüzdekiyle aynı yazılır.
+
+### 7.5 için (Sheets ve YouTube)
+- `main`'den `dilim/7.5-sheets-youtube` dalı. Kodlamadan önce tasarım gösterilir ve sorulur: Murat bu ikisinden ne istiyor, gerekli mi? Mevcut kod sponsorluk takibi için (`sheets.sponsorships`, `google.youtube`, varsayılan kapalı); gerekmiyorsa 7.5 atlanır.
+- 7.1–7.4 sınanmadı: önce Murat'ın test sonuçları veya günlük zip'i sorulur; hata varsa önce o giderilir.
 
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.

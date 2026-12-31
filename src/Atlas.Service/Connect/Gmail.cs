@@ -19,13 +19,15 @@ public sealed class Gmail(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
     const RegexOptions I = RegexOptions.IgnoreCase; string? _me;
     public override string Id => "gmail"; public override string Name => "Gmail";
     public override string? Missing() => g.Missing(GoogleAccount.Mail);
-    public override (string, string)[] Abilities => [("find and read mail", "gmail.readonly"), ("recognise sponsorship offers, deadlines and amounts", "gmail.readonly"), ("prepare reply drafts; it has no way to send", "gmail.compose (optional)")];
+    public override (string, string)[] Abilities => [("find and read mail", "gmail.readonly"), ("recognise sponsorship offers, deadlines and amounts, when switched on", "gmail.readonly"), ("prepare drafts, and send mail asking every time", "gmail.compose")];
     Task<JsonElement> Get(string path, CancellationToken c) => g.Call(Id, Name, HttpMethod.Get, "gmail.googleapis.com", "/gmail/v1/users/me" + path, null, c);
     bool Seen(string id) => K.Db.Scalar("SELECT 1 FROM inbox WHERE id=$id", new { id }) != null;
     void Note(string id, string kind, DateTimeOffset at, string? result) => K.Db.Exec("INSERT INTO inbox VALUES($id,$kind,$at,$result) ON CONFLICT DO NOTHING", new { id, kind, at, result });
 
     public override async Task<string> Sync(CancellationToken c)
     {
+        // Reading business mail on its own is something the owner switches on; connecting an account is not.
+        if (!K.Settings.Flag("mail.sponsorships")) { await Me(c); return "Connected; mail is read only when you ask."; }
         _me ??= (await Get("/profile", c)).Str("emailAddress") ?? ""; var list = await Get("/messages?maxResults=40&q=" + Uri.EscapeDataString(Wanted), c); int read = 0, found = 0, left = 0;
         var ids = list.TryGetProperty("messages", out var ms) ? ms.EnumerateArray().Select(m => m.Str("id")!).Reverse().ToList() : []; // oldest first, so a later message corrects an earlier one
         foreach (var id in ids)
@@ -108,6 +110,42 @@ public sealed class Gmail(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
     }
     static int? Month(string q) { string[] n = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]; var i = Array.FindIndex(n, x => Regex.IsMatch(q, @"\b" + x)); return i < 0 ? null : i + 1; }
 
+    /// <summary>The address mail is sent from.</summary>
+    public async Task<string> Me(CancellationToken c) => _me ??= (await Get("/profile", c)).Str("emailAddress") ?? "";
+
+    /// <summary>The newest messages matching Gmail search words.</summary>
+    public async Task<List<Letter>> Search(string query, int most, CancellationToken c)
+    {
+        await Me(c); var d = await Get($"/messages?maxResults={most}&q=" + Uri.EscapeDataString(query), c); var found = new List<Letter>();
+        if (d.TryGetProperty("messages", out var ms)) foreach (var m in ms.EnumerateArray()) found.Add(await Read(m.Str("id")!, c));
+        return found;
+    }
+
+    /// <summary>More than this can't be shown whole on the approval card, so it isn't sent from here.</summary>
+    public const int Longest = 900, MostLines = 14;
+    static readonly Regex Address = new(@"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$");
+    /// <summary>The addresses meant, or null when any of them isn't plainly one address.</summary>
+    public static string[]? Addresses(string said)
+    {
+        var all = said.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Where(x => x is not ("ve" or "and")).ToArray();
+        return all.Length is > 0 and <= 5 && all.All(x => Address.IsMatch(x)) ? all : null;
+    }
+    public static string Sender(string from) => Regex.Match(from, @"[\w.%+-]+@[\w.-]+").Value;
+
+    /// <summary>Sends exactly this text, or keeps it as a draft. The caller has already asked the owner where asking is needed.</summary>
+    public async Task<bool> Post(bool send, string[] to, string subject, string body, Letter? answering, CancellationToken c)
+    {
+        var message = new Dictionary<string, object> { ["raw"] = Raw(string.Join(", ", to), subject, body, answering) }; if (answering != null) message["threadId"] = answering.Thread;
+        var d = await g.Call(Id, Name, HttpMethod.Post, "gmail.googleapis.com", "/gmail/v1/users/me/" + (send ? "messages/send" : "drafts"), send ? message : new { message }, c); return d.Str("id") != null;
+    }
+    static string Raw(string to, string subject, string body, Letter? answering)
+    {
+        static string Word(string s) => s.All(char.IsAscii) ? Line(s) : "=?utf-8?B?" + Convert.ToBase64String(Encoding.UTF8.GetBytes(Line(s))) + "?=";
+        var reply = answering is { MessageId.Length: > 0 } ? $"In-Reply-To: {Line(answering.MessageId)}\r\nReferences: {Line(answering.MessageId)}\r\n" : "";
+        var raw = $"To: {Line(to)}\r\nSubject: {Word(subject)}\r\n{reply}MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n{Convert.ToBase64String(Encoding.UTF8.GetBytes(body), Base64FormattingOptions.InsertLineBreaks)}";
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(raw)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+    }
+
     void Ready() { if (Missing() is { } m) throw new Refused("Gmail isn't connected. " + m); }
     static object Props(object p, params string[] need) => new { type = "object", properties = p, required = need };
     public IEnumerable<Tool> Tools() =>
@@ -120,7 +158,7 @@ public sealed class Gmail(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
         new("mail_read", "Read one email by the id that mail_search gave.", Props(new { id = T("string") }, "id"), async (a, c) => { Ready(); var l = await Read(a.Str("id") ?? "", c); return $"From {l.From}\nTo {l.To}\n{l.At.LocalDateTime:f}\n{l.Subject}\n\n{l.Text}"; }),
         new("mail_draft", "Prepare a reply as a Gmail draft. It is not sent; the owner reads it and sends it themselves.", Props(new { reply_to = new { type = "string", description = "id of the email being answered" }, body = T("string") }, "reply_to", "body"), async (a, c) =>
         {
-            Ready(); if (!g.Has(GoogleAccount.Compose)) return "Drafting in Gmail isn't allowed yet. The owner can turn on “google.drafts” and sign in again. Give the text in your answer instead.";
+            Ready(); if (!g.Has(GoogleAccount.Compose)) return "Drafting in Gmail wasn't allowed at sign-in. Give the text in your answer instead.";
             var l = await Read(a.Str("reply_to") ?? "", c); string? id = null;
             var r = await K.Guardian.Run(new("draft.write", new { to = l.From, subject = l.Subject }, Origin.Model, "conversation", "Prepare a reply"), $"Draft a reply to {l.From}", async x => { id = await Draft(l, a.Str("body") ?? "", x); return new(id != null, "The draft is in Gmail. Nothing has been sent.", id != null); });
             return r.Message;
@@ -130,9 +168,7 @@ public sealed class Gmail(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
     static string Line(string s) => Regex.Replace(s, @"[\r\n]+", " "); // a header value must never be able to start another header
     async Task<string?> Draft(Letter to, string body, CancellationToken c)
     {
-        static string Word(string s) => s.All(char.IsAscii) ? Line(s) : "=?utf-8?B?" + Convert.ToBase64String(Encoding.UTF8.GetBytes(Line(s))) + "?=";
-        var subject = to.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? to.Subject : "Re: " + to.Subject; var addr = Regex.Match(to.From, @"[\w.+-]+@[\w.-]+").Value;
-        var raw = $"To: {addr}\r\nSubject: {Word(subject)}\r\nIn-Reply-To: {Line(to.MessageId)}\r\nReferences: {Line(to.MessageId)}\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n{Convert.ToBase64String(Encoding.UTF8.GetBytes(body), Base64FormattingOptions.InsertLineBreaks)}";
-        var d = await g.Call(Id, Name, HttpMethod.Post, "gmail.googleapis.com", "/gmail/v1/users/me/drafts", new { message = new { threadId = to.Thread, raw = Convert.ToBase64String(Encoding.UTF8.GetBytes(raw)).Replace('+', '-').Replace('/', '_').TrimEnd('=') } }, c); return d.Str("id");
+        var subject = to.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? to.Subject : "Re: " + to.Subject;
+        var d = await g.Call(Id, Name, HttpMethod.Post, "gmail.googleapis.com", "/gmail/v1/users/me/drafts", new { message = new { threadId = to.Thread, raw = Raw(Sender(to.From), subject, body, to) } }, c); return d.Str("id");
     }
 }

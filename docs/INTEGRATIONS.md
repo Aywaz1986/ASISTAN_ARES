@@ -15,7 +15,13 @@ Settings, AI. Choose a service, press "Get a key", paste the key and press Enter
 
 On the free plan Google may use what you say to improve its products. If you don't want that, leave the key out; ATLAS then uses the voice on this PC.
 
+## Türkçe kurulum ve sorun giderme kılavuzları
+
+Uygulamada **Ayarlar → Kılavuzlar** altında; kaynakları [docs/guides](guides) klasöründe: Google Drive, Gmail ve Takvim, şirket hesabı (klasik Outlook), şahsi Microsoft hesabı.
+
 ## Google: Gmail, Calendar, Drive, Sheets, YouTube (about 10 minutes, once)
+
+Sign-in asks for Drive, Gmail and Calendar; YouTube is switched on in a later step. Sponsorship mail is scanned only with “Look for sponsorship mail” on.
 
 Google requires your own app registration for this.
 
@@ -29,9 +35,9 @@ While the app stays in "Testing", Google ends the sign-in after 7 days. Choosing
 
 | Account | ATLAS may | ATLAS can't |
 |---|---|---|
-| Gmail | read mail, recognise sponsorships and deadlines; write drafts if you turn that on | send, delete, or change mail |
-| Calendar | read events and plan around them | change events |
-| Drive | find files by name | read the contents |
+| Gmail | read mail; write drafts; send after showing the whole message and asking, every time; recognise sponsorships if you turn that on | delete or change mail, send attachments |
+| Calendar | read events and plan around them; add, move and delete after asking, every time | change anything without asking |
+| Drive | find files by name and open them; upload a file after asking, every time | read the contents, delete or change your files |
 | Sheets | keep one sponsorship sheet that it created; off until you turn it on | see your other sheets |
 | YouTube | read your channel's public figures and uploads | upload, edit or comment |
 

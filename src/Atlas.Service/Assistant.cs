@@ -53,7 +53,7 @@ public sealed partial class Assistant(Kernel k)
         t = Regex.Replace(t, @"[.,!?;:…""“”।]+", " "); t = Regex.Replace(t, @"(?<![\w\p{M}])(?:atlas|efendim)(?![\w\p{M}])", " "); return Regex.Replace(t, @"\s+", " ").Trim();
     }
     /// <summary>Money, deletion, running commands and ATLAS's own permissions are approved on screen whatever the settings say.</summary>
-    static readonly HashSet<string> ScreenOnly = ["money.spend", "deal.accept", "files.delete", "command.run", "settings.write", "grant.write"];
+    static readonly HashSet<string> ScreenOnly = ["money.spend", "deal.accept", "files.delete", "command.run", "settings.write", "grant.write", "work.send", "work.write", "work.delete", "mail.delete", "calendar.delete"];
     /// <summary>True when the owner's setting lets a spoken sentence approve this, although it cannot be undone.</summary>
     public static bool ByPhrase(string capability, bool enabled) => enabled && Capabilities.All[capability].Risk == Risk.Irreversible && !ScreenOnly.Contains(capability);
     /// <summary>The whole sentence, both words together. A lone "evet" or "onayla" is not enough for something that cannot be undone.</summary>
@@ -86,10 +86,15 @@ public sealed partial class Assistant(Kernel k)
     {
         var w = Stopwatch.StartNew(); var lang = Spoken(Router.Language(text));
         // What a window fetches for itself was never said by anyone, so it stays out of the conversation the model remembers.
-        var said = via != "screen"; if (said) Journal.Owner(via, text); if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text, lang, via });
+        var said = via != "screen"; var letter = Router.Letter(text); if (letter != null) lang = "tr";
+        // A sentence about the company account is kept from every AI, whatever the settings say.
+        var company = (letter ?? Router.Read(text))?.Name.StartsWith("work.", StringComparison.Ordinal) == true;
+        // What a message says stays out of the trace, and out of what an online AI is later given as the conversation.
+        if (said) Journal.Owner(via, company ? "(şirket komutu, içerik yazılmaz)" : letter == null ? text : "(mail komutu, içerik yazılmaz)");
+        if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text = company ? "(şirket komutu)" : letter != null && CloudMind.Away(k.Settings) ? "(mail komutu)" : text, lang, via });
         // With the explainer open, "next tab" or a tab's name means that window.
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
-        var i = k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
+        var i = letter ?? k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
         if (i?.Name is not ("stop" or "app.quit") && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
         // Closing needs no turn and no AI. The answer goes out first, then both programs end.
@@ -99,22 +104,23 @@ public sealed partial class Assistant(Kernel k)
         await _turn.WaitAsync(outer);
         try
         {
-            _via = via; _private = false;
+            _via = via; _private = _company = false;
             _run = CancellationTokenSource.CreateLinkedTokenSource(outer, k.Guardian.Stop); k.Mood("thinking"); k.TalkingUntil = k.Clock.Now.AddMinutes(10);
             try { r = many != null ? await Steps(null, many, 0, lang, _run.Token) : i != null ? await Fast(i, text, _run.Token) : await Deep(text, lang, _run.Token); }
             catch (OperationCanceledException) { if (i == null && many == null) _cut = text; r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang); }
             catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or ArgumentException or UnauthorizedAccessException or IOException) { Log.Error("ask", e); var plain = i?.Lang == "tr" ? Atlas.Core.Replies.Turkish(Plainly(e, lang)) : Plainly(e, lang); r = new(plain, Note(plain, "warn"), lang); k.Sound("error"); }
             catch (Exception e) { Log.Error("ask", e); var why = i?.Lang == "tr" ? $"Bunu yaparken bir hata oldu: {e.GetType().Name}: {e.Message}" : $"Something went wrong doing that: {e.GetType().Name}: {e.Message}"; r = new(why, Note(why, "warn"), lang); k.Sound("error"); }
             if (lang == "tr") r = InTurkish(r);
-            r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private };
+            r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private, Company = _company };
             if (said) Journal.Write("ATLAS", $"“{(r.Private ? $"(özel içerik, {r.Text.Length} harf)" : r.Text)}” [{r.Intent}, {r.Ms:0} ms]{(r.Ok ? "" : " başarısız")}", !r.Ok || r.Ms > 8000);
-            if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'atlas',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
+            // A private answer must not travel to an online AI later as part of the conversation.
+            if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'atlas',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Company ? "(Şirket yanıtı, yalnız ekranda gösterildi.)" : r.Private && CloudMind.Away(k.Settings) ? "(Özel yanıt, yalnız ekranda gösterildi.)" : r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
             if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
             k.Mood("idle"); k.TalkingUntil = k.Clock.Now.AddSeconds(Math.Max(45, (r.Scene?.Seconds ?? 8) + 10));
         }
         finally { _turn.Release(); }
         if (speak && via != "voice" && r.Text.Length > 0 && k.Voice != null && k.Attention.Mode(k.Presence).Mode is Quiet.None or Quiet.Break
-            && !(r.Private && k.Voice.Online && !k.Settings.Flag("cloud.private"))) _ = k.Voice!.Say(r.Text, lang); // a private answer stays on screen
+            && !((r.Company || r.Private && !k.Settings.Flag("cloud.private")) && k.Voice.Online)) _ = k.Voice!.Say(r.Text, lang); // a private answer stays on screen
         return r;
     }
 

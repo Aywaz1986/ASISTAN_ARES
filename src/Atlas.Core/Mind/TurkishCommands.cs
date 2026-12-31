@@ -17,9 +17,28 @@ public static class TurkishCommands
     const string Find = @"(?:bul|bulun|bulsana|bulur musun|bulabilir misin)";
     const string Play = @"(?:cal|calar misin|oynat|oynatir misin|ac|acar misin|baslat)";
     const string Num = @"\d{1,3}";
+    const string Drive = @"(?:google )?(?:drive|drayv)";
+    const string Work = @"(?:is|sirket|outlook)";
+    const string Own = @"(?:sahsi|kisisel|hotmail)(?: outlook| microsoft)?";
     // Words that are switches or parts of the PC, never the name of a program to open or close.
     const string NotAnApp = @"(?!(?:sesi?|isik\w*|wi-?fi\w*|bluetooth\w*|mikrofon\w*|kamera\w*|bilgisayar\w*|ekran\w*|muzigi?|videoyu?|sarkiyi?|bunu|sunu|onu|bu|su|o|her ?seyi|hepsini|tum\w*|butun\w*|bir|dosyayi?|klasoru?|sayfayi?|karnim)(?![\w-]))(?![^']*(?:sharingan|mod(?:u|unu)?(?!\w)))";
     const string App = $@"(?<app>{NotAnApp}[\w+.#&-]+?(?: [\w+.#&-]+?){{0,2}}?)(?:'[a-z]{{1,3}}|(?<=ri|si)ni| uygulamasini| programini)?";
+
+    static (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Boxed(string p, string word) =>
+    [
+        R($"{p}.mail.list", $@"(?:(?<which>yeni|okunmamis|son|gelen) )?{word} (?:maillerim(?:i|e)?|mailleri(?:mi)?|e-?postalarim(?:i|a)?|e-?postalari(?:mi)?|gelen kutu(?:mu|ma|su(?:nu)?)?) (?:goster|gosterir misin|listele|oku|bak|kontrol et|neler)"),
+        R($"{p}.mail.list", $@"(?<which>yeni|okunmamis) {word} (?:mail(?:im|ler|lerim)?|e-?posta(?:m|lar|larim)?) var mi"),
+        R($"{p}.mail.find", $@"{word} (?:mailleri(?:mde|nde)|maillerde) (?<q>.{{2,}}?) (?:ara|bul|arat)"),
+        R($"{p}.mail.find", $@"(?<q>.{{2,}}?)(?:'?(?:den|dan|ten|tan) gelen| ile ilgili| hakkindaki| konulu) {word} (?:mail(?:leri(?:mi|ni)?|i)?|e-?posta(?:lari(?:ni)?|yi)?) (?:goster|bul|listele|ara|oku)"),
+        R($"{p}.mail.delete", $@"(?:bu|su|o) {word} (?:mailini|maili|e-?postasini|e-?postayi) sil"),
+        R($"{p}.cal.list", $@"(?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?{word} (?:takvimim|takvim)(?:de|deki|i)? (?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?(?:ne(?:ler)? var|goster|listele|bak)"),
+        R($"{p}.cal.list", $@"(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta)(?:ku|ki)? {word} (?:toplantilarim|etkinliklerim|randevularim)(?: (?:var|ne|neler|goster))?"),
+        R($"{p}.cal.add", $@"{word} takvim(?:ime|ine|e) (?<what>.{{2,}}?) (?:ekle|yaz|koy|ekler misin)"),
+        R($"{p}.cal.add", $@"(?<what>.{{2,}}?) {word} takvim(?:ime|ine|e) (?:ekle|yaz|koy|ekler misin)"),
+        R($"{p}.cal.delete", $@"{word} takvim(?:imden|inden|den) (?<what>.{{2,}}?)(?: (?:etkinligini|toplantisini|randevusunu))? (?:sil|kaldir|iptal et)"),
+        R($"{p}.cal.delete", $@"(?<what>.{{2,}}?) {word} (?:etkinligini|toplantisini|randevusunu) (?:sil|kaldir|iptal et)"),
+        R($"{p}.cal.move", $@"(?<what>.{{2,}}?) {word} (?:etkinligini|toplantisini|randevusunu) (?<when>.{{2,}}?) (?:tasi|ertele|al|cek)"),
+    ];
 
     static readonly (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Rules =
     [
@@ -27,6 +46,33 @@ public static class TurkishCommands
         R("journal", @"(?:bu )?(?:izleme )?kaydi(?:ni)? paketle", ("op", "pack")),
         R("journal", @"(?:izlemeyi|izleme kaydini|kayit tutmayi|kaydi) (?:durdur|kapat)", ("op", "off")),
         R("journal", @"(?:izlemeyi|izleme kaydini|kayit tutmayi|kaydi) (?:baslat|ac)", ("op", "on")),
+        // Drive comes early: "Drive'da … ara" is not a web search, and "ikincisini aç" is not a program.
+        R("drive.upload", $@"(?<name>.{{2,}}?)(?: (?:dosyasini|belgesini|pdf'?ini|videosunu|resmini|fotografini))? {Drive}(?:['’]?y?[ae])? (?:yukle|yukler misin|yukleyebilir misin|gonder|at|kaydet)"),
+        R("drive.find", $@"{Drive}(?:['’]?(?:da|de|daki|deki))? (?<name>.{{2,}}?)(?: (?:dosyasini|dosyasi|belgesini|belgesi|klasorunu))? (?:{Find}|ara|arat|var mi)"),
+        R("drive.open", $@"{Drive}(?:['’]?(?:daki|deki|dan|den)) (?<name>.{{2,}}?)(?: (?:dosyasini|belgesini|klasorunu))? {Open}"),
+        R("drive.open", $@"{Drive}(?:['’]?(?:da|de)) (?<name>.{{2,}}?) (?:dosyasini|belgesini|klasorunu) {Open}"),
+        R("refer", $@"(?:birincisini|birinciyi|ilkini) (?:{Open}|sec|oku)", ("n", "first")),
+        R("refer", $@"(?:ikincisini|ikinciyi) (?:{Open}|sec|oku)", ("n", "second")),
+        R("refer", $@"(?:ucuncusunu|ucuncuyu) (?:{Open}|sec|oku)", ("n", "third")),
+        R("refer", $@"(?:dorduncusunu|dorduncuyu) (?:{Open}|sec|oku)", ("n", "fourth")),
+        R("refer", $@"(?:besincisini|besinciyi) (?:{Open}|sec|oku)", ("n", "fifth")),
+        // The company account is always named ("iş", "şirket"), and comes before the same words about Google.
+        // The personal account is asked first: "şahsi outlook …" must not be taken for the company one.
+        .. Boxed("ms", Own),
+        .. Boxed("work", Work),
+        // Mail and the calendar. Sending a new message is read by Letter below, which has no length limit.
+        R("mail.list", @"(?:(?<which>yeni|okunmamis|son|gelen) )?(?:maillerim(?:i|e)?|mailleri|e-?postalarim(?:i|a)?|e-?postalari|gelen kutu(?:mu|ma|su(?:nu)?)?) (?:goster|gosterir misin|listele|oku|bak|kontrol et|neler)"),
+        R("mail.list", @"(?<which>yeni|okunmamis) (?:mail(?:im|ler|lerim)?|e-?posta(?:m|lar|larim)?) var mi"),
+        R("mail.find", @"(?<from>.{2,}?)'?(?:den|dan|ten|tan) gelen (?:mail(?:leri|ler|i)?|e-?posta(?:lari|lar|yi)?) (?:goster|bul|listele|oku|var mi)"),
+        R("mail.find", @"(?<q>.{2,}?) (?:ile ilgili|hakkindaki|konulu) (?:mail(?:leri|i)?|e-?posta(?:lari|yi)?) (?:goster|bul|listele|ara|oku)"),
+        R("mail.find", @"maillerde (?<q>.{2,}?) (?:ara|bul|arat)"),
+        R("calendar.list", @"(?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?(?:takvimim|takvim)(?:de|deki|i)? (?:(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta) )?(?:ne(?:ler)? var|goster|listele|bak)"),
+        R("calendar.list", @"(?<when>bugun|yarin|bu hafta|haftaya|gelecek hafta)(?:ku|ki)? (?:(?:hangi )?(?:toplantilarim|etkinliklerim|randevularim))(?: (?:var|ne|neler|goster))?"),
+        R("calendar.add", @"takvim(?:ime|e) (?<what>.{2,}?) (?:ekle|yaz|koy|ekler misin)"),
+        R("calendar.add", @"(?<what>.{2,}?) takvim(?:ime|e) (?:ekle|yaz|koy|ekler misin)"),
+        R("calendar.delete", @"takvimden (?<what>.{2,}?)(?: (?:etkinligini|toplantisini|randevusunu))? (?:sil|kaldir|iptal et)"),
+        R("calendar.delete", @"(?<what>.{2,}?) (?:etkinligini|toplantisini|randevusunu) (?:takvimden )?(?:sil|kaldir|iptal et)"),
+        R("calendar.move", @"(?<what>.{2,}?) (?:etkinligini|toplantisini|randevusunu) (?<when>.{2,}?) (?:tasi|ertele|al|cek)"),
         // Tasks come first: "… görevini kapat" is about the task, not a program window.
         R("task.list", $@"(?:(?:acik|bekleyen|tum) )?(?:gorevler|gorevleri|gorevlerim|gorevlerimi) (?:{Show}|neler)"),
         R("task.drop", @"(?:tum|butun) (?:gorevleri|hatirlatmalari) (?:sil|temizle|iptal et|kaldir)", ("all", "1")),
@@ -142,6 +188,23 @@ public static class TurkishCommands
         var f = When.Fold(app).Trim(' ', '.', '!');
         if (Regex.IsMatch(f, @"^(?:windows|bilgisayar|pc|sistem|system)(?:['’]?(?:un|in|s))? (?:ayarlar(?:ini|in|i)?|settings)$")) return "windows";
         return Regex.IsMatch(f, @"^(?:(?:atlas(?:['’]?(?:in|nin|s))?|senin|kendi|your) )*(?:ayarlar(?:ini|in|i)?|atlas settings|settings)$") && f != "settings" ? "atlas" : null;
+    }
+
+    const string Mailbox = @"[\w.+-]+@[\w-]+(?:\.[\w-]+)+";
+    static readonly Regex Message = new($@"^(?:lutfen )?(?<to>{Mailbox}(?:(?: ?[,;] ?| ve ){Mailbox})*)(?:'?y?[ae]| adresine| adreslerine)? (?:bir )?(?:(?:(?<own>(?:sahsi|kisisel|hotmail)(?:'?den)?(?: (?:outlook|microsoft)(?:'?tan)?)?)|(?<work>is|sirket|sirketten|outlook(?:'?tan)?)) )?(?:bir )?(?:mail|e-?posta)i?(?:(?<draft> taslagi (?:hazirla|olustur|yaz|kaydet))| (?:gonder|gonderir misin|at|yolla))"
+        + @"(?:(?:[ ,;.]+konu(?:su)?[ :]+(?<subject>[^:]{1,150}?))?(?:[ ,;.]+(?:mesaj|metin|icerik)(?:i)?[ :]+|[ ]?:[ ]*)(?<body>[\s\S]+)|[.!]*)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    static readonly Regex Answer = new(@"^(?:bu|su|o) (?:(?<own>(?:sahsi|kisisel|hotmail)(?: outlook| microsoft)?)|is|sirket|outlook) (?:mailine|maile|e-?postasina|e-?postaya) (?:cevap|yanit) (?:yaz|ver|gonder)[ ,]*(?::|mesaj[ :])[ ]*(?<body>[\s\S]+)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>"ali@… adresine mail gönder, konu …, mesaj: …". The message keeps its own capitals and punctuation, however long it is.</summary>
+    public static (string Name, Dictionary<string, string> Slots)? Letter(string t)
+    {
+        t = t.Trim(); var folded = When.Fold(t);
+        if (Answer.Match(folded) is { Success: true } a) return (a.Groups["own"].Success ? "ms.reply" : "work.reply", new() { ["body"] = t.Substring(a.Groups["body"].Index, a.Groups["body"].Length).Trim() });
+        var m = Message.Match(folded); if (!m.Success) return null;
+        string Said(string group) => m.Groups[group] is { Success: true } x ? t.Substring(x.Index, x.Length).Trim() : "";
+        var box = m.Groups["own"].Success ? "ms." : m.Groups["work"].Success ? "work." : "mail.";
+        return (box + (m.Groups["draft"].Success ? "draft" : "send"), new() { ["to"] = Said("to"), ["subject"] = Said("subject").TrimEnd(',', ';', '.'), ["body"] = Said("body") });
     }
 
     public static (string Name, Dictionary<string, string> Slots)? Read(string t)

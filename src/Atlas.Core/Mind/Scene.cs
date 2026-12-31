@@ -69,11 +69,11 @@ public sealed record Scene(string Mode, Part[] Parts, string? Source = null, int
             Chart c => c.Points.Length is >= 2 and <= 60 && c.Points.All(x => double.IsFinite(x.Value)) ? new Chart(Cut(c.Title, 60), [.. c.Points.Select(x => new ChartPoint(Cut(x.Label, 14), x.Value))], c.Unit == null ? null : Cut(c.Unit, 8)) : throw new ArgumentException("A chart needs 2 to 60 real values."),
             Progress g => new Progress(Cut(g.Label, 70), Math.Clamp(g.Fraction, 0, 1)),
             Notice n => new Notice(Cut(n.Text, 900), Tone(n.Tone)),
-            Ask a => new Ask(a.ApprovalId, Cut(a.Text, 160), a.Detail == null ? null : Cut(a.Detail, 400), a.Site == null ? null : Cut(a.Site, 120), a.Screen, a.Phrase),
+            Ask a => new Ask(a.ApprovalId, Cut(a.Text, 160), a.Detail == null ? null : Cut(a.Detail, 1400), a.Site == null ? null : Cut(a.Site, 120), a.Screen, a.Phrase),
             _ => throw new ArgumentException("Unknown part."),
         };
         return this with { Parts = [.. Parts.Select(Check)], Source = Source == null ? null : Cut(Source, 90), Seconds = Math.Clamp(Seconds, 2, 600) };
     }
 }
 
-public sealed record Reply(string Text, Scene? Scene = null, string Lang = "en", string Intent = "", bool Deep = false, string? Approval = null, double Ms = 0, bool Ok = true, bool Private = false);
+public sealed record Reply(string Text, Scene? Scene = null, string Lang = "en", string Intent = "", bool Deep = false, string? Approval = null, double Ms = 0, bool Ok = true, bool Private = false, bool Company = false);
