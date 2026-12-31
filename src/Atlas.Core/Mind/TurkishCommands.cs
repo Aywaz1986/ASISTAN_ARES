@@ -155,7 +155,7 @@ public static class TurkishCommands
         R("diary.on", @"(?:hafiza|gunluk) kaydini (?:baslat|ac)"),
         R("diary.forget", @"son (?:gunluk )?kaydi(?:ni)? unut"),
         R("diary.day", @"(?<when>dun|bugun|gecen hafta|bu hafta) (?:ne|neler) (?:yaptik|yaptim|yapmistik|yapmistim)"),
-        R("diary.left", @"(?:en son )?(?:nerede|nerde) kalmistik|kaldigimiz yer(?:i (?:goster|soyle|hatirlat)| neresi(?:ydi)?)?"),
+        R("diary.left", @"(?:en son )?(?:nerede|nerde) kalmistik|en son (?:ne|neler) (?:yaptik|yapmistik|yapiyorduk)|kaldigimiz yer(?:i(?: (?:goster|soyle|hatirlat|oku))?| neresi(?:ydi)?)?|kaldigimiz notlari (?:oku|goster|soyle)|hafizana aldigin notlari (?:oku|goster|soyle)|gunlukte ara|gunlugu (?:ac|oku|goster)|gunluk listesini (?:ac|oku|goster)"),
         R("diary.search", @"(?:gunlukte|gecmiste) (?<q>.+?) (?:ara|bul)"),
         R("diary.search", @"(?<q>.{3,}?) nasil yapmistik"),
         R("search", @"(?<where>google|youtube)(?:'?d[ae])? (?<q>.+?) (?:ara|arat|aratir misin)"),

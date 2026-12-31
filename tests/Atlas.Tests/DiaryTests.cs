@@ -67,6 +67,9 @@ public sealed class DiaryTests
     [InlineData("nerede kalmıştık", "diary.left")] [InlineData("günlükte rapor ara", "diary.search")]
     [InlineData("aylık raporu nasıl yapmıştık", "diary.search")] [InlineData("son kaydı unut", "diary.forget")]
     [InlineData("hafıza kaydını durdur", "diary.off")] [InlineData("hafıza kaydını başlat", "diary.on")]
+    [InlineData("en son neler yapmıştık", "diary.left")] [InlineData("Atlas, kaldığımız notları oku", "diary.left")]
+    [InlineData("hafızana aldığın notları oku", "diary.left")] [InlineData("günlükte ara", "diary.left")]
+    [InlineData("günlüğü aç", "diary.left")] [InlineData("günlük listesini aç", "diary.left")]
     public void Turkish_commands_are_understood(string words, string intent) => Assert.Equal(intent, Router.Read(words)?.Name);
 
     [Fact] public async Task A_request_is_written_down_and_told_back_after_a_restart()

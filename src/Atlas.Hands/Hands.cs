@@ -118,7 +118,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         await One.WaitAsync(c);
         try
         {
-            Guard(t.Window); if (!await Desk.Focus(t.Window, c)) return new(false, "I couldn't bring that window to the front."); var short_ = t.Name.Length > 70 ? t.Name[..68].TrimEnd() + "…" : t.Name; var before = Snapshot(t.Window); var title = Win.Title(t.Window); var input = Win.LastInput();
+            Guard(t.Window); if (!await Desk.Focus(t.Window, c)) return new(false, "I couldn't bring that window to the front."); var short_ = t.Name.Length > 70 ? t.Name[..68].TrimEnd() + "…" : t.Name; var before = Snapshot(t.Window); var title = Win.Title(t.Window); var input = Win.LastInput(); var clip = GetClipboardSequenceNumber();
             if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); }
             if (Win.LastInput() != input) { pointer?.Clear(); return new(false, "You took over, so I stopped."); }
             if (!Still(t) && (Here(t) ?? await Task.Run(() => Again(t), c)) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
@@ -126,7 +126,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
             else if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
             c.ThrowIfCancellationRequested(); pointer?.Press();
             var own = t.Element != null && t.Kind is not ("row" or "text") && Invoke(t.Element); if (!own && !await Click(t, c)) { pointer?.Clear(); throw new InvalidOperationException("Something is covering it."); } var how = own ? "its own action" : "a click"; _sight = null;
-            async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before) return true; } return false; }
+            async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before || GetClipboardSequenceNumber() != clip) return true; } return false; }
             var seen = await Changed(own && t.Kind == "link" ? 10 : 14);
             // A browser's own permission question may ignore a press made through UI Automation. Its buttons only answer yes or
             // no, so while the button is still there a real click is safe, after the moment a browser waits before taking input.
@@ -144,10 +144,14 @@ public sealed partial class HandsService(IPointer? pointer = null)
             // Some pages only answer a real click. Opening the same link again is harmless; pressing a button twice might not be.
             if (!seen && own && t.Kind is ("link" or "item") && Still(t) && await Click(t, c)) { how = "a click"; seen = await Changed(14); }
             pointer?.Clear();
+            // Pressing into a field changes nothing to look at; that it now has the keyboard is the proof.
+            if (!seen && t.Kind == "field" && t.Element != null) try { seen = t.Element.CurrentHasKeyboardFocus != 0; } catch (COMException) { }
             return new(true, seen ? $"Pressed {short_}." : $"I pressed {short_}, but I can't see that anything changed.", seen, new { t.Name, t.Kind, how, found = t.Method, at = new { x = t.Cx, y = t.Cy } });
         }
         finally { One.Release(); }
     }
+
+    [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
 
     /// <summary>Points without touching: the answer to "where is…?".</summary>
     public async Task<Outcome> Show(string label, string? caption = null, string kind = "ring", nint window = 0, CancellationToken c = default)
@@ -170,6 +174,12 @@ public sealed partial class HandsService(IPointer? pointer = null)
             if (el == null) return new(false, "Nothing is ready to receive text.");
             if (el.CurrentIsPassword != 0) return new(false, "That's a password field. Please type it yourself.");
             if (el.GetCurrentPattern(UIA_PatternIds.UIA_ValuePatternId) is IUIAutomationValuePattern { CurrentIsReadOnly: not 0 }) return new(false, "That field is read-only.");
+            if (text.Length == 0)
+            {
+                // Emptied through the field itself, never with keystrokes: select-all in a document would wipe the document.
+                if (field == null || el.GetCurrentPattern(UIA_PatternIds.UIA_ValuePatternId) is not IUIAutomationValuePattern box) return new(false, "I can only empty a named field that allows it.");
+                box.SetValue(""); await Task.Delay(140, c); pointer?.Clear(); var empty = string.IsNullOrEmpty(Value(el)); return new(empty, empty ? "Emptied." : "I couldn't empty it.", empty, new { cleared = empty });
+            }
             var was = Value(el); var last = Win.LastInput();
             // What an earlier search left behind would spoil this one.
             if (search && !string.IsNullOrWhiteSpace(was)) { Win.SendInput(4, [Vk(0x11, false), Vk(0x41, false), Vk(0x41, true), Vk(0x11, true)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(60, c); }

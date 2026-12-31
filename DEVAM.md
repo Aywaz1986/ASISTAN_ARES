@@ -166,6 +166,10 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Beceri = ad + söyleyişler + sorulacak değerler + adımlar (ATLAS komutu veya PowerShell; Office PowerShell COM ile) + başarı/hata sayısı + eski sürümler. Mevcut `Service/Workflows.cs` üstüne (öğretme yalnız İngilizce/Hintçe).
 - H2a: defter, Türkçe öğretme, yapılan işten kaydetme (günlük yalnız özet tutuyor; tekrar çalıştırılabilir çağrılar ayrıca kaydedilmeli), ekran. H2b: PowerShell adımları (ATLAS'ta şu an kabuk yeteneği yok), onay kartında tam komut, 3 başarıdan sonra ekrandan "güvenilir", yıkıcı işler hep sorar, yönetici yok, değişen betik güveni sıfırlar, web/mail metninden beceri oluşmaz, hata olunca düzeltme önerisi.
 
+### H1 ilk test (2027-01-01 02:10 günlüğü), 10.1 dalında düzeltildi, yeniden test bekliyor
+- Günlük soruları canlı seste duyulmuyordu (ekrana yazılıp geçiyor ya da model aracı hiç çağırmıyor): artık sahibinin sözünden tanınıp yerel sesle okunur; yeni söyleyişler eklendi.
+- Kaydırma IntPtr hatası; alan boşaltma (`type_text clear`); kopyala/alana basma doğrulaması; klasör kısayolu açma; sekme yerine pencere ipucu; ayar adının Türkçesi; günlükte yalancı "yinelendi".
+
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).

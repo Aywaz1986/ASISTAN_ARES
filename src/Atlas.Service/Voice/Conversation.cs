@@ -81,7 +81,7 @@ public sealed class Conversation : IVoice, IDisposable
                 if (State == Talk.Speaking) { _spokeAt = DateTime.UtcNow; _echo = Math.Max(_echo * .995f, _out.Level * .5f); }
                 _past.Enqueue(f); while (_past.Count > 1.6 * Mic.Rate / Mic.Frame) _past.Dequeue();
                 if (_ears is { } e) { e.Level = _level; e.EnableWake(_wake); e.Hear(f); }
-                if (_live is { Open: true } l && State is not (Talk.Off or Talk.Waiting)) { var held = Interlocked.Exchange(ref _held, null) ?? []; if (held.Count == 0 || held[^1] != f) held.Add(f); foreach (var x in held) _ = l.Hear(x).ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
+                if (_live is { Open: true } l && State is not (Talk.Off or Talk.Waiting) && Volatile.Read(ref _aloud) == 0) { var held = Interlocked.Exchange(ref _held, null) ?? []; if (held.Count == 0 || held[^1] != f) held.Add(f); foreach (var x in held) _ = l.Hear(x).ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
                 else if (_held is { } h && (h.Count == 0 || h[^1] != f)) { h.Add(f); if (h.Count > 15 * Mic.Rate / Mic.Frame) h.RemoveAt(0); }
             }
             catch (Exception e) { Log.Error("ears", e); }
@@ -361,14 +361,14 @@ public sealed class Conversation : IVoice, IDisposable
             // Known commands take the same fast path as typing. It is offered to the model as one tool so nothing is duplicated.
             tools.Insert(0, new("atlas", "Runs one of ATLAS's own abilities from a plain sentence: today's plan, finding, opening or uploading Google Drive files, showing new mail, saying what was done today, yesterday or last week and where we left off, showing, adding, moving or deleting calendar events, next video, what is blocking, sponsors, payments, capacity, finding recordings, pausing media, opening things, pointing at buttons, undo, quiet mode, marking a problem in the trace log or packing it. Pass the owner's sentence unchanged.", new { type = "object", properties = new { sentence = new { type = "string" } }, required = new[] { "sentence" } }, async (a, c) => Router.Read(a.Str("sentence") ?? "") is { Name: "rest" } ? Sleep() : Relay(a.Str("sentence") ?? "") ? Told(await k.Assistant.Ask(a.Str("sentence")!, "voice", false, c)) : Own(a.Str("sentence") ?? "") is { } mine ? Told(await k.Assistant.Ask(mine, "voice", false, c)) : "Use the other tools for that."));
             // The written version of what they said can arrive a moment after the request, and a press is judged by it.
-            var byName = tools.ToDictionary(t => t.Name); l.Run = async (n, a, c) => { _calling = true; if (_eye) return "ATLAS has already done this itself. Say nothing."; if (!byName.TryGetValue(n, out var t)) return "There is no such tool."; if (Tools.Kept(n) && !k.Settings.Flag("cloud.private")) return Withheld; lock (_toolsUsed) _toolsUsed.Add(n); if (Tools.Acts(n) || n is "atlas" or "trace_log" or "page_open") for (int i = 0; i < 12 && _heard.Length == 0 && _asked && _run.Recent.Length < 4; i++) await Task.Delay(100, c); Agreed(); if (_yes is { } done && Tools.Acts(n)) return $"The owner answered the question on screen by voice, and ATLAS replied: {(await done).Text} Do not repeat that action. Tell them exactly that, briefly."; k.Core("open", Tools.Doing(n)); try { return await t.Run(a, c); } finally { k.Core("close"); } };
+            var byName = tools.ToDictionary(t => t.Name); l.Run = async (n, a, c) => { _calling = true; if (_eye) return "ATLAS has already done this itself. Say nothing."; if (!byName.TryGetValue(n, out var t)) return "There is no such tool."; if (Tools.Kept(n) && !k.Settings.Flag("cloud.private")) return Withheld; lock (_toolsUsed) _toolsUsed.Add(n); if (Tools.Acts(n) || n is "atlas" or "trace_log" or "page_open") for (int i = 0; i < 12 && _heard.Length == 0 && _asked && _run.Recent.Length < 4; i++) await Task.Delay(100, c); Settle(); if (_eye) return "ATLAS has already done this itself. Say nothing."; if (_yes is { } done && Tools.Acts(n)) return $"The owner answered the question on screen by voice, and ATLAS replied: {(await done).Text} Do not repeat that action. Tell them exactly that, briefly."; k.Core("open", Tools.Doing(n)); try { return await t.Run(a, c); } finally { k.Core("close"); } };
             l.Audio += s => { Settle(); if (_eye) return; if (_replying == false) { _replying = true; if (_heardAt != default) Took("first-sound", (DateTime.UtcNow - _heardAt).TotalMilliseconds); Set(Talk.Speaking); Reached(_out.Queued); } _out.Play(s); };
             l.Interrupted += () => { Pause(); _out.Cut(); _replying = false; _said = ""; Set(Talk.Listening); };
             l.Heard += t => { if (_heard.Length == 0) { if (_tour != null && !_calling && t.Trim().Length > 1) Pause();  _yes = null; _recorded = k.Diary.LastId; lock (_toolsUsed) _toolsUsed.Clear(); _run.Foreign = false; _run.Presses = 0; _acts = _run.Verified + _run.Failed; ask = null; _checked = false; } _heardAt = DateTime.UtcNow; _heard += t; _run.Words = _heard; _run.Seen(t); var n = ++_piece; _ = Task.Delay(450).ContinueWith(_ => { if (n == _piece) Settle(); }); k.Pipe.Broadcast("caption", new { who = "owner", text = _heard, more = false }); };
             l.Said += t => { Settle(); if (_eye) return; _said += t; k.Pipe.Broadcast("caption", new { who = "atlas", text = _said, more = false }); };
             l.TurnDone += () =>
             {
-                _replying = _calling = false; Settle(); var eye = _eye; _eye = false; string heard = _heard, said = _said; _heard = _said = ""; _run.Turn(); _piece++; Spoken(heard, eye && said.Length == 0 ? "(Sharingan)" : said);
+                _replying = _calling = false; Settle(); var eye = _eye; _eye = false; string heard = _heard, said = _said; _heard = _said = ""; _run.Turn(); _piece++; var diary = _diary; _diary = false; Spoken(heard, eye && said.Length == 0 ? diary ? "(Günlük cevabı, yalnız bu bilgisayarda.)" : "(Sharingan)" : said);
                 if (_sleepBy != null && said.Length > 0) { _sleepBy = null; Rest(); return; }
                 // Saying it was done is not doing it. Once per request, the model is told that nothing ran.
                 if (!eye && !_checked && _yes == null && heard.Length > 0 && ask == null && _run.Verified + _run.Failed == _acts && Assistant.Claims(said) && !Assistant.Questions(heard)) { _checked = true; _run.Words = heard; Log.Info("voice claimed without acting; told so"); _ = l.Tell("[Check by ATLAS's own system, not from the owner] You said you did something, but no tool ran, so nothing happened. Call the right tool for the owner's last request now. If their words were cut off or unclear, ask what they meant instead. Never close Atlas unless they named it. If no tool fits, tell them plainly that it has not been done."); }
@@ -385,12 +385,18 @@ public sealed class Conversation : IVoice, IDisposable
     }
 
     // Gemini Live is always an online service, so without the owner's permission it is never given mail, calendar titles, memory, earlier chats or Drive file names.
-    const string Withheld = "NOT DONE. Nothing was read or changed. The owner keeps mail, the calendar, memory, earlier chats and Drive file names from the online AI. For Drive, mail or the calendar, pass the owner's own sentence to the “atlas” tool instead. Otherwise tell them you can't see these, and that they can allow it in settings with “Let the online AI see private things”.";
+    const string Withheld = "NOT DONE. Nothing was read or changed. The owner keeps mail, the calendar, memory, earlier chats and Drive file names from the online AI. For Drive, mail or the calendar, pass the owner's own sentence to the “atlas” tool instead. Otherwise tell them you can't see these, and that they can allow it in settings with “Let the online AI see private things” (in the Turkish window: “Çevrimiçi yapay zekâ özel bilgileri görebilsin”).";
     /// <summary>What goes back to the model after ATLAS ran a sentence itself. A private answer is shown on screen instead.</summary>
     string Told(Reply r)
     {
         if (r.Company || r.Private && !k.Settings.Flag("cloud.private"))
         {
+            if (!r.Company && r.Intent.StartsWith("diary.", StringComparison.Ordinal))
+            {
+                _eye = _diary = true; _out.Cut(); Interlocked.Increment(ref _aloud);
+                _ = Task.Run(async () => { try { await Read(r.Text); } catch (Exception e) { Log.Error("reading the diary", e); } finally { Interlocked.Decrement(ref _aloud); } });
+                return "ATLAS is reading it aloud itself. Say nothing.";
+            }
             if (r.Scene == null && r.Text.Length > 0) k.Show(new("notice", [new Notice(r.Text)], null, 14));
             if (r.Approval is { } waiting) return "A question is on the owner's screen and nothing is done yet. What it says is private and is not given to you. Ask them in one short sentence to read the screen and whether they approve. In Turkish, end it with exactly: " + k.Assistant.HowToAnswer(waiting) + " Then wait.";
             return "The answer is on the owner's screen. It is private and is not given to you. Only tell them it is on screen.";
@@ -399,7 +405,7 @@ public sealed class Conversation : IVoice, IDisposable
     }
 
     /// <summary>What the model may relay. Anything that decides or grants comes from the owner's own transcript below, never from the model.</summary>
-    static bool Relay(string s) => Assistant.Answering(s) == null && Router.Read(s) is { } i && i.Name is not ("approve" or "decline" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
+    static bool Relay(string s) => Assistant.Answering(s) == null && Router.Read(s) is { } i && i.Name is not ("approve" or "decline" or "diary.off" or "diary.on" or "diary.forget" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
     /// <summary>A click, key or typing order is run from the owner's own transcript, and only when the model passes on that same order.</summary>
     string? Own(string relayed) { var h = _heard.Trim(); return Router.Read(h) is { Name: "click" or "pick" or "type" or "keys" or "window" or "scroll" or "look" } i && Router.Read(relayed)?.Name == i.Name ? h : null; }
     /// <summary>The Sharingan answers to the owner's own words at once. Whatever the model was about to say is dropped: their recording speaks instead.</summary>
@@ -407,8 +413,30 @@ public sealed class Conversation : IVoice, IDisposable
     void Settle()
     {
         Agreed();
+        // Asking about the diary is answered here, from the owner's own words, and read out by the voice on this PC.
+        if (!_eye && _heard.Length > 0 && Router.Read(_heard.Trim()) is { } d && d.Name.StartsWith("diary.", StringComparison.Ordinal))
+        {
+            var said = _heard.Trim(); _eye = _diary = true; _out.Cut(); Interlocked.Increment(ref _aloud);
+            _ = Task.Run(async () =>
+            {
+                try { var r = await k.Assistant.Ask(said, "voice", false); await Read(r.Text); }
+                catch (Exception e) { Log.Error("reading the diary", e); }
+                finally { Interlocked.Decrement(ref _aloud); }
+            });
+        }
         if (_heard.Length == 0 || Sharingan.Asked(Router.Strip(_heard)) is not { } on || _eye && on == k.Assistant.Mangekyo) return; _eye = true; _out.Cut(); k.Assistant.Eye(on); Set(Talk.Listening);
     }
+    /// <summary>Reads a private answer out with a voice on this PC. The microphone is kept from the online voice meanwhile, so it doesn't hear it.</summary>
+    async Task Read(string text)
+    {
+        if (text.Length == 0) return;
+        if (!k.Settings.Flag("voice.silent") && !k.Settings.Flag("mute")) { await Answer(text, "tr", null); await Task.Delay(500); }
+        _until = DateTime.UtcNow.AddSeconds(15);
+    }
+
+    /// <summary>How many private answers are being read out, and whether this turn was one about the diary.</summary>
+    int _aloud; volatile bool _diary;
+
     /// <summary>A yes or no in the owner's own words answers the question on screen as soon as it is heard, not when the model has finished talking.</summary>
     void Agreed()
     {

@@ -12,12 +12,14 @@ ATLAS her isteğinizi, yaptığı adımları ve sonucu bu bilgisayarda bir günl
 - dün ne yaptık
 - bugün neler yaptık
 - geçen hafta ne yaptık
-- nerede kalmıştık
+- nerede kalmıştık (ya da "en son neler yapmıştık", "günlüğü aç")
 - günlükte rapor ara
 - aylık raporu nasıl yapmıştık
 - son kaydı unut
 - hafıza kaydını durdur
 - hafıza kaydını başlat
+
+Sesli sorduğunuz günlük sorularını bu bilgisayardaki ses okur; cevap online yapay zekâya gitmez. Okurken mikrofon ona kapalıdır; susturmak için Ctrl+Alt+V.
 
 ## Görmek ve silmek
 - Ayarlar → Hafıza → Günlük: "Günlük tut" anahtarı, son 60 kayıt ve her birinde "Unut".

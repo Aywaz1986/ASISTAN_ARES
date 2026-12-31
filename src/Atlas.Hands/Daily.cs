@@ -78,8 +78,17 @@ public sealed partial class HandsService
     /// <summary>Opens a document, picture, video or folder with the program Windows uses for it. Programs and scripts are never started this way.</summary>
     static readonly HashSet<string> Safe = [.. ".pdf .doc .docx .odt .rtf .txt .md .csv .tsv .xls .xlsx .ods .ppt .pptx .odp .png .jpg .jpeg .gif .webp .bmp .tif .tiff .heic .svg .psd .ai .mp4 .mkv .mov .webm .avi .flv .m4v .mp3 .wav .m4a .flac .ogg .aac .srt .vtt .zip .log .json .prproj .aep .drp .blend .epub".Split(' ')];
     public static bool Openable(string path) => Directory.Exists(path) || Safe.Contains(Path.GetExtension(path).ToLowerInvariant());
+    /// <summary>The folder a shortcut leads to, when it leads to a folder on this PC's own drives. Opening a folder runs nothing.</summary>
+    public static string? FolderBehind(string path)
+    {
+        if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || !File.Exists(path) || Type.GetTypeFromProgID("WScript.Shell") is not { } kind) return null;
+        try { dynamic shell = Activator.CreateInstance(kind)!; string to = shell.CreateShortcut(path).TargetPath; return to.Length > 2 && to[1] == ':' && Directory.Exists(to) ? to : null; }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { return null; }
+    }
+
     public async Task<Outcome> OpenFile(string path, CancellationToken c = default)
     {
+        path = FolderBehind(path) ?? path;
         var name = Path.GetFileName(path.TrimEnd('\\', '/')); var dir = Directory.Exists(path); if (!dir && !File.Exists(path)) return new(false, $"{name} isn't there any more.");
         var was = Desk.All().ToDictionary(w => w.Handle, w => w.Title); if (!Openable(path)) { var i = new ProcessStartInfo("explorer.exe") { UseShellExecute = false }; i.ArgumentList.Add("/select," + path); Process.Start(i)?.Dispose(); return new(true, $"{name} could run code, so I'm showing it in its folder instead of opening it.", false); }
         try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); } catch (System.ComponentModel.Win32Exception) { return new(false, $"No program on this PC opens {Path.GetExtension(path)} files."); }
