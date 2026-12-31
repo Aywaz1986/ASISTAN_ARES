@@ -8,6 +8,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
+      - name: Model fingerprint (temporary)
+        shell: bash
+        run: curl -sI https://huggingface.co/ggml-org/bge-m3-Q8_0-GGUF/resolve/main/bge-m3-q8_0.gguf | tr -d '\r' | grep -iE '^(HTTP|x-linked-size|x-linked-etag|x-repo-commit)' | while read -r l; do echo "::notice title=model::$l"; done
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with: { dotnet-version: 10.0.x }
