@@ -191,7 +191,7 @@ public static class TurkishCommands
     }
 
     const string Mailbox = @"[\w.+-]+@[\w-]+(?:\.[\w-]+)+";
-    static readonly Regex Message = new($@"^(?:lutfen )?(?<to>{Mailbox}(?:(?: ?[,;] ?| ve ){Mailbox})*)(?:'?y?[ae]| adresine| adreslerine)? (?:bir )?(?:(?:(?<own>(?:sahsi|kisisel|hotmail)(?:'?den)?(?: outlook(?:'?tan)?)?)|(?<work>is|sirket|sirketten|outlook(?:'?tan)?)) )?(?:bir )?(?:mail|e-?posta)i?(?:(?<draft> taslagi (?:hazirla|olustur|yaz|kaydet))| (?:gonder|gonderir misin|at|yolla))"
+    static readonly Regex Message = new($@"^(?:lutfen )?(?<to>{Mailbox}(?:(?: ?[,;] ?| ve ){Mailbox})*)(?:'?y?[ae]| adresine| adreslerine)? (?:bir )?(?:(?:(?<own>(?:sahsi|kisisel|hotmail)(?:'?den)?(?: (?:outlook|microsoft)(?:'?tan)?)?)|(?<work>is|sirket|sirketten|outlook(?:'?tan)?)) )?(?:bir )?(?:mail|e-?posta)i?(?:(?<draft> taslagi (?:hazirla|olustur|yaz|kaydet))| (?:gonder|gonderir misin|at|yolla))"
         + @"(?:(?:[ ,;.]+konu(?:su)?[ :]+(?<subject>[^:]{1,150}?))?(?:[ ,;.]+(?:mesaj|metin|icerik)(?:i)?[ :]+|[ ]?:[ ]*)(?<body>[\s\S]+)|[.!]*)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     static readonly Regex Answer = new(@"^(?:bu|su|o) (?:(?<own>(?:sahsi|kisisel|hotmail)(?: outlook| microsoft)?)|is|sirket|outlook) (?:mailine|maile|e-?postasina|e-?postaya) (?:cevap|yanit) (?:yaz|ver|gonder)[ ,]*(?::|mesaj[ :])[ ]*(?<body>[\s\S]+)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);

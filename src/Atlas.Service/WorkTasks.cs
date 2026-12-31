@@ -30,7 +30,7 @@ public sealed partial class Assistant
         public string Id => Company ? "outlook" : "microsoft";
         public string Send => Company ? "work.send" : "mail.send";
         public string Write => Company ? "work.write" : "calendar.write";
-        public string Remove => Company ? "work.delete" : "calendar.write";
+        public string Remove => Company ? "work.delete" : "calendar.delete";
         public string RemoveMail => Company ? "work.delete" : "mail.delete";
     }
 

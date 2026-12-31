@@ -22,7 +22,7 @@ public sealed class MicrosoftAccount(Kernel k, string? test = null)
     string Login => (test ?? "https://login.microsoftonline.com") + "/consumers/oauth2/v2.0";
     public string Root => (test ?? "https://graph.microsoft.com") + "/v1.0";
     public string Address => k.Secrets.Get("microsoft.address") ?? "";
-    public string? Missing() => !k.Secrets.Has("microsoft.client") ? "Needs your Microsoft app ID. See docs/INTEGRATIONS.md." : !k.Secrets.Has("microsoft.refresh") ? "Needs you to sign in to Microsoft." : null;
+    public string? Missing() => !k.Secrets.Has("microsoft.client") ? "Needs your Microsoft app ID. See docs/INTEGRATIONS.md." : !k.Secrets.Has("microsoft.refresh") || Address.Length == 0 ? "Needs you to sign in to Microsoft." : null;
 
     public async Task<string> SignIn(Action<string> open, CancellationToken c)
     {
@@ -43,23 +43,29 @@ public sealed class MicrosoftAccount(Kernel k, string? test = null)
         await _one.WaitAsync(c);
         try
         {
-            var d = await Token(new() { ["code"] = code, ["code_verifier"] = verifier, ["redirect_uri"] = back, ["grant_type"] = "authorization_code" }, c);
-            if (d.Str("refresh_token") == null) throw new Refused("Microsoft didn't allow staying signed in.", true);
-            var me = await Api.Call("Microsoft", HttpMethod.Get, Root + "/me", _token, null, c);
-            k.Secrets.Set("microsoft.address", me.Str("mail") ?? me.Str("userPrincipalName") ?? "Microsoft");
+            // Nothing is kept until both the key and whose account it is are known, so a card never names the wrong sender.
+            var d = await Ask(new() { ["code"] = code, ["code_verifier"] = verifier, ["redirect_uri"] = back, ["grant_type"] = "authorization_code" }, c);
+            if (d.Str("refresh_token") is not { } keep || d.Str("access_token") is not { } access) throw new Refused("Microsoft didn't allow staying signed in.", true);
+            var me = await Api.Call("Microsoft", HttpMethod.Get, Root + "/me", access, null, c);
+            var address = me.Str("mail") ?? me.Str("userPrincipalName") ?? throw new Refused("Microsoft didn't say whose account this is.", true);
+            k.Secrets.Set("microsoft.refresh", keep); k.Secrets.Set("microsoft.address", address); Use(d);
         }
         finally { _one.Release(); }
         k.Events.Publish("secret.changed", new { name = "microsoft" }, Origin.Owner, "microsoft"); return Address;
     }
 
     /// <summary>Microsoft gives a new refresh token with each renewal; the newest one is kept.</summary>
-    async Task<JsonElement> Token(Dictionary<string, string> f, CancellationToken c)
+    Task<JsonElement> Ask(Dictionary<string, string> f, CancellationToken c)
     {
         f["client_id"] = k.Secrets.Get("microsoft.client")!; f["scope"] = Scopes;
-        var d = await Api.Call("Microsoft", HttpMethod.Post, Login + "/token", null, new FormUrlEncodedContent(f), c);
-        _token = d.Str("access_token"); _until = k.Clock.Now.AddSeconds((d.Num("expires_in") ?? 3600) - 90);
-        if (d.Str("refresh_token") is { } keep) k.Secrets.Set("microsoft.refresh", keep);
-        return d;
+        return Api.Call("Microsoft", HttpMethod.Post, Login + "/token", null, new FormUrlEncodedContent(f), c);
+    }
+    void Use(JsonElement d) { _token = d.Str("access_token"); _until = k.Clock.Now.AddSeconds((d.Num("expires_in") ?? 3600) - 90); }
+
+    async Task Renew(CancellationToken c)
+    {
+        var d = await Ask(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = k.Secrets.Get("microsoft.refresh") ?? throw new Refused("Please sign in to Microsoft.", true) }, c);
+        Use(d); if (d.Str("refresh_token") is { } keep) k.Secrets.Set("microsoft.refresh", keep);
     }
 
     /// <param name="path">A path under /v1.0, or a whole next-page address that Graph itself gave.</param>
@@ -69,7 +75,7 @@ public sealed class MicrosoftAccount(Kernel k, string? test = null)
         await _one.WaitAsync(c); string token;
         try
         {
-            if (_token == null || k.Clock.Now >= _until) await Token(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = k.Secrets.Get("microsoft.refresh") ?? throw new Refused("Please sign in to Microsoft.", true) }, c);
+            if (_token == null || k.Clock.Now >= _until) await Renew(c);
             token = _token!;
         }
         finally { _one.Release(); }
@@ -80,7 +86,8 @@ public sealed class MicrosoftAccount(Kernel k, string? test = null)
     /// <summary>Forgets the account on this PC. Personal accounts have no address for withdrawing the permission; the owner does that on Microsoft's page.</summary>
     public void SignOut()
     {
-        k.Secrets.Remove("microsoft.refresh"); k.Secrets.Remove("microsoft.address"); _token = null;
+        // A renewal under way would write the key back, so it is waited for.
+        _one.Wait(); try { k.Secrets.Remove("microsoft.refresh"); k.Secrets.Remove("microsoft.address"); _token = null; } finally { _one.Release(); }
         k.Events.Publish("secret.changed", new { name = "microsoft" }, Origin.Owner, "microsoft");
     }
     static string B64(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -146,9 +153,10 @@ public sealed class GraphMailbox(MicrosoftAccount m) : IMailbox
         var extra = new[] { "ccRecipients", "bccRecipients" }.Any(n => draft.TryGetProperty(n, out var x) && x.GetArrayLength() > 0);
         if (extra || !got.SequenceEqual(expected, StringComparer.OrdinalIgnoreCase)) throw new Refused("Microsoft would send the answer to someone else, so nothing was sent.");
         var old = draft.TryGetProperty("body", out var b) ? b : default;
-        var mine = "<div style=\"white-space:pre-wrap\">" + WebUtility.HtmlEncode(body) + "</div><br>";
+        static string Html(string s) => "<div>" + WebUtility.HtmlEncode(s).Replace("\r", "").Replace("\n", "<br>") + "</div>";
+        var mine = Html(body) + "<br>";
         var was = old.ValueKind == JsonValueKind.Object ? old.Str("content") ?? "" : "";
-        if (old.ValueKind == JsonValueKind.Object && !string.Equals(old.Str("contentType"), "html", StringComparison.OrdinalIgnoreCase)) was = "<div style=\"white-space:pre-wrap\">" + WebUtility.HtmlEncode(was) + "</div>";
+        if (old.ValueKind == JsonValueKind.Object && !string.Equals(old.Str("contentType"), "html", StringComparison.OrdinalIgnoreCase)) was = Html(was);
         var tag = was.IndexOf("<body", StringComparison.OrdinalIgnoreCase); var at = tag < 0 ? 0 : was.IndexOf('>', tag) + 1;
         await m.Call(HttpMethod.Patch, $"/me/messages/{E(id)}", new { body = new { contentType = "HTML", content = was.Insert(at, mine) } }, default);
         if (send) await m.Call(HttpMethod.Post, $"/me/messages/{E(id)}/send", null, default);

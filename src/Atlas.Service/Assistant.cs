@@ -53,7 +53,7 @@ public sealed partial class Assistant(Kernel k)
         t = Regex.Replace(t, @"[.,!?;:…""“”।]+", " "); t = Regex.Replace(t, @"(?<![\w\p{M}])(?:atlas|efendim)(?![\w\p{M}])", " "); return Regex.Replace(t, @"\s+", " ").Trim();
     }
     /// <summary>Money, deletion, running commands and ATLAS's own permissions are approved on screen whatever the settings say.</summary>
-    static readonly HashSet<string> ScreenOnly = ["money.spend", "deal.accept", "files.delete", "command.run", "settings.write", "grant.write", "work.send", "work.write", "work.delete"];
+    static readonly HashSet<string> ScreenOnly = ["money.spend", "deal.accept", "files.delete", "command.run", "settings.write", "grant.write", "work.send", "work.write", "work.delete", "mail.delete", "calendar.delete"];
     /// <summary>True when the owner's setting lets a spoken sentence approve this, although it cannot be undone.</summary>
     public static bool ByPhrase(string capability, bool enabled) => enabled && Capabilities.All[capability].Risk == Risk.Irreversible && !ScreenOnly.Contains(capability);
     /// <summary>The whole sentence, both words together. A lone "evet" or "onayla" is not enough for something that cannot be undone.</summary>

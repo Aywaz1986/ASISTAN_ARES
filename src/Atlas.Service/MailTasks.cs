@@ -189,7 +189,7 @@ public sealed partial class Assistant
         _private = true;
         var shown = $"{e.Title}\n{Days(e)}" + Guests(e);
         if (shown.Length > 1400) return new(GuestsDontFit, null, g, Ok: false);
-        return await Act("calendar.write", new { op = "delete", e.Id }, "Delete this event", text, x => Changed(async () =>
+        return await Act("calendar.delete", new { op = "delete", e.Id }, "Delete this event", text, x => Changed(async () =>
         {
             if (!await TheCalendar!.Unchanged(e, x)) return new(false, "The event changed after you were asked, so I didn't change it.");
             await TheCalendar!.Delete(e, x); return new(true, "The event was deleted.", true);

@@ -14,7 +14,7 @@ sealed class FakeGraph : IDisposable
 {
     readonly HttpListener _l = new(); public readonly string Url;
     public readonly List<(string Method, string Path, string Body, string? Prefer)> Got = [];
-    public List<Dictionary<string, object>> Events = []; public List<object> Mail = []; public object[] DraftTo = [Address("ayse@ornek.com")]; public int Renewals; public bool Expired;
+    public List<Dictionary<string, object>> Events = []; public List<object> Mail = []; public object[] DraftTo = [Address("ayse@ornek.com")]; public int Renewals; public bool Expired, NoName;
     public static object Address(string a, string? name = null) => new { emailAddress = new { address = a, name } };
     public static object Letter(string id, string from, string subject, string text) => new Dictionary<string, object> { ["id"] = id, ["from"] = Address(from, "Ayşe"), ["subject"] = subject, ["receivedDateTime"] = "2026-12-18T08:00:00Z", ["isRead"] = false, ["body"] = new { contentType = "text", content = text } };
     public FakeGraph() { var p = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); p.Start(); var port = ((IPEndPoint)p.LocalEndpoint).Port; p.Stop(); Url = $"http://localhost:{port}"; _l.Prefixes.Add(Url + "/"); _l.Start(); _ = Task.Run(Run); }
@@ -32,7 +32,7 @@ sealed class FakeGraph : IDisposable
                 if (Expired) { code = 400; o = new { error = "invalid_grant", error_description = "expired" }; }
                 else { Renewals++; o = new { access_token = "at", expires_in = 3600, refresh_token = "rt" + Renewals }; }
             }
-            else if (path == "/v1.0/me") o = new { mail = "murat@ornek.com" };
+            else if (path == "/v1.0/me") o = NoName ? new { } : new { mail = "murat@ornek.com" };
             else if (path.EndsWith("/inbox/messages")) o = new { value = Mail };
             else if (path.EndsWith("/createReply")) o = new { id = "d1", toRecipients = DraftTo, body = new { contentType = "html", content = "<html><body><p>önceki</p></body></html>" } };
             else if (method == "GET" && Regex.Match(path, "/messages/([^/]+)$") is { Success: true } m) o = Mail.Cast<Dictionary<string, object>>().First(x => (string)x["id"] == m.Groups[1].Value);
@@ -88,6 +88,7 @@ public sealed class PersonalTests : IDisposable
     [InlineData("ali@ornek.com adresine şahsi mail taslağı hazırla: Selam", "ms.draft")]
     [InlineData("ali@ornek.com adresine iş maili gönder: Selam", "work.send")]
     [InlineData("ali@ornek.com adresine mail gönder: Selam", "mail.send")]
+    [InlineData("ali@ornek.com adresine şahsi microsoft maili gönder: Selam", "ms.send")]
     [InlineData("bu şahsi maile cevap yaz: Tamamdır.", "ms.reply")]
     public void Messages_go_to_the_account_named(string said, string intent) => Assert.Equal(intent, Router.Letter(said)!.Name);
 
@@ -183,9 +184,22 @@ public sealed class PersonalTests : IDisposable
         Assert.Equal(0, _cloud.Calls); n.Microsoft.SignOut(); await n.SyncAll(true); Assert.Empty(k.PersonalBusy);
     }
 
+    [Fact] public void Deleting_is_never_approved_by_voice()
+    {
+        foreach (var c in new[] { "mail.delete", "calendar.delete" }) Assert.False(Assistant.ByPhrase(c, true), c);
+    }
+
+    [Fact] public async Task A_sign_in_that_cannot_tell_whose_account_it_is_keeps_nothing()
+    {
+        k.Secrets.Set("microsoft.client", "app"); g.NoName = true; string? url = null; using var h = new HttpClient();
+        var t = n.Microsoft.SignIn(u => url = u, default); var q = new Uri(url!).Query; string Q(string x) => Uri.UnescapeDataString(Regex.Match(q, $@"[?&]{x}=([^&]+)").Groups[1].Value);
+        using (await h.GetAsync(Q("redirect_uri").Replace("localhost", "127.0.0.1") + "?code=abc&state=" + Q("state"))) { }
+        await Assert.ThrowsAsync<Refused>(() => t); Assert.False(k.Secrets.Has("microsoft.refresh"));
+    }
+
     [Fact] public void Sending_and_deleting_can_never_be_allowed_for_good()
     {
-        foreach (var c in new[] { "mail.send", "mail.delete", "calendar.write" })
+        foreach (var c in new[] { "mail.send", "mail.delete", "calendar.write", "calendar.delete" })
         {
             Assert.Throws<ArgumentException>(() => k.Guardian.SetGrant(c, "*", "always", Origin.Owner));
             Assert.Equal(Verdict.Ask, k.Guardian.Evaluate(new(c, new { a = 1 }, Origin.Owner, "t", "t")).Verdict);
