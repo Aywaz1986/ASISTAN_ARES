@@ -155,7 +155,7 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - 7.1–7.4 sınanmadı: önce Murat'ın test sonuçları veya günlük zip'i sorulur; hata varsa önce o giderilir.
 
 ## Dilim 10: hafıza ve beceri (2026-12-31, Murat: öncelik; 7.6'dan önce)
-- Yol: H1 günlük + hatırlama (bu dal, `dilim/10.1-gunluk-hafiza`, Murat'ın testi bekleniyor) → H2 beceri defteri (Murat'ın en sık tekrarladığı 3 iş sorulacak) → H3 "beni izle" → H4 öneriler. Sonra Stirling-PDF araç olarak (önce lisans okunacak).
+- Yol: H1 günlük + hatırlama (bu dal, `dilim/10.1-gunluk-hafiza`, CI yeşil 1196/1196, Murat'ın testi bekleniyor) → H2 beceri defteri (Murat'ın en sık tekrarladığı 3 iş sorulacak) → H3 "beni izle" → H4 öneriler. Sonra Stirling-PDF araç olarak (önce lisans okunacak).
 - H1: her istek, adımlar ve sonuç `episodes` tablosunda (`Core/Store/Diary.cs`); ayrıntı 180 gün, sonrası gün özeti; sözcük + anlam araması (`Service/Recall.cs`, bge-m3, CPU); komutlar `DiaryTasks.cs`; model aracı `history_search`; Ayarlar → Hafıza → Günlük; kılavuz `docs/guides/5-hafiza.md`.
 - H1'de eksik: kayıtları elle düzeltme (yalnız silme var). Anlam modeli gerçek bilgisayarda sınanmadı (CUDA llama paketi ekran kartsız çalışmalı).
 - 7.5 atlandı (Murat, 2026-12-31: gerek yok). Bağlantılar testleri en son yapılacak.
