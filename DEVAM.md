@@ -17,7 +17,7 @@ Murat ATLAS'ta "kaydı paketle" deyip masaüstündeki zip'i sohbete atar. Ayrıc
 7. Geliştirme süresince kayıtta e-posta ve numaralar açık yazılır (Murat, 2026-12-29); şifre ve anahtarlar gizli, mail/hafıza içeriği kayıt dışı. SON KULLANIMA GEÇMEDEN `Journal.Building = false` yapılır.
 
 Aramalar yeni sekmede açılmaya devam eder (Murat, 2026-12-29).
-Güncel çalışma dalı: `main` (2026-12-30, Murat'ın isteğiyle dilim 6, düzeltmeler, izleme kaydı ve sesli onay birleştirildi; son düzeltmeler ve sesli onay henüz Murat tarafından sınanmadı). Sıradaki: dilim 7, `dilim/7.1-...` dalı main'den açılır; önce tasarım gösterilir.
+Güncel çalışma dalı: `main` (2026-12-31, Murat'ın isteğiyle 7.1–7.4 ve uygulama içi kılavuzlar birleştirildi; **hiçbiri gerçek hesaplarla henüz sınanmadı**). Sıradaki: 7.5 (Sheets ve YouTube), aşağıdaki "7.5 için".
 
 ## Sonraya notlar (Murat, 2026-12-27)
 
@@ -145,6 +145,14 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Yok: ek gönderme, taslak olarak yanıtlama, tekrarlayan serinin tamamını değiştirme, model araçları.
 - Gerçek Microsoft hesabıyla sınanmadı (testler sahte sunucuyla). İlk denemede bakılacaklar: localhost dönüşü, `$search`, yanıtta önceki yazışma, tüm gün etkinliğin günü, `outlook.timezone` başlığı.
 - CI yeşil (1170 test). Ayrı ajan incelemesinin bulguları giderildi (düzeltmeler yeniden incelenmedi). Takvim etkinliği silme artık `calendar.delete` yetkisiyle, Google dahil yalnız ekrandan onaylanır. Kurulum kılavuzu Word olarak verildi.
+
+### Kılavuzlar (2026-12-31)
+- Murat: "kılavuzları uygulama içine entegre et, 7.4'e kadar main'e ekle". Kaynak `docs/guides/*.md`, `Atlas.Core`'a gömülü (`Core/Guides.cs`); Ayarlar → Kılavuzlar; Bağlantılar'daki "Kılavuzu aç" oraya gider.
+- Kural: her yeni bağlantı parçasının kılavuzu `docs/guides`'a eklenir ve `GuideTests` listesine yazılır; "Takılırsanız" bölümü olur. Düğme adları arayüzdekiyle aynı yazılır.
+
+### 7.5 için (Sheets ve YouTube)
+- `main`'den `dilim/7.5-sheets-youtube` dalı. Kodlamadan önce tasarım gösterilir ve sorulur: Murat bu ikisinden ne istiyor, gerekli mi? Mevcut kod sponsorluk takibi için (`sheets.sponsorships`, `google.youtube`, varsayılan kapalı); gerekmiyorsa 7.5 atlanır.
+- 7.1–7.4 sınanmadı: önce Murat'ın test sonuçları veya günlük zip'i sorulur; hata varsa önce o giderilir.
 
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.

@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Shell;
 using Atlas.Core;
 using Atlas.Core.Wire;
+using System.Text.RegularExpressions;
 using static Atlas.Control.Kit;
 
 namespace Atlas.Control;
@@ -29,7 +30,7 @@ sealed partial class Window_ : Window
     public Window_(string first)
     {
         Title = L.T("ATLAS settings"); Width = 1160; Height = 800; MinWidth = 860; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Ground; FontFamily = Anek; UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
-        _pages = [("Start", Start), ("System check", Checks), ("You", You), ("AI", Ai), ("Offline", Offline), ("Voice", Voice), ("Connections", Connections), ("Permissions", Permissions), ("Memory", Memory_), ("Day", Day), ("Behaviour", Behaviour), ("History", History), ("Usage", Usage), ("About", About)];
+        _pages = [("Start", Start), ("System check", Checks), ("You", You), ("AI", Ai), ("Offline", Offline), ("Voice", Voice), ("Connections", Connections), ("Guides", GuidesPage), ("Permissions", Permissions), ("Memory", Memory_), ("Day", Day), ("Behaviour", Behaviour), ("History", History), ("Usage", Usage), ("About", About)];
         
         _scroll = new() { Content = _page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }; _scroll.Resources.Add(typeof(System.Windows.Controls.Primitives.ScrollBar), Thin); _scroll.SizeChanged += (_, e) => _page.Width = Math.Min(860, Math.Max(400, e.NewSize.Width - 40));
         var g = new Grid { Margin = new(48, 36, 32, 22) }; g.ColumnDefinitions.Add(new() { Width = new(168) }); g.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) }); g.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) }); g.RowDefinitions.Add(new() { Height = GridLength.Auto });
@@ -56,6 +57,29 @@ sealed partial class Window_ : Window
     void Put(params UIElement[] e) { foreach (var x in e) _page.Children.Add(x); }
     static string When(JsonElement e, string n) => DateTimeOffset.TryParse(e.Str(n), out var t) ? t.LocalDateTime.Date == DateTime.Today ? t.LocalDateTime.ToString(L.T("h:mm tt"), L.Culture) : t.LocalDateTime.ToString(L.T("d MMM, h:mm tt"), L.Culture) : L.T("never");
 
+    string _guide = "";
+
+    Task OpenGuide(string id) { _guide = id; return Go("Guides"); }
+
+    /// <summary>The guides that travel inside the program. One opens below the list.</summary>
+    Task GuidesPage()
+    {
+        Put(Text(L.T("Setup steps, commands and what to do when something doesn't work. The guides are written in Turkish."), 15, Mist));
+        foreach (var g in Guides.All) Put(Do(g.Title, () => OpenGuide(g.Id), g.Id == _guide ? Signal : Ice, 17).Gap(t: 8));
+        if (Guides.All.FirstOrDefault(g => g.Id == _guide) is not { } open) return Task.CompletedTask;
+        Put(Head(open.Title));
+        foreach (var line in open.Text.Split('\n'))
+        {
+            if (line.Length == 0) continue;
+            if (line.StartsWith("## ", StringComparison.Ordinal)) { Put(Text(line[3..], 18, Ice, FontWeights.Medium).Gap(t: 18, b: 4)); continue; }
+            var item = line.StartsWith("- ", StringComparison.Ordinal);
+            Put(Text(item ? "•  " + line[2..] : line, 15, Mist).Gap(t: 4));
+            // Text on screen can't be copied, so each address gets a button that opens it.
+            foreach (Match u in Regex.Matches(line, @"https://[^\s""]+")) Put(Link(u.Value, u.Value));
+        }
+        return Task.CompletedTask;
+    }
+
     async Task Connections()
     {
         var list = await Call("connectors"); var google = list.EnumerateArray().Any(c => c.Str("id") is "gmail" or "calendar" && c.Str("state") is not "setup");
@@ -64,7 +88,7 @@ sealed partial class Window_ : Window
             var st = c.Str("state"); var (word, ink) = st switch { "connected" => (L.T("Connected"), Good), "broken" => (L.T("Not working"), Amber), "waiting" => (L.T("Not checked yet"), Mist), "limited" => (L.T("Limited"), Mist), "unsupported" => (L.T("Not available"), Faint), _ => (L.T("Not connected"), Faint) };
             var does = string.Join("; ", c.GetProperty("abilities").EnumerateArray().Select(a => L.T(a.Str("what")!))); Put(Row(c.Str("name")!, $"{(does.Length > 0 ? Cap(does) + ". " : "")}{L.T(c.Str("detail") ?? "")}{(c.Str("synced") != null ? L.F(" Last checked {0}.", When(c, "synced")) : "")}", Text(word, 16, ink)));
         }
-        Put(Head("Google"), Text(L.T("Create a desktop OAuth client in your own Google Cloud project, then paste its ID and secret. It takes about ten minutes, once, and is free. Values are encrypted for your Windows account and never shown again."), 15, Mist), Do(L.T("Open the guide"), () => { Guide("INTEGRATIONS.md"); return Task.CompletedTask; }).Gap(t: 6));
+        Put(Head("Google"), Text(L.T("Create a desktop OAuth client in your own Google Cloud project, then paste its ID and secret. It takes about ten minutes, once, and is free. Values are encrypted for your Windows account and never shown again."), 15, Mist), Do(L.T("Open the guide"), () => OpenGuide("google-drive")).Gap(t: 6));
         Put(Row(L.T("Client ID"), L.T("Press Enter to save."), Secret("google.client")), Row(L.T("Client secret"), null, Secret("google.secret")), Row(L.T("Look for sponsorship mail"), L.T("Reads recent business mail on its own, with the model on this PC. Off: mail is read only when you ask."), Switch(L.T("Look for sponsorship mail"), On("mail.sponsorships"), Keep("mail.sponsorships"))), Row(L.T("Keep a sponsorship sheet"), L.T("One spreadsheet that ATLAS creates. It can't see your others."), Switch(L.T("Keep a sponsorship sheet"), On("sheets.sponsorships"), Keep("sheets.sponsorships"))));
         Put(Do(L.T("Sign in to Google"), async () => { Say?.Invoke(L.T("Finish signing in in your browser.")); await Call("google.signin"); await Go("Connections"); }).Gap(t: 14), Do(L.T("Sign out and withdraw permission"), async () => { await Call("google.signout"); await Go("Connections"); }, Mist).Gap(t: 4));
         var accounts = new StackPanel(); var chosen = V("work.account", "");
@@ -76,7 +100,8 @@ sealed partial class Window_ : Window
                 foreach (var a in found.EnumerateArray()) { var address = a.Str("address")!; accounts.Children.Add(Do(L.F("Use {0}", address), async () => { await Keep("work.account")(address); await Call("connectors.sync"); await Go("Connections"); }).Gap(t: 4)); }
             }).Gap(t: 6), accounts);
         if (chosen.Length > 0) Put(Do(L.T("Stop using this account"), async () => { await Keep("work.account")(""); await Go("Connections"); }, Mist).Gap(t: 4));
-        Put(Head(L.T("Personal Microsoft account")), Text(L.T("Register ATLAS as an app in your own Microsoft directory, paste its application ID, then sign in in your browser. The guide has the steps. The key is encrypted for your Windows account."), 15, Mist), Do(L.T("Open the guide"), () => { Guide("INTEGRATIONS.md"); return Task.CompletedTask; }).Gap(t: 6));
+        Put(Do(L.T("Open the guide"), () => OpenGuide("sirket-hesabi")).Gap(t: 6));
+        Put(Head(L.T("Personal Microsoft account")), Text(L.T("Register ATLAS as an app in your own Microsoft directory, paste its application ID, then sign in in your browser. The guide has the steps. The key is encrypted for your Windows account."), 15, Mist), Do(L.T("Open the guide"), () => OpenGuide("sahsi-microsoft")).Gap(t: 6));
         Put(Row(L.T("Application ID"), L.T("Press Enter to save."), Secret("microsoft.client")));
         Put(Do(L.T("Sign in to Microsoft"), async () => { Say?.Invoke(L.T("Finish signing in in your browser.")); await Call("microsoft.signin"); await Go("Connections"); }).Gap(t: 14), Do(L.T("Sign out on this PC"), async () => { await Call("microsoft.signout"); await Go("Connections"); }, Mist).Gap(t: 4));
         Put(Head("GitHub"), Row(L.T("GitHub token"), L.T("A fine-grained token with read-only access is enough."), Secret("github")));

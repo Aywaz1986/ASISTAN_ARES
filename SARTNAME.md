@@ -56,7 +56,7 @@ Açık sayfada istenen yeri bulmakta ve basmakta zorlanıyor. Örnek (sayfa, sö
 
 ### Dilim 7: bağlantılar (Plan)
 
-7.1, 7.2, 7.3 ve 7.4 kodlandı, Murat'ın testi bekleniyor. Öteki bağlantılar yapılmadı; kodun bir bölümü hazır ama denenmedi.
+7.1, 7.2, 7.3 ve 7.4 kodlandı ve main'de, Murat'ın testi bekleniyor. Öteki bağlantılar yapılmadı; kodun bir bölümü hazır ama denenmedi.
 
 | Parça | İstenen |
 |---|---|
