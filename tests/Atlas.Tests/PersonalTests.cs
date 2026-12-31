@@ -137,7 +137,7 @@ public sealed class PersonalTests : IDisposable
     {
         SignedIn(); g.Mail.Add(FakeGraph.Letter("m1", "ayse@ornek.com", "Buluşma", "Metin")); g.DraftTo = [FakeGraph.Address("baska@ornek.com")];
         await Ask("şahsi maillerime bak"); await Ask("ilkini oku"); var r = await Ask("bu şahsi maile cevap yaz: Tamam."); var done = await k.Assistant.Decide(r.Approval!, true);
-        Assert.False(done.Ok); Assert.Equal(0, g.Count("POST", "/messages/d1/send"));
+        Assert.Contains("hiçbir şey gönderilmedi", done.Text); Assert.Equal(0, g.Count("POST", "/messages/d1/send"));
     }
 
     [Fact] public async Task A_message_is_deleted_only_after_a_yes_and_goes_to_Deleted_Items()
@@ -169,7 +169,7 @@ public sealed class PersonalTests : IDisposable
     {
         SignedIn(); g.Events.Add(Event("e1", "Diş hekimi", 19, 11));
         var r = await Ask("diş hekimi şahsi randevusunu sil"); g.Events[0] = Event("e1", "Diş hekimi", 19, 12);
-        var done = await k.Assistant.Decide(r.Approval!, true); Assert.False(done.Ok); Assert.Equal(0, g.Count("DELETE", "/events/e1"));
+        var done = await k.Assistant.Decide(r.Approval!, true); Assert.Contains("dokunmadım", done.Text); Assert.Equal(0, g.Count("DELETE", "/events/e1"));
     }
 
     [Fact] public async Task Only_the_busy_hours_are_kept_and_nothing_is_written_down_or_given_to_an_AI()
