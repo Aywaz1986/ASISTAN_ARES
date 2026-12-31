@@ -81,7 +81,7 @@ public sealed partial class HandsService
     /// <summary>The folder a shortcut leads to, when it leads to a folder on this PC's own drives. Opening a folder runs nothing.</summary>
     public static string? FolderBehind(string path)
     {
-        if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || !File.Exists(path) || Type.GetTypeFromProgID("WScript.Shell") is not { } kind) return null;
+        if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || !File.Exists(path) || System.Type.GetTypeFromProgID("WScript.Shell") is not { } kind) return null;
         try { dynamic shell = Activator.CreateInstance(kind)!; string to = shell.CreateShortcut(path).TargetPath; return to.Length > 2 && to[1] == ':' && Directory.Exists(to) ? to : null; }
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { return null; }
     }
