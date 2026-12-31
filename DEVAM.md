@@ -161,6 +161,11 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - 7.5 atlandı (Murat, 2026-12-31: gerek yok). Bağlantılar testleri en son yapılacak.
 - 7.6 GitHub tasarımı onaylandı (kod yok): git + gh girişi; depo, kod/geçmiş, dal, PR (ekran onayıyla main; CI kırmızıysa reddet), issue, CI, sürüm; okuma sormadan, değişiklik komutu gösterip onayla, yıkıcı işlemler kapalı. Açık soru: özel depo içeriği online AI'a gitsin mi.
 
+### H2 beceri defteri: tasarım taslağı (2027-01-01, sohbette gösterildi, ONAY BEKLİYOR; kod yok)
+- Murat "H2 ile devam et" dedi. Onaydan sonra dal `dilim/10.2-beceri-defteri`, 10.1 dalının üstünde.
+- Beceri = ad + söyleyişler + sorulacak değerler + adımlar (ATLAS komutu veya PowerShell; Office PowerShell COM ile) + başarı/hata sayısı + eski sürümler. Mevcut `Service/Workflows.cs` üstüne (öğretme yalnız İngilizce/Hintçe).
+- H2a: defter, Türkçe öğretme, yapılan işten kaydetme (günlük yalnız özet tutuyor; tekrar çalıştırılabilir çağrılar ayrıca kaydedilmeli), ekran. H2b: PowerShell adımları (ATLAS'ta şu an kabuk yeteneği yok), onay kartında tam komut, 3 başarıdan sonra ekrandan "güvenilir", yıkıcı işler hep sorar, yönetici yok, değişen betik güveni sıfırlar, web/mail metninden beceri oluşmaz, hata olunca düzeltme önerisi.
+
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).
