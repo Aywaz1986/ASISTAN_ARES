@@ -58,6 +58,9 @@ public sealed class Kernel : IDisposable
     public Chats Chats { get; }
     public Workflows Workflows { get; }
     public Reminders Reminders { get; }
+    /// <summary>What was asked and done, and how to find it again.</summary>
+    public Diary Diary { get; }
+    public Recall Recall { get; }
     /// <summary>How many of ATLAS's own windows can be closed right now, as the screen reports it; -1 when it doesn't say.</summary>
     public int Panels { get; set; } = -1;
     public Connectors? Connectors { get; set; }
@@ -79,7 +82,7 @@ public sealed class Kernel : IDisposable
     public Kernel(string data, IClock? clock = null, Func<Kernel, IEnumerable<IMind>>? minds = null)
     {
         Clock = clock ?? new SystemClock(); Started = Clock.Now; Paths.Data = data; Directory.CreateDirectory(data);
-        Db = new(Paths.Database(data)); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Guardian = new(Db, Events, Settings, Clock);
+        Db = new(Paths.Database(data)); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Diary = new(Db, Settings, Clock); Recall = new(this); Work = new(Db, Events, Memory, Clock); Guardian = new(Db, Events, Settings, Clock);
         Briefer = new(Settings, Db, Clock); Attention = new(Db, Settings, Clock); Keeper = new(Settings, Attention, Clock); Predictor = new(Memory); Secrets = new(Path.Combine(data, "secrets")); Usage = new(Db, Settings, Clock);
         if (Settings.Get("models.folder") is { Length: > 0 } models && Directory.Exists(Paths.Moved(models))) Paths.Models = Paths.Moved(models); Cloud = new(Settings, Secrets, Usage); Local = new(Settings); Local.Loading += () => { if (Clock.Now < TalkingUntil) Core("step", "Loading the local model"); }; Cortex = new(minds?.Invoke(this) ?? [Local, Cloud], Settings, Usage);
         Pipe = new(Handle); Pipe.Failed += (w, e) => Log.Error("pipe " + w, e); Events.Failed += (w, e) => Log.Error("event " + w, e);
@@ -124,12 +127,12 @@ public sealed class Kernel : IDisposable
 
     // ---- requests from the overlay, the command line and the settings window
     public void On(string method, Func<JsonElement, Task<object?>> f) => _calls[method] = f;
-    static readonly HashSet<string> Pressed = ["approve", "decline", "approve.site", "tasks.do", "settings.set", "grants.set", "stop", "resume", "dismissed", "quit", "listen", "continue", "guide", "secret.set", "memory.forget", "chats.forget", "google.signout"];
+    static readonly HashSet<string> Pressed = ["approve", "decline", "approve.site", "tasks.do", "settings.set", "grants.set", "stop", "resume", "dismissed", "quit", "listen", "continue", "guide", "secret.set", "memory.forget", "diary.forget", "chats.forget", "google.signout"];
     async Task<object?> Handle(string method, JsonElement a)
     {
         if (Pressed.Contains(method)) Journal.Write("DÜĞME", method is "secret.set" or "memory.forget" ? method : $"{method} {(a.ValueKind == JsonValueKind.Undefined ? "" : a.ToString())}");
         return _calls.TryGetValue(method, out var f) ? await f(a) : throw new KeyNotFoundException($"Unknown request “{method}”.");
     }
 
-    public void Dispose() { Pipe.Dispose(); Local.Dispose(); Db.Dispose(); }
+    public void Dispose() { Pipe.Dispose(); Local.Dispose(); Recall.Dispose(); Db.Dispose(); }
 }

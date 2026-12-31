@@ -104,7 +104,7 @@ public sealed partial class Assistant(Kernel k)
         await _turn.WaitAsync(outer);
         try
         {
-            _via = via; _private = _company = false;
+            _via = via; _private = _company = false; lock (_steps) _steps.Clear();
             _run = CancellationTokenSource.CreateLinkedTokenSource(outer, k.Guardian.Stop); k.Mood("thinking"); k.TalkingUntil = k.Clock.Now.AddMinutes(10);
             try { r = many != null ? await Steps(null, many, 0, lang, _run.Token) : i != null ? await Fast(i, text, _run.Token) : await Deep(text, lang, _run.Token); }
             catch (OperationCanceledException) { if (i == null && many == null) _cut = text; r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang); }
@@ -113,6 +113,7 @@ public sealed partial class Assistant(Kernel k)
             if (lang == "tr") r = InTurkish(r);
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private, Company = _company };
             if (said) Journal.Write("ATLAS", $"“{(r.Private ? $"(özel içerik, {r.Text.Length} harf)" : r.Text)}” [{r.Intent}, {r.Ms:0} ms]{(r.Ok ? "" : " başarısız")}", !r.Ok || r.Ms > 8000);
+            if (said) Record(via, text, r, i, letter != null);
             // A private answer must not travel to an online AI later as part of the conversation.
             if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'atlas',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Company ? "(Şirket yanıtı, yalnız ekranda gösterildi.)" : r.Private && CloudMind.Away(k.Settings) ? "(Özel yanıt, yalnız ekranda gösterildi.)" : r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
             if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
@@ -156,7 +157,7 @@ public sealed partial class Assistant(Kernel k)
                 };
             }
         }
-        var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (!o.Ok && capability == "input.act") Log.Info("press not done: " + o.Message); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary);
+        var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (!o.Ok && capability == "input.act") Log.Info("press not done: " + o.Message); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary); if (o.Approval == null) Step(capability, summary, o.Ok);
         if (o.Approval is { } id)
         {
             _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; var site = k.Guardian.SiteToAllow(q); if (site != null) _sites[id] = site; k.Sound("warn");
@@ -218,9 +219,9 @@ public sealed partial class Assistant(Kernel k)
         // However it was answered (voice, key, screen), the box for it goes away. One that had already expired goes too.
         k.Pipe.Broadcast("approval.done", new { id }); _sites.TryRemove(id, out _);
         if (a == null) return new(L(lang, "There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।"));
-        if (!yes) { _resume.TryRemove(id, out _); _rest = null; Answered(a, false, false, ""); return new(L(lang, "Understood. I won't.", "Theek hai, nahi karunga.", "ठीक है, नहीं करूँगा।")); }
+        if (!yes) { _resume.TryRemove(id, out _); Ended(id, "onaylanmadı", false); _rest = null; Answered(a, false, false, ""); return new(L(lang, "Understood. I won't.", "Theek hai, nahi karunga.", "ठीक है, नहीं करूँगा।")); }
         if (!_resume.TryRemove(id, out var go)) return new(L(lang, "That approval is from before I restarted, so please ask me again.", "Main restart hua tha, please dobara boliye.", "मैं दोबारा शुरू हुआ था, कृपया फिर से कहिए।"));
-        var o = await go(id); k.Sound(o is { Ok: true, Verified: true } ? "done" : o.Ok ? "tick" : "error"); Answered(a, true, o.Ok, o.Message); if (o.Ok && _rest is { } rest && rest.Approval == id) { _rest = null; return await Steps(rest.Name, rest.Left, rest.Done, lang, k.Guardian.Stop, rest.All); }
+        var o = await go(id); Ended(id, o.Ok ? "onaylandı ve yapıldı" : "onaylandı ama olmadı", o.Ok); k.Sound(o is { Ok: true, Verified: true } ? "done" : o.Ok ? "tick" : "error"); Answered(a, true, o.Ok, o.Message); if (o.Ok && _rest is { } rest && rest.Approval == id) { _rest = null; return await Steps(rest.Name, rest.Left, rest.Done, lang, k.Guardian.Stop, rest.All); }
         return new(o.Message, Note(o.Message, o.Ok ? "good" : "warn"));
     }
 
@@ -445,6 +446,7 @@ public sealed partial class Assistant(Kernel k)
             case "sync": { k.Events.Publish("sync.requested", new { }, Origin.Owner, "assistant"); var n = k.Db.Query("SELECT id,state,detail FROM connectors ORDER BY id", null, x => (Id: x.Str("id"), State: x.Str("state"))).Where(x => x.State == "connected").ToList(); return n.Count == 0 ? Say("No accounts are connected yet, so there's nothing to sync. You can connect them in settings.", "Abhi koi account connected nahi hai.", "अभी कोई खाता जुड़ा नहीं है।") : Say($"Checking {Phrase.List(n.Select(x => x.Id))} now.", "Abhi check karta hoon.", "अभी जाँच करता हूँ।"); }
             case "remember" or "correct": return Remember(i["fact"]!, i.Name == "correct", g);
             case "recall": return Recall(i["topic"] ?? "", g);
+            case "diary.day" or "diary.left" or "diary.search" or "diary.off" or "diary.on" or "diary.forget": return await DiaryCommand(i, c);
             case "status": return Health(g);
             case "help": return new(L(g, "Ask what to do today, plan a video, add or finish tasks, check sponsors, open apps, point at or press buttons, look things up, or give me something hard to think through.", "Aaj ka plan, naya video, tasks, sponsors, apps kholna, buttons dhundhna, jaankari, ya koi mushkil kaam. Bas boliye.", "आज का प्लान, नया वीडियो, काम, स्पॉन्सर, ऐप खोलना, जानकारी, या कोई मुश्किल काम। बस कहिए।"), new("notice", [new Agenda([new("“What should I do today?”", "Plan", null), new("“New video: local AI editor, Friday”", "Create", null), new("“Open Blender”", "Control", "“Where is the export button?”"), new("“Who was Ada Lovelace?”", "Know", null), new("“Compare three GPUs for local AI and plan a video”", "Think", null)])], null, 20));
             case "panels":
@@ -570,13 +572,13 @@ public sealed partial class Assistant(Kernel k)
     /// The time, and, only when every thought stays on this PC, what was just done and what memory says about this request.
     /// It travels with the request rather than in the instructions, so the model can reuse its work on those.
     /// </summary>
-    string Context(string text, string lang)
+    string Context(string text, string lang, string past = "")
     {
         var now = k.Clock.Now; var s = new System.Text.StringBuilder($"[Now: {now.LocalDateTime:dddd d MMMM yyyy, h:mm tt}, {TimeZoneInfo.Local.StandardName}. Answer in {(lang == "tr" ? "Turkish" : lang == "hi" ? "Hindi, in Devanagari script" : lang == "hinglish" ? "Hinglish, in Latin letters" : "English")}."); if (CloudMind.Away(k.Settings)) return s.Append("]\n").ToString();
         lock (_did) { var d = _did.Where(x => now - x.At < TimeSpan.FromMinutes(30)).TakeLast(5).ToList(); if (d.Count > 0) s.Append(" Just done: " + string.Join("; ", d.Select(x => x.What)) + "."); }
         // Only what the owner said or confirmed. Anything learned from outside has to be looked up, where it is marked as such.
         var f = k.Memory.Search(text, 12).Where(x => x.Fact.Origin == Origin.Owner && !x.Fact.Stale(now)).Take(5).ToList(); if (f.Count > 0) s.Append(" From memory: " + string.Join("; ", f.Select(x => $"{x.Entity.Name}, {x.Fact.Key}: {(x.Fact.Value.Length > 160 ? x.Fact.Value[..160] + "…" : x.Fact.Value)}")) + ".");
-        return s.Append("]\n").ToString();
+        return s.Append(past).Append("]\n").ToString();
     }
 
     /// <summary>Whether an answer says something was done, or promises to do it.</summary>
@@ -597,7 +599,7 @@ public sealed partial class Assistant(Kernel k)
         if (!k.Cortex.Available()) return new(L(lang, "That needs my thinking model, and none is available right now. You can set one up in settings, under AI. Direct commands still work.", "Iske liye thinking model chahiye, jo abhi available nahi hai. Seedhe commands chalenge.", "इसके लिए सोचने वाला मॉडल चाहिए, जो अभी उपलब्ध नहीं है।"), null, lang);
         if (Regex.IsMatch(text, @"\b(research|deep dive|investigate)\b", RegexOptions.IgnoreCase) && NeedsDepth(text + " research")) return await Research.Topic(k, text, lang, c);
         var deep = Mangekyo || NeedsDepth(text); var run = new Run { Words = text }; run.Seen(text); if (deep) k.Core("deep", "Thinking it through"); var opened = deep; string? ask = null; Scene? shown = null;
-        var did = new List<string>(); var head = Title(text.Length > 64 ? text[..62].TrimEnd() + "…" : text); var tools = Tools.For(k, this, text, lang, run, (id, s) => { ask = id; shown = s; }, s => shown = s); var talk = Talk(); var notes = Context(text, lang); talk.Add(("user", notes + text)); _private |= notes.Contains(" From memory: ");
+        var did = new List<string>(); var head = Title(text.Length > 64 ? text[..62].TrimEnd() + "…" : text); var tools = Tools.For(k, this, text, lang, run, (id, s) => { ask = id; shown = s; }, s => shown = s); var talk = Talk(); var past = await Past(text, c); var notes = Context(text, lang, past); talk.Add(("user", notes + text)); _private |= notes.Contains(" From memory: ");
         Task<Thought> Think(bool must = false) => k.Cortex.Think(Persona(lang, deep), talk, must ? [.. tools, None] : tools, deep, run.Private, n =>
         {
             _private |= Tools.Kept(n); var d = Tools.Doing(n); if (!opened) { opened = true; k.Core("open", d); } else k.Core("step", d); if (did.Count == 0 || did[^1] != d) did.Add(d); if (did.Count > 1) k.Steps(head, did, did.Count - 1);

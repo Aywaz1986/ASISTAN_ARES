@@ -151,6 +151,13 @@ public static class TurkishCommands
         R("file.find", $@"(?<name>.{{2,}}?) (?:dosyasini|belgesini|klasorunu|pdf'?ini) {Find}"),
         R("file.open", $@"(?<name>.{{2,}}?) (?:dosyasini|belgesini|pdf'?ini) {Open}"),
 
+        R("diary.off", @"(?:hafiza|gunluk) kaydini (?:durdur|kapat)"),
+        R("diary.on", @"(?:hafiza|gunluk) kaydini (?:baslat|ac)"),
+        R("diary.forget", @"son (?:gunluk )?kaydi(?:ni)? unut"),
+        R("diary.day", @"(?<when>dun|bugun|gecen hafta|bu hafta) (?:ne|neler) (?:yaptik|yaptim|yapmistik|yapmistim)"),
+        R("diary.left", @"(?:en son )?(?:nerede|nerde) kalmistik|kaldigimiz yer(?:i (?:goster|soyle|hatirlat)| neresi(?:ydi)?)?"),
+        R("diary.search", @"(?:gunlukte|gecmiste) (?<q>.+?) (?:ara|bul)"),
+        R("diary.search", @"(?<q>.{3,}?) nasil yapmistik"),
         R("search", @"(?<where>google|youtube)(?:'?d[ae])? (?<q>.+?) (?:ara|arat|aratir misin)"),
         R("search", @"internette (?<q>.+?) (?:ara|arat|aratir misin)"),
         R("youtube", $@"youtube'?d[ae]n? (?<q>.+?) {Play}"),

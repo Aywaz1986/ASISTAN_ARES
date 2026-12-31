@@ -154,6 +154,13 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - `main`'den `dilim/7.5-sheets-youtube` dalı. Kodlamadan önce tasarım gösterilir ve sorulur: Murat bu ikisinden ne istiyor, gerekli mi? Mevcut kod sponsorluk takibi için (`sheets.sponsorships`, `google.youtube`, varsayılan kapalı); gerekmiyorsa 7.5 atlanır.
 - 7.1–7.4 sınanmadı: önce Murat'ın test sonuçları veya günlük zip'i sorulur; hata varsa önce o giderilir.
 
+## Dilim 10: hafıza ve beceri (2026-12-31, Murat: öncelik; 7.6'dan önce)
+- Yol: H1 günlük + hatırlama (bu dal, `dilim/10.1-gunluk-hafiza`, Murat'ın testi bekleniyor) → H2 beceri defteri (Murat'ın en sık tekrarladığı 3 iş sorulacak) → H3 "beni izle" → H4 öneriler. Sonra Stirling-PDF araç olarak (önce lisans okunacak).
+- H1: her istek, adımlar ve sonuç `episodes` tablosunda (`Core/Store/Diary.cs`); ayrıntı 180 gün, sonrası gün özeti; sözcük + anlam araması (`Service/Recall.cs`, bge-m3, CPU); komutlar `DiaryTasks.cs`; model aracı `history_search`; Ayarlar → Hafıza → Günlük; kılavuz `docs/guides/5-hafiza.md`.
+- H1'de eksik: kayıtları elle düzeltme (yalnız silme var). Anlam modeli gerçek bilgisayarda sınanmadı (CUDA llama paketi ekran kartsız çalışmalı).
+- 7.5 atlandı (Murat, 2026-12-31: gerek yok). Bağlantılar testleri en son yapılacak.
+- 7.6 GitHub tasarımı onaylandı (kod yok): git + gh girişi; depo, kod/geçmiş, dal, PR (ekran onayıyla main; CI kırmızıysa reddet), issue, CI, sürüm; okuma sormadan, değişiklik komutu gösterip onayla, yıkıcı işlemler kapalı. Açık soru: özel depo içeriği online AI'a gitsin mi.
+
 ## Dilim 9: web araması ve sayfa okuma (2026-12-29, Murat: WebView2 uygun; 8'den önce)
 - ATLAS'ın içindeki bilgi ekranı ve oradaki veriler bozulmayacak; arama sonuçları aynı ekrana gelecek.
 - Arama kaynağı eklenecek; JavaScript'li sayfalar gerektiğinde gizli WebView2 ile salt okunur (ayrı profil, oturum yok, özel ağ adresleri engelli).

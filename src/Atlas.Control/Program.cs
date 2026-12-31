@@ -156,6 +156,27 @@ sealed partial class Window_ : Window
             }
         }
         var search = (Grid)Field(L.T("Search memory"), "", Find, 420); search.HorizontalAlignment = HorizontalAlignment.Left; var box = (TextBox)search.Children[0]; box.TextAlignment = TextAlignment.Left; box.HorizontalAlignment = HorizontalAlignment.Left; ((TextBlock)search.Children[1]).HorizontalAlignment = HorizontalAlignment.Left; Put(Text(L.T("Search what I remember, change it, or make me forget it. Press Enter."), 15, Mist), search, found); await Find("");
+        await Diary_();
+    }
+
+    /// <summary>What was asked and done: looked at, removed, or no longer kept.</summary>
+    async Task Diary_()
+    {
+        var d = await Call("diary");
+        Put(Head(L.T("Diary")), Row(L.T("Keep a diary"), L.T("What you ask and what I did, kept on this PC for 180 days, then as one line a day."), Switch(L.T("Keep a diary"), d.Bool("on") == true, async v => { await Keep("diary.on")(v); await Go("Memory"); })));
+        if (d.Bool("meaning") != true) Put(Text(L.T("To find things by meaning, download “Memory search by meaning” on the Offline page. Until then I search by words."), 15, Mist).Gap(t: 6));
+        Put(Do(L.T("Open the guide"), () => OpenGuide("hafiza")).Gap(t: 6));
+        foreach (var e in d.GetProperty("records").EnumerateArray())
+        {
+            var id = e.Num("id") ?? 0; var steps = e.Str("steps") ?? "";
+            Put(Row(e.Str("request")!, $"{When(e, "at")}{(steps.Length > 0 ? ". " + steps : "")}{(e.Bool("ok") == false ? ". " + L.T("It didn't work") : "")}", Do(L.T("Forget"), async () => { await Call("diary.forget", new { id }); await Go("Memory"); }, Mist)));
+        }
+        foreach (var e in d.GetProperty("days").EnumerateArray())
+        {
+            var day = e.Str("day")!;
+            Put(Row(day, e.Str("summary"), Do(L.T("Forget"), async () => { await Call("diary.forget", new { day }); await Go("Memory"); }, Mist)));
+        }
+        Put(Do(L.T("Forget the whole diary"), async () => { if (MessageBox.Show(L.T("Remove every diary record? This can't be undone."), "ATLAS", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return; await Call("diary.forget", new { all = true }); await Go("Memory"); }, Mist).Gap(t: 14));
     }
 
     async Task Voice()

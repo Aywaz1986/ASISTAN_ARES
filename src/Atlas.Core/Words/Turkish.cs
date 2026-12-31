@@ -5,6 +5,16 @@ public static partial class L
     /// <summary>English, exactly as written in the code, to Turkish.</summary>
     public static readonly IReadOnlyDictionary<string, string> Turkish = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Diary"] = "Günlük",
+        ["Keep a diary"] = "Günlük tut",
+        ["What you ask and what I did, kept on this PC for 180 days, then as one line a day."] = "Ne istediğiniz ve ne yaptığım, bu bilgisayarda 180 gün saklanır; sonra her gün tek satıra iner.",
+        ["To find things by meaning, download “Memory search by meaning” on the Offline page. Until then I search by words."] = "Anlamca arama için Çevrimdışı sayfasından “Anlamca hafıza araması” parçasını indirin. O zamana kadar sözcükle ararım.",
+        ["It didn't work"] = "Olmadı",
+        ["Forget the whole diary"] = "Tüm günlüğü unut",
+        ["Remove every diary record? This can't be undone."] = "Günlükteki tüm kayıtlar silinsin mi? Geri alınamaz.",
+        ["Memory search by meaning"] = "Anlamca hafıza araması",
+        ["Finds what you did or told me even when you use other words. Turkish and English."] = "Yaptıklarınızı ve söylediklerinizi başka sözcüklerle sorsanız da bulur. Türkçe ve İngilizce.",
+        ["No graphics card needed. Runs on the processor."] = "Ekran kartı gerekmez. İşlemcide çalışır.",
         ["On"] = "Açık",
         ["Off"] = "Kapalı",
         ["Paste here"] = "Buraya yapıştırın",

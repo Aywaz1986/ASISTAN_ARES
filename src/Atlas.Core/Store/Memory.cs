@@ -111,7 +111,7 @@ public sealed partial class Memory(Db db, EventLog events, IClock clock)
             var f = db.Query("SELECT * FROM facts WHERE id=$factId", new { factId }, MapF).FirstOrDefault();
             if (f == null) return;
             // Forgetting means gone, including the superseded versions of the same fact.
-            foreach (var h in History(f.Entity, f.Key)) db.Exec("DELETE FROM facts_fts WHERE id=$id", new { id = h.Id });
+            foreach (var h in History(f.Entity, f.Key)) db.Exec("DELETE FROM facts_fts WHERE id=$id; DELETE FROM vectors WHERE kind='fact' AND id=$id", new { id = h.Id });
             ok = db.Exec("DELETE FROM facts WHERE entity=$e AND key=$k", new { e = f.Entity, k = f.Key }) > 0;
         });
         return ok;
