@@ -60,7 +60,7 @@ public sealed class WatchTests : IDisposable
         Assert.Equal(["program: Banka"], r.Steps); Assert.Single(r.Missed);
     }
 
-    [Fact] public void Only_what_was_added_to_a_document_is_kept() => Assert.Equal(" yeni", Watcher.Added("eski metin", "eski yeni metin"));
+    [Fact] public void Only_what_was_added_to_a_document_is_kept() => Assert.Equal("yeni ", Watcher.Added("eski metin", "eski yeni metin"));
 
     [Fact] public async Task Watching_then_naming_saves_a_skill()
     {

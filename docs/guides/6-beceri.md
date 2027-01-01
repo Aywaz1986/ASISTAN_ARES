@@ -7,7 +7,10 @@ Sık yaptığınız bir işi bir ad altında saklar. Sonra adını söylemeniz y
 - **Yaptırdıktan sonra:** işleri ATLAS'a yaptırın, sonra "bunu sabah hazırlığı diye kaydet" deyin. Son işler (aralarında en çok 5 dakika olanlar, en fazla 10 adım) kaydedilir.
 - **Anlatarak:** "rapor zamanı deyince excel aç, sonra word aç".
 
+- **Göstererek:** "beni izle" deyin, işi kendiniz yapın, "bitti" deyin. Ayrıntısı aşağıda.
+
 ## Komutlar
+- beni izle (bitince "bitti", iptal için "vazgeç")
 - sabah hazırlığı (beceri adı tek başına çalıştırır)
 - sabah hazırlığı becerisini çalıştır
 - sabah hazırlığı becerisini göster
@@ -33,6 +36,15 @@ Sık yaptığınız bir işi bir ad altında saklar. Sonra adını söylemeniz y
 - Ya da: "ağ bilgisi deyince cmd komutu: ipconfig /all". Komut en son adım olmalı.
 - Her seferinde değişen yeri {{ad}} diye yazın: "komut: ping {{adres}}". Beceri çalışırken ATLAS sorar. Ayarlar → Hafıza → "Beceriler" içinden de düzeltilebilir.
 
+## Beni izle
+- "beni izle" deyin. Ekranda "İzliyorum" kartı durur ve gördüğü adımlar yazılır.
+- İşi kendiniz yapın. "bitti" deyince adımlar listelenir; ardından bir ad söyleyin ("sabah notu" ya da "bunu sabah notu diye kaydet"). "vazgeç" her şeyi siler.
+- Kaydedilenler: açılan program, klasör ve dosyalar; basılan düğme, menü ve sekmelerin adları; yazdığınız alanın son metni; kısayollar. Ekran videosu alınmaz.
+- Kaydedilmeyenler: parola alanları, kart ve kimlik numarasına benzeyen metinler, parola programları, komut pencereleri, ATLAS'ın kendi pencereleri, sağ tık.
+- Tekrar çalışırken aynı adlı düğme bulunamazsa durur. Gönderme, silme, ödeme düğmeleri ve Enter tuşu onay ister.
+- Her seferinde değişecek metni Ayarlar'da {{ad}} diye değiştirin; çalışırken sorulur.
+- Sınırlar: en fazla 30 adım ve 10 dakika. Düğme adı vermeyen programlar ve yönetici pencereleri izlenemez.
+
 ## Görmek ve düzeltmek
 Ayarlar → Hafıza → "Beceriler":
 - "Adımlar": noktalı virgülle ayırıp Enter'a basın.
@@ -41,9 +53,11 @@ Ayarlar → Hafıza → "Beceriler":
 - "Unut": beceriyi siler.
 
 ## Neler adım olabilir
-Program ve sayfa açma, arama, dosya açma, ses ve medya, pencere, hatırlatma, görev, hava durumu, ekran görüntüsü, kaydırma gibi ATLAS'ın zaten anladığı cümleler. PowerShell ve CMD komutları da adım olur. Yazı yazma, tıklama, onay verme ve ayar değiştirme adım olamaz. Elle yaptıklarınız kaydedilmez.
+Program ve sayfa açma, arama, dosya açma, ses ve medya, pencere, hatırlatma, görev, hava durumu, ekran görüntüsü, kaydırma gibi ATLAS'ın zaten anladığı cümleler. PowerShell ve CMD komutları da adım olur. Yazı yazma ve tıklama adımları yalnız "beni izle" ile oluşur, cümleyle öğretilmez; onay verme ve ayar değiştirme adım olamaz. "beni izle" demediğiniz sürece elle yaptıklarınız kaydedilmez.
 
 ## Takılırsanız
+- "Kaydedecek bir şey görmedim": program düğme adı vermiyor olabilir, ya da yönetici olarak açık.
+- "… penceresinde … yok, durdum": düğmenin adı değişmiş ya da başka bir ekran açık; Ayarlar'da adımı düzeltin ya da yeniden gösterin.
 - "Kaydedecek yeni bir iş bulamadım": iş 15 dakikadan eski ya da elle yapılmış.
 - "Panoda metin yok": komutu yeniden kopyalayın.
 - "Komut hata verdi": kartın altındaki hata satırını ve ipucunu okuyun.

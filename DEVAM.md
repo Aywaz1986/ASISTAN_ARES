@@ -171,6 +171,12 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Yapılmadı: "güvenilir" işareti (3 başarıdan sonra sormadan çalışma) — açık soru, Murat cevaplamadı. Hata olunca AI ile düzeltme önerisi yok (yalnız sabit ipuçları; çıktı AI'a gitmez).
 - Murat'ın testi bekleniyor. H2 başarılı olmadan main'e alınmaz.
 
+### H3 "beni izle" durumu (2027-01-01)
+- Tasarım gösterildi; Murat: "H3 ü de hazırla, H1-H2-H3 testleri aynı anda yapılacak, main'e alma". Dal `dilim/10.3-beni-izle` (10.2'nin üstünde, 10.1 ve 10.2'yi içerir). main'e ALINMAZ.
+- `Hands/Watcher.cs` (fare/klavye kancaları + UIA), `Hands/Replay.cs` (aynı adlı düğmeyi bulma), `Service/Watched.cs` (adım biçimi, Recorder), `Service/WatchTasks.cs` (beni izle/bitti/vazgeç/ad, tekrar çalıştırma). Testler `WatchTests.cs`.
+- Gerçek ekranda sınanmadı (CI'da ekran yok): izleme ve tıklama/yazma tamamen Murat'ın testine bağlı.
+- Bilinen sınırlar: sağ tık, sürükle-bırak, win kısayolları yok; adı olmayan düğmeler kaydedilemez.
+
 ### H1 ilk test (2027-01-01 02:10 günlüğü), 10.1 dalında düzeltildi, yeniden test bekliyor
 - Günlük soruları canlı seste duyulmuyordu (ekrana yazılıp geçiyor ya da model aracı hiç çağırmıyor): artık sahibinin sözünden tanınıp yerel sesle okunur; yeni söyleyişler eklendi.
 - Kaydırma IntPtr hatası; alan boşaltma (`type_text clear`); kopyala/alana basma doğrulaması; klasör kısayolu açma; sekme yerine pencere ipucu; ayar adının Türkçesi; günlükte yalancı "yinelendi".

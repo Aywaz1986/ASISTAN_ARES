@@ -211,21 +211,24 @@ public sealed class Watcher : IDisposable
         var down = r.Message == 0x100; if (Modifier(r.Vk)) return;
         var h = Atlas.Hands.Win.GetForegroundWindow();
         if (Noted(h, out var w) is not { } app) return;
-        if (r.Win) return;
+        // Ctrl+Alt is ATLAS's own: opening its bar or answering it is not part of the job.
+        if (r.Win || r.Ctrl && r.Alt) return;
         var f = Focused();
         if (HandsService.Terminal(w.App)) { Tell("Komut penceresine yazılanları kaydetmiyorum; onun için komut adımı ekleyin."); return; }
         if (f is { Password: true }) { Tell("Parola alanına yazılanı kaydetmedim."); _field = null; return; }
         var key = KeyName(r.Vk); var editing = f is { Editable: true };
         // Inside a field these change its text, which is read as it is.
         var edit = editing && (r.Ctrl && !r.Alt && key is "a" or "c" or "v" or "x" or "z" or "y" or "backspace" or "delete" or "left" or "right" or "home" or "end" || !r.Ctrl && !r.Alt && key is "backspace" or "delete" or "home" or "end" or "left" or "right" or "up" or "down");
-        var command = !edit && (r.Ctrl || r.Alt || key is "enter" or "esc" || key is ['f', _, ..] || !editing && key == "delete");
+        // In a document Enter only starts a new line, which is read with the rest of the text.
+        var line = key == "enter" && !r.Ctrl && !r.Alt && f is { Editable: true, Document: true };
+        var command = !edit && !line && (r.Ctrl || r.Alt || key is "enter" or "esc" || key is ['f', _, ..] || !editing && key == "delete");
         if (r.Alt && key == "tab") return;
         if (command)
         {
             if (!down) return;
             if (key == "enter" && r.Shift && !r.Ctrl && editing) return;
             _field = null;
-            if (key == null || r.Ctrl && r.Alt) { Tell("Bazı kısayolları kaydedemiyorum."); return; }
+            if (key == null) { Tell("Bazı kısayolları kaydedemiyorum."); return; }
             _say(new Shortcut(app, (r.Ctrl ? "ctrl+" : "") + (r.Alt ? "alt+" : "") + (r.Shift && (r.Ctrl || r.Alt || key != "enter") ? "shift+" : "") + key));
             return;
         }
