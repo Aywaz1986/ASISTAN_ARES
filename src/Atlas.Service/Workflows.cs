@@ -40,18 +40,18 @@ public sealed partial class Workflows(Kernel k)
         var bare = t.TrimEnd('.', '!', '?');
         Intent Tr(string n, params (string, string)[] s) => new(n, "tr", s.ToDictionary(x => x.Item1, x => x.Item2));
         if (Skills().IsMatch(bare)) return Tr("workflow.list");
-        if (Capture().Match(bare) is { Success: true } kept) return Tr("workflow.capture", ("name", Norm(kept.Groups["n"].Value)));
-        if (Skill().Match(bare) is { Success: true } sk) { var which = Norm(sk.Groups["n"].Value); return sk.Groups["run"].Success ? Find(which) is { } f ? Tr("workflow.run", ("name", f.Name)) : Tr("workflow.show", ("name", which)) : Tr(sk.Groups["show"].Success ? "workflow.show" : sk.Groups["drop"].Success ? "workflow.forget" : "workflow.revert", ("name", Find(which)?.Name ?? which)); }
-        if (TeachTr().Match(bare) is { Success: true } taught) return Tr("workflow.save", ("name", Norm(taught.Groups["n"].Value)), ("steps", taught.Groups["s"].Value));
+        if (Capture().Match(bare) is { Success: true } kept) return Tr("workflow.capture", ("name", kept.Groups["n"].Value.Trim()));
+        if (Skill().Match(bare) is { Success: true } sk) { var which = sk.Groups["n"].Value.Trim(); return sk.Groups["run"].Success ? Find(which) is { } f ? Tr("workflow.run", ("name", f.Name)) : Tr("workflow.show", ("name", which)) : Tr(sk.Groups["show"].Success ? "workflow.show" : sk.Groups["drop"].Success ? "workflow.forget" : "workflow.revert", ("name", Find(which)?.Name ?? which)); }
+        if (TeachTr().Match(bare) is { Success: true } taught) return Tr("workflow.save", ("name", taught.Groups["n"].Value.Trim()), ("steps", taught.Groups["s"].Value));
         if (Teach().Match(t) is { Success: true } a) return I("workflow.save", ("name", Norm(a.Groups["n"].Value)), ("steps", a.Groups["s"].Value.TrimEnd('.', '!')));
         if (Drop().Match(t) is { Success: true } d) return I("workflow.forget", ("name", Norm(d.Groups["n"].Value))); if (Show().IsMatch(t)) return I("workflow.list");
         var n = Run().Match(t) is { Success: true } r ? Norm(r.Groups["n"].Value) : Norm(t); return n.Length <= 60 && Find(n) is { } saved ? I("workflow.run", ("name", saved.Name)) : null;
     }
 
-    Workflow Map(Core.Store.Row r) => new(r.Str("name"), Json.Read<string[]>(r.Str("body")), (int)r.Int("runs"), (int)r.Int("failures"), Json.Read<string[]>(r.Str("says")), r.Str("old").Length > 0);
+    Workflow Map(Core.Store.Row r) => new(r.Str("title") is { Length: > 0 } title ? title : r.Str("name"), Json.Read<string[]>(r.Str("body")), (int)r.Int("runs"), (int)r.Int("failures"), Json.Read<string[]>(r.Str("says")), r.Str("old").Length > 0);
     public List<Workflow> All() => k.Db.Query("SELECT * FROM workflows ORDER BY name", null, Map);
     /// <summary>By its name, or by one of the other ways the owner says it.</summary>
-    public Workflow? Find(string name) { var n = Norm(name); var all = All(); return all.FirstOrDefault(w => w.Name == n) ?? all.FirstOrDefault(w => w.Says.Any(x => Norm(x) == n)); }
+    public Workflow? Find(string name) { var n = Norm(name); var all = All(); return all.FirstOrDefault(w => Norm(w.Name) == n) ?? all.FirstOrDefault(w => w.Says.Any(x => Norm(x) == n)); }
 
     /// <summary>Returns the steps, or explains which part can't be used. Nothing is guessed.</summary>
     public (string[] Steps, string? Problem) Check(string name, string steps, bool turkish = false)
@@ -73,11 +73,11 @@ public sealed partial class Workflows(Kernel k)
     }
     static bool Reserved(string name) => Router.Read(name) is { Name: not "knowledge" } || Norm(name) is "yes" or "no" or "evet" or "hayır";
     /// <summary>What was there before is kept, once, so that a change can be taken back.</summary>
-    public void Save(string name, string[] steps) => k.Db.Exec("INSERT INTO workflows(id,name,body,updated) VALUES($id,$n,$b,$now) ON CONFLICT(name) DO UPDATE SET old=CASE WHEN body=$b THEN old ELSE body END, body=$b, updated=$now", new { id = Ids.New("wf"), n = Norm(name), b = Json.Write(steps), now = k.Clock.Now });
+    public void Save(string name, string[] steps) => k.Db.Exec("INSERT INTO workflows(id,name,body,updated,title) VALUES($id,$n,$b,$now,$t) ON CONFLICT(name) DO UPDATE SET old=CASE WHEN body=$b THEN old ELSE body END, body=$b, updated=$now", new { id = Ids.New("wf"), n = Norm(name), t = name.Trim(), b = Json.Write(steps), now = k.Clock.Now });
     /// <summary>Other ways of asking for a skill. One that already means something else is left out.</summary>
     public string[] Also(string name, IEnumerable<string> says)
     {
-        var kept = says.Select(Norm).Where(x => x.Length is >= 3 and <= 60 && !Reserved(x) && (Find(x) is not { } other || other.Name == Norm(name))).Distinct().Take(8).ToArray();
+        var kept = says.Select(Norm).Where(x => x.Length is >= 3 and <= 60 && !Reserved(x) && (Find(x) is not { } other || Norm(other.Name) == Norm(name))).Distinct().Take(8).ToArray();
         k.Db.Exec("UPDATE workflows SET says=$s WHERE name=$n", new { n = Norm(name), s = Json.Write(kept) }); return kept;
     }
     public bool Revert(string name) => k.Db.Exec("UPDATE workflows SET body=old, old=body, updated=$now WHERE name=$n AND old<>''", new { n = Norm(name), now = k.Clock.Now }) > 0;

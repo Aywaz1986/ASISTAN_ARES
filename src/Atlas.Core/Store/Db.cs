@@ -174,6 +174,8 @@ static class Schema
         """
         ALTER TABLE workflows ADD COLUMN says TEXT NOT NULL DEFAULT '[]';
         ALTER TABLE workflows ADD COLUMN old TEXT NOT NULL DEFAULT '';
+        -- The name as the owner said it; `name` is the folded form it is found by.
+        ALTER TABLE workflows ADD COLUMN title TEXT NOT NULL DEFAULT '';
         """,
     ];
 }
