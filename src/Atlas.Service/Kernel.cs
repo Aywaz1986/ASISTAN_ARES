@@ -61,6 +61,10 @@ public sealed class Kernel : IDisposable
     public Func<string?> Clipboard = Commands.Clipboard;
     /// <summary>Whether ATLAS itself runs as administrator, in which case it runs no commands at all.</summary>
     public Func<bool> Elevated = () => Environment.IsPrivilegedProcess;
+    /// <summary>What reports the owner's own actions after “beni izle”. Tests put their own here.</summary>
+    public Func<Action<Observed>, IDisposable?> Watch = Watcher.Start;
+    /// <summary>How long a watched step waits for its window and button to show up.</summary>
+    public TimeSpan UiWait = TimeSpan.FromSeconds(10);
     public Reminders Reminders { get; }
     /// <summary>What was asked and done, and how to find it again.</summary>
     public Diary Diary { get; }
@@ -138,5 +142,5 @@ public sealed class Kernel : IDisposable
         return _calls.TryGetValue(method, out var f) ? await f(a) : throw new KeyNotFoundException($"Unknown request “{method}”.");
     }
 
-    public void Dispose() { Pipe.Dispose(); Local.Dispose(); Recall.Dispose(); Db.Dispose(); }
+    public void Dispose() { Assistant.DropWatch(); Pipe.Dispose(); Local.Dispose(); Recall.Dispose(); Db.Dispose(); }
 }

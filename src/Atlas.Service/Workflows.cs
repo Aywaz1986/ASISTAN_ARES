@@ -28,6 +28,8 @@ public sealed partial class Workflows(Kernel k)
     [GeneratedRegex(@"^(?:becerilerim(?:i (?:göster|goster|say|oku|listele))?|hangi becerilerim var|becerileri (?:göster|goster|listele))$", RegexOptions.IgnoreCase)] private static partial Regex Skills();
     [GeneratedRegex(@"\s*[,;]\s*(?:(?:ve )?(?:daha )?sonra |ardından |ardindan )?|\s+(?:ve sonra|daha sonra|ardından|ardindan|(?<!(?:dakika|saat|gün|gun|saniye|hafta) )sonra)\s+", RegexOptions.IgnoreCase)] private static partial Regex SplitTr();
 
+    [GeneratedRegex(@"^(?:beni (?:izle|takip et)|beni izlemeye başla|izlemeye başla|şunu (?:izle|öğren)|yaptığımı (?:izle|öğren))$", RegexOptions.IgnoreCase)] private static partial Regex Watch();
+
     /// <summary>A sentence that is teaching a skill; it is heard to the end before anything is done about it.</summary>
     public static bool Teaching(string text) => TeachTr().IsMatch(Router.Strip(text).TrimEnd('.', '!', '?')) || Commands.Read(Router.Strip(text)) != null;
 
@@ -41,6 +43,7 @@ public sealed partial class Workflows(Kernel k)
         Intent Tr(string n, params (string, string)[] s) => new(n, "tr", s.ToDictionary(x => x.Item1, x => x.Item2));
         // A command keeps every mark it came with; a sentence teaching a skill is not itself a command to run.
         if (!TeachTr().IsMatch(bare) && Commands.Read(t) is { } run) return Tr("command.run", ("shell", run.Cmd ? "cmd" : "powershell"), ("folder", run.Folder ?? ""), ("text", run.Text));
+        if (Watch().IsMatch(bare)) return Tr("watch.start");
         if (Skills().IsMatch(bare)) return Tr("workflow.list");
         if (Capture().Match(bare) is { Success: true } kept) return Tr("workflow.capture", ("name", kept.Groups["n"].Value.Trim()));
         if (Skill().Match(bare) is { Success: true } sk) { var which = sk.Groups["n"].Value.Trim(); return sk.Groups["run"].Success ? Find(which) is { } f ? Tr("workflow.run", ("name", f.Name)) : Tr("workflow.show", ("name", which)) : Tr(sk.Groups["show"].Success ? "workflow.show" : sk.Groups["drop"].Success ? "workflow.forget" : "workflow.revert", ("name", Find(which)?.Name ?? which)); }
@@ -61,16 +64,20 @@ public sealed partial class Workflows(Kernel k)
         // A command has commas and semicolons of its own: from where it starts, the rest is one step.
         var at = CommandAt().Match(steps); var before = at.Success ? steps[..at.Index] : steps;
         var s = (turkish ? SplitTr() : Split()).Split(before).Select(x => x.Trim()).Where(x => x.Length > 0 && x.ToLowerInvariant() is not ("sonra" or "ve sonra" or "ardından")).SelectMany(x => turkish ? Router.Several(x) ?? [x] : [x]).ToList();
+        // Clicking and typing are learned by watching (or changed in settings), never taught in a sentence.
+        if (s.Any(x => WatchedStep.Parse(x) != null)) return ([.. s], turkish ? "Tıklama ve yazma adımları cümleyle öğretilmez; “beni izle” deyip işi yapın." : "Clicking and typing are learned by watching, not taught in a sentence.");
         if (at.Success) { var rest = steps[at.Index..].Trim(); s.Add(Commands.Parse(rest)?.Step ?? rest); } // written one way, however it was said
         return ([.. s], Check(name, [.. s], turkish));
     }
     public string? Check(string name, string[] s, bool turkish)
     {
         if (Reserved(name)) return turkish ? $"“{name}” benim için zaten bir anlama geliyor. Başka bir ad seçin." : $"“{name}” already means something to me. Pick another phrase.";
-        if (s.Length is 0 or > 10) return turkish ? "Bir ile on arasında adım verin." : "Give me between one and ten steps.";
+        var most = s.Any(x => WatchedStep.Parse(x) != null) ? WatchedStep.Most : 10;
+        if (s.Length == 0 || s.Length > most) return turkish ? $"Bir ile {(most == 10 ? "on" : most.ToString())} arasında adım verin." : $"Give me between one and {(most == 10 ? "ten" : most.ToString())} steps.";
         foreach (var step in s)
         {
             if (Commands.Parse(step) is { } command) { if (Commands.Refusal(command.Text) is { } no) return no; continue; }
+            if (WatchedStep.Parse(step) is { } watched) { if (watched.Refusal is { } not) return not; continue; }
             var x = Value().Replace(step, "x"); // a value asked for at run time stands in as a word
             var i = Router.Read(x);
             if (i == null) return turkish ? $"“{x}” adımını anlamadım. Bana her zaman söylediğiniz gibi söyleyin." : $"I don't understand the step “{x}”. Word it the way you'd normally ask me.";

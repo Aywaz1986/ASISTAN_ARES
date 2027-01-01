@@ -28,7 +28,7 @@ public interface IPointer { int Move(int x, int y); void Press(); void Scroll(in
 /// </summary>
 public sealed partial class HandsService(IPointer? pointer = null)
 {
-    static readonly int[] Pressable = [UIA_ControlTypeIds.UIA_ButtonControlTypeId, UIA_ControlTypeIds.UIA_HyperlinkControlTypeId, UIA_ControlTypeIds.UIA_MenuItemControlTypeId, UIA_ControlTypeIds.UIA_TabItemControlTypeId, UIA_ControlTypeIds.UIA_CheckBoxControlTypeId, UIA_ControlTypeIds.UIA_RadioButtonControlTypeId, UIA_ControlTypeIds.UIA_ListItemControlTypeId, UIA_ControlTypeIds.UIA_ComboBoxControlTypeId, UIA_ControlTypeIds.UIA_SplitButtonControlTypeId, UIA_ControlTypeIds.UIA_TreeItemControlTypeId, UIA_ControlTypeIds.UIA_EditControlTypeId, UIA_ControlTypeIds.UIA_DocumentControlTypeId, UIA_ControlTypeIds.UIA_DataItemControlTypeId];
+    internal static readonly int[] Pressable = [UIA_ControlTypeIds.UIA_ButtonControlTypeId, UIA_ControlTypeIds.UIA_HyperlinkControlTypeId, UIA_ControlTypeIds.UIA_MenuItemControlTypeId, UIA_ControlTypeIds.UIA_TabItemControlTypeId, UIA_ControlTypeIds.UIA_CheckBoxControlTypeId, UIA_ControlTypeIds.UIA_RadioButtonControlTypeId, UIA_ControlTypeIds.UIA_ListItemControlTypeId, UIA_ControlTypeIds.UIA_ComboBoxControlTypeId, UIA_ControlTypeIds.UIA_SplitButtonControlTypeId, UIA_ControlTypeIds.UIA_TreeItemControlTypeId, UIA_ControlTypeIds.UIA_EditControlTypeId, UIA_ControlTypeIds.UIA_DocumentControlTypeId, UIA_ControlTypeIds.UIA_DataItemControlTypeId];
     /// <summary>Programs whose job is guarding something. ATLAS points at them but never presses.</summary>
     static readonly string[] Protected = ["consent", "credentialuibroker", "logonui", "1password", "bitwarden", "keepass", "keepassxc", "windowssecurity", "sechealthui", "easyanticheat", "beservice", "vgtray", "lockapp"];
     static readonly SemaphoreSlim One = new(1);
@@ -162,7 +162,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return new(true, $"{t.Name} is here.", true, new { t.Name, t.Kind, t.X, t.Y, t.W, t.H, found = t.Method });
     }
 
-    public async Task<Outcome> Type(string text, string? field = null, nint window = 0, CancellationToken c = default)
+    public async Task<Outcome> Type(string text, string? field = null, nint window = 0, CancellationToken c = default, bool replace = false)
     {
         await One.WaitAsync(c);
         try
@@ -182,7 +182,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
             }
             var was = Value(el); var last = Win.LastInput();
             // What an earlier search left behind would spoil this one.
-            if (search && !string.IsNullOrWhiteSpace(was)) { Win.SendInput(4, [Vk(0x11, false), Vk(0x41, false), Vk(0x41, true), Vk(0x11, true)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(60, c); }
+            if ((search || replace && (el.CurrentControlType == UIA_ControlTypeIds.UIA_EditControlTypeId || el.CurrentControlType == UIA_ControlTypeIds.UIA_ComboBoxControlTypeId)) && !string.IsNullOrWhiteSpace(was)) { Win.SendInput(4, [Vk(0x11, false), Vk(0x41, false), Vk(0x41, true), Vk(0x11, true)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(60, c); }
             foreach (var part in text.Chunk(24))
             {
                 c.ThrowIfCancellationRequested();

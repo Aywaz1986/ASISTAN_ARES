@@ -172,7 +172,7 @@ sealed partial class Window_ : Window
             async Task Change(object what) { var r = await Call("workflows.save", what); Say?.Invoke(r.Bool("ok") == true ? L.T("Saved.") : r.Str("problem")!); await Go("Memory"); }
             Put(Row(n, L.F("Ran {0} times, stopped {1} times.", w.Num("runs") ?? 0, w.Num("failures") ?? 0), Do(L.T("Forget"), async () => { await Call("workflows.forget", new { name = n }); await Go("Memory"); }, Mist)));
             var steps = w.GetProperty("steps").EnumerateArray().Select(x => x.ToString()).ToArray();
-            if (!steps.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^(komut|cmd|powershell)\b.*?:", System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
+            if (!steps.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^(komut|cmd|powershell|program|klasör|dosya|bas|tuş|yaz|ekle)\b.*?:", System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
                 Put(Row(L.T("Steps"), L.T("In order, separated by semicolons. Press Enter to save."), Field(L.T("Steps") + " " + n, Joined("steps"), v => Change(new { name = n, steps = v }), 420)));
             else
             {

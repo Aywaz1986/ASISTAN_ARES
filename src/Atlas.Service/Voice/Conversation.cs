@@ -414,12 +414,12 @@ public sealed class Conversation : IVoice, IDisposable
     {
         Agreed();
         // Asking about the diary is answered here, from the owner's own words, and read out by the voice on this PC.
-        if (!_eye && _heard.Length > 0 && (Router.Read(_heard.Trim()) is { } d && d.Name.StartsWith("diary.", StringComparison.Ordinal) ? d : Workflows.Teaching(_heard.Trim()) || k.Assistant.Asking ? null : k.Assistant.Skill(_heard.Trim())) != null)
+        if (!_eye && _heard.Length > 0 && (Router.Read(_heard.Trim()) is { } d && d.Name.StartsWith("diary.", StringComparison.Ordinal) ? d : Workflows.Teaching(_heard.Trim()) || k.Assistant.Asking || k.Assistant.Naming ? null : k.Assistant.Skill(_heard.Trim())) != null)
         {
             _eye = _diary = true; _out.Cut(); Answered(_heard.Trim());
         }
         // Teaching a skill is heard to the end first; meanwhile the online voice must not start doing the steps itself.
-        if (!_eye && _heard.Length > 0 && (Workflows.Teaching(_heard.Trim()) || k.Assistant.Asking && Router.Read(_heard.Trim())?.Name is not ("stop" or "app.quit" or "approve" or "decline"))) { _eye = _teach = true; _out.Cut(); }
+        if (!_eye && _heard.Length > 0 && (Workflows.Teaching(_heard.Trim()) || (k.Assistant.Asking || k.Assistant.Naming) && Router.Read(_heard.Trim())?.Name is not ("stop" or "app.quit" or "approve" or "decline"))) { _eye = _teach = true; _out.Cut(); }
         if (_heard.Length == 0 || Sharingan.Asked(Router.Strip(_heard)) is not { } on || _eye && on == k.Assistant.Mangekyo) return; _eye = true; _out.Cut(); k.Assistant.Eye(on); Set(Talk.Listening);
     }
     /// <summary>Runs what the owner said here and reads the answer with this PC's voice.</summary>

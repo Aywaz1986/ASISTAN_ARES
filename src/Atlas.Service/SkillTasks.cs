@@ -15,7 +15,7 @@ public sealed partial class Assistant
     volatile bool _command;
 
     /// <summary>The skill command in a sentence, if it is one.</summary>
-    public Intent? Skill(string text) => k.Workflows.Read(text);
+    public Intent? Skill(string text) => WatchSaid(text) ?? k.Workflows.Read(text);
 
     // ------------------------------------------------------------------ commands
 
@@ -150,7 +150,7 @@ public sealed partial class Assistant
             return await SaveSkill(name, steps, k.Workflows.Check(name, steps, true), text, "tr", c);
         }
         if (k.Workflows.Find(name) is not { } skill) return Plain($"“{name}” adında bir beceri yok. “becerilerim” derseniz hepsini sayarım.", false);
-        _private = skill.Steps.Any(x => Commands.Parse(x) != null);
+        _private = skill.Steps.Any(x => Commands.Parse(x) != null || WatchedStep.Parse(x) != null);
         if (i.Name == "workflow.revert") return k.Workflows.Revert(skill.Name) ? Plain($"“{skill.Name}” becerisini bir önceki haline döndürdüm.") : Plain($"“{skill.Name}” becerisinin eski bir hali yok.", false);
         var also = skill.Says.Length > 0 ? $" Bunu şöyle de söyleyebilirsiniz: {string.Join(", ", skill.Says)}." : "";
         var ran = skill.Runs == 0 ? " Henüz çalıştırılmadı." : $" {skill.Runs} kez çalıştı, {skill.Failures} kez takıldı.";
