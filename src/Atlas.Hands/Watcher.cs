@@ -231,7 +231,7 @@ public sealed class Watcher : IDisposable
         }
         if (key is "tab") { _field = null; return; }
         if (!editing) return;
-        var x = f!.Value;
+        var x = f!;
         if (down)
         {
             if (_field is not { } now || now.Id != x.Id) _field = (x.Id, app, x.Name, x.Document, _before is { } b && b.Id == x.Id ? b.Value ?? "" : x.Document ? Text(x.Element) ?? "" : "");
@@ -282,7 +282,7 @@ public sealed class Watcher : IDisposable
             {
                 dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
                 var shown = new List<string>();
-                foreach (dynamic w in shell.Windows()) if (w != null && (nint)(long)w.HWND == h) shown.Add((string)w.Document.Folder.Self.Path);
+                foreach (dynamic w in shell.Windows()) if (w != null && (nint)(long)w!.HWND == h) shown.Add((string)w!.Document.Folder.Self.Path);
                 // With several tabs the title names the one that is shown.
                 found = shown.Count == 1 ? shown[0] : shown.FirstOrDefault(p => title.StartsWith(Path.GetFileName(p.TrimEnd('\\')), StringComparison.OrdinalIgnoreCase));
             }
