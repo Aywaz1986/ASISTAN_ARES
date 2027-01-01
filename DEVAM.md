@@ -211,6 +211,7 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - 3.5 testinde eklenenler (main'de): silinen görevi geri getirme (`task.restore`), canlı sese `undo`, `task_restore`, `timers` araçları; ses seviyesi artık Windows'a doğrudan, ayrı iş parçacığında gidiyor (`Hands/Daily.cs` `Sound`).
 
 ## Bekleyen istekler
+- Kiwix bilgi deposu (2027-01-01, Murat): EN SON hazırlanacak (plan da o zaman; önce tasarım, kod yok). Yalnız Wikipedia değil, Kiwix arşivindeki bütün kütüphaneler. Ayarlar'da "Çevrimdışı" alanı: kütüphaneleri ara, indir, güncelle; ATLAS bunlardan cevap versin. Ön not (sohbette söylendi): kiwix-desktop yerine kiwix-tools'taki `kiwix-serve` (GPLv3, ayrı program olarak indirilir), yalnız 127.0.0.1; kütüphane kataloğu ve boyutlar o sırada araştırılacak.
 - H2b ek istek (2027-01-01, Murat): kopyalanan komut PowerShell/CMD'de, gerekiyorsa klasöre giderek. Murat "H2b'yi uygula" dedi; H2b dalında kodlandı (aşağıda "H2b durumu").
 - PowerToys (2026-12-29, Murat): sistem oturduktan sonra güçlendirme için PowerToys özellikleri ATLAS'a mümkün olan en güçlü düzeyde entegre edilecek; önce plan/tasarım. Ön taslak: üstte tut, uyanık tut, ekrandan metin/renk, toplu yeniden adlandırma, FancyZones ve Image Resizer komut satırı (0.97+). MIT lisansı, atıf gerekir.
 - Hata (2026-12-24, Murat): "Windows wouldn't let me bring Chrome forward". `Hands/Win.cs` `Focus` güçlendirildi (1.1 dalı); Murat'ın testi bekleniyor. Başka Windows erişim hatası çıkarsa mesajı buraya yazılacak.
