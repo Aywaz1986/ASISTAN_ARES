@@ -171,7 +171,14 @@ sealed partial class Window_ : Window
             var n = w.Str("name")!; string Joined(string of) => string.Join("; ", w.GetProperty(of).EnumerateArray().Select(x => x.ToString()));
             async Task Change(object what) { var r = await Call("workflows.save", what); Say?.Invoke(r.Bool("ok") == true ? L.T("Saved.") : r.Str("problem")!); await Go("Memory"); }
             Put(Row(n, L.F("Ran {0} times, stopped {1} times.", w.Num("runs") ?? 0, w.Num("failures") ?? 0), Do(L.T("Forget"), async () => { await Call("workflows.forget", new { name = n }); await Go("Memory"); }, Mist)));
-            Put(Row(L.T("Steps"), L.T("In order, separated by semicolons. Press Enter to save."), Field(L.T("Steps") + " " + n, Joined("steps"), v => Change(new { name = n, steps = v }), 420)));
+            var steps = w.GetProperty("steps").EnumerateArray().Select(x => x.ToString()).ToArray();
+            if (!steps.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^(komut|cmd|powershell)\b.*?:", System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
+                Put(Row(L.T("Steps"), L.T("In order, separated by semicolons. Press Enter to save."), Field(L.T("Steps") + " " + n, Joined("steps"), v => Change(new { name = n, steps = v }), 420)));
+            else
+            {
+                for (var at = 0; at < steps.Length; at++) { var mine = at; Put(Row($"{L.T("Step")} {at + 1}", at == 0 ? L.T("Press Enter to save. Empty it to remove the step.") : null, Field($"{L.T("Step")} {at + 1} {n}", steps[at], v => Change(new { name = n, list = steps.Select((x, j) => j == mine ? v : x).ToArray() }), 420))); }
+                Put(Row(L.T("Add a step"), null, Field(L.T("Add a step") + " " + n, "", async v => { if (v.Trim().Length > 0) await Change(new { name = n, list = steps.Append(v).ToArray() }); }, 420)));
+            }
             Put(Row(L.T("Also say"), L.T("Other ways to ask for it, separated by semicolons."), Field(L.T("Also say") + " " + n, Joined("says"), v => Change(new { name = n, says = v }), 420)));
             if (w.Bool("canRevert") == true) Put(Do(L.T("Put back the way it was"), async () => { await Call("workflows.revert", new { name = n }); await Go("Memory"); }, Mist).Gap(t: 4));
         }

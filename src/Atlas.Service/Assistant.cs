@@ -89,14 +89,20 @@ public sealed partial class Assistant(Kernel k)
         var said = via != "screen"; var letter = Router.Letter(text); if (letter != null) lang = "tr";
         // A sentence about the company account is kept from every AI, whatever the settings say.
         var company = (letter ?? Router.Read(text))?.Name.StartsWith("work.", StringComparison.Ordinal) == true;
+        // A command may hold names, paths or keys: it is not given to an online AI later as part of the conversation.
+        var command = said && via != "phone" && Commands.Read(Router.Strip(text)) != null;
         // What a message says stays out of the trace, and out of what an online AI is later given as the conversation.
         if (said) Journal.Owner(via, company ? "(şirket komutu, içerik yazılmaz)" : letter == null ? text : "(mail komutu, içerik yazılmaz)");
-        if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text = company ? "(şirket komutu)" : letter != null && CloudMind.Away(k.Settings) ? "(mail komutu)" : text, lang, via });
+        if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text = company ? "(şirket komutu)" : command ? "(bilgisayar komutu)" : letter != null && CloudMind.Away(k.Settings) ? "(mail komutu)" : text, lang, via });
         // With the explainer open, "next tab" or a tab's name means that window.
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
-        var i = letter ?? k.Workflows.Read(text); var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
+        var i = letter ?? k.Workflows.Read(text); if (i?.Name == "command.run" && (!said || via == "phone")) i = null; var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
         if (i?.Name is not ("stop" or "app.quit") && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
+        // The value a skill asked for is whatever the owner says next, unless they stop or answer a card.
+        if (said && Asking && via != "phone" && i?.Name is not ("stop" or "app.quit") && !(i?.Name is "approve" or "decline" && k.Guardian.Pending().Count > 0)) i = new("workflow.value", "tr", []);
+        if (i?.Name is "stop") _asking = null;
+        if (i?.Name == "workflow.value") many = null;
         // Closing needs no turn and no AI. The answer goes out first, then both programs end.
         if (i?.Name == "app.quit") { Interrupt(); Quit(via); return new(lang == "tr" ? "Kapanıyorum." : "Closing.", null, lang, "app.quit", Ms: w.Elapsed.TotalMilliseconds); }
         // Stopping must never wait its turn.
@@ -112,7 +118,7 @@ public sealed partial class Assistant(Kernel k)
             catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or ArgumentException or UnauthorizedAccessException or IOException) { Log.Error("ask", e); var plain = i?.Lang == "tr" ? Atlas.Core.Replies.Turkish(Plainly(e, lang)) : Plainly(e, lang); r = new(plain, Note(plain, "warn"), lang); k.Sound("error"); }
             catch (Exception e) { Log.Error("ask", e); var why = i?.Lang == "tr" ? $"Bunu yaparken bir hata oldu: {e.GetType().Name}: {e.Message}" : $"Something went wrong doing that: {e.GetType().Name}: {e.Message}"; r = new(why, Note(why, "warn"), lang); k.Sound("error"); }
             // Only what the owner asked for in so many words, and what worked, can later be saved as a skill.
-            if (said && r.Ok && r.Approval == null) { if (many != null) foreach (var part in many) Done(part); else if (i != null && !company && letter == null) Done(Router.Strip(text)); }
+            if (said && r.Ok && r.Approval == null) { if (many != null) foreach (var part in many) Done(part); else if (i != null && !company && letter == null && i.Name is not ("command.run" or "workflow.value")) Done(Router.Strip(text)); }
             _command = false;
             if (lang == "tr") r = InTurkish(r);
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private, Company = _company };
@@ -225,14 +231,20 @@ public sealed partial class Assistant(Kernel k)
         if (a == null) return new(L(lang, "There's nothing waiting for approval.", "Approval ke liye kuch pending nahi hai.", "स्वीकृति के लिए कुछ बाकी नहीं है।"));
         if (!yes) { _resume.TryRemove(id, out _); Ended(id, "onaylanmadı", false); _rest = null; Answered(a, false, false, ""); return new(L(lang, "Understood. I won't.", "Theek hai, nahi karunga.", "ठीक है, नहीं करूँगा।")); }
         if (!_resume.TryRemove(id, out var go)) return new(L(lang, "That approval is from before I restarted, so please ask me again.", "Main restart hua tha, please dobara boliye.", "मैं दोबारा शुरू हुआ था, कृपया फिर से कहिए।"));
-        var o = await go(id); Ended(id, o.Ok ? "onaylandı ve yapıldı" : "onaylandı ama olmadı", o.Ok); k.Sound(o is { Ok: true, Verified: true } ? "done" : o.Ok ? "tick" : "error"); Answered(a, true, o.Ok, o.Message); if (o.Ok && _rest is { } rest && rest.Approval == id) { _rest = null; return await Steps(rest.Name, rest.Left, rest.Done, lang, k.Guardian.Stop, rest.All); }
-        return new(o.Message, Note(o.Message, o.Ok ? "good" : "warn"));
+        var o = await go(id); var shell = a.Capability == ShellCapability; Ended(id, o.Ok ? "onaylandı ve yapıldı" : "onaylandı ama olmadı", o.Ok); k.Sound(o is { Ok: true, Verified: true } ? "done" : o.Ok ? "tick" : "error"); Answered(a, true, o.Ok, o.Message); if (o.Ok && _rest is { } rest && rest.Approval == id)
+        {
+            _rest = null; var then = await Steps(rest.Name, rest.Left, rest.Done, lang, k.Guardian.Stop, rest.All);
+            // What the command printed stays on screen above what came after it.
+            return shell && then.Approval == null ? then with { Text = o.Message + "\n" + then.Text, Scene = Note(o.Message, "good", 60) } : then;
+        }
+        if (!o.Ok && _rest is { } stopped && stopped.Approval == id) { _rest = null; if (stopped.Name != null) k.Workflows.Ran(stopped.Name, false); }
+        return new(o.Message, Note(o.Message, o.Ok ? "good" : "warn", shell ? 60 : 8), Ok: o.Ok);
     }
 
     /// <summary>After an answer: the next waiting question comes up, and the voice that asked is told how it ended so it can carry on.</summary>
     void Answered(Approval a, bool yes, bool ok, string result)
     {
-        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [Card(next.Id, next.Summary + "?", next.Reason, _sites.GetValueOrDefault(next.Id), next.Capability)], null, 90)); }
+        if (k.Guardian.Pending().LastOrDefault() is { } next) { _lastPending = next.Id; k.Show(new("notice", [Card(next.Id, next.Summary + "?", next.Capability == ShellCapability ? Shown(next.Args) : next.Reason, _sites.GetValueOrDefault(next.Id), next.Capability)], null, 90)); }
         if (a.Origin == Origin.Model) k.Voice?.Settled(a.Summary, yes, ok, result);
     }
 
@@ -251,7 +263,13 @@ public sealed partial class Assistant(Kernel k)
         for (var n = 0; n < steps.Length; n++)
         {
             var at = all.Length - steps.Length + n; if (all.Length > 1) k.Steps(head, items, at); else k.Core("open", steps[n]); Reply r;
-            try { c.ThrowIfCancellationRequested(); var i = Spoken(Router.Read(steps[n])); r = i == null ? new Reply("I no longer understand that step.", Ok: false) : await Fast(i, steps[n], c); c.ThrowIfCancellationRequested(); }
+            try
+            {
+                c.ThrowIfCancellationRequested();
+                if (name != null && Commands.Parse(steps[n]) is { } command) r = await RunCommand(command, steps[n], c);
+                else { var i = Spoken(Router.Read(steps[n])); r = i == null ? new Reply("I no longer understand that step.", Ok: false) : await Fast(i, steps[n], c); }
+                c.ThrowIfCancellationRequested();
+            }
             catch (OperationCanceledException) { _left = (name, steps[n..], all); k.Steps(head, items, at, "stopped"); throw; }
             if (r.Approval is { } id) { _rest = (name, steps[(n + 1)..], done + n + 1, id, all); return r; }
             if (!r.Ok)
@@ -408,7 +426,9 @@ public sealed partial class Assistant(Kernel k)
                 var name = i["name"]!; var (steps, wrong) = k.Workflows.Check(name, i["steps"]!, g == "tr"); return await SaveSkill(name, steps, wrong, text, g, c);
             }
             case "workflow.capture" or "workflow.show" or "workflow.revert": return await SkillCommand(i, text, g, c);
-            case "workflow.run": return await Steps(i["name"]!, k.Workflows.Find(i["name"]!)!.Steps, 0, g, c);
+            case "workflow.run": return await RunSkill(i["name"]!, k.Workflows.Find(i["name"]!)!.Steps, g, c);
+            case "workflow.value": return await GiveValue(text, c);
+            case "command.run": return await RunCommand(new(i["shell"] == "cmd", i["folder"] is { Length: > 0 } dir ? dir : null, i["text"] ?? ""), text, c);
             case "workflow.forget" when g == "tr": { var gone = k.Workflows.Forget(i["name"]!); var t = gone ? $"“{i["name"]}” becerisini sildim." : $"“{i["name"]}” adında bir beceri yok."; return new(t, Note(t), "tr", Ok: gone); }
             case "workflow.list" when g == "tr": return SkillList();
             case "workflow.forget": return k.Workflows.Forget(i["name"]!) ? Say("Forgotten.", "Hata diya.", "हटा दिया।") : Say($"I don't have one called “{i["name"]}”.", "Aisa koi workflow nahi hai.", "ऐसा कोई वर्कफ़्लो नहीं है।");

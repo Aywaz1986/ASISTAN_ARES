@@ -106,7 +106,9 @@ public sealed class Host : IDisposable
         {
             var name = a.Str("name")!; if (k.Workflows.Find(name) is not { } w) return Task.FromResult<object?>(new { ok = false, problem = "Bu beceri artık yok." });
             static string[] Parts(string s) => s.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (a.Str("steps") is { } steps) { var s = Parts(steps); if (k.Workflows.Check(w.Name, s, true) is { } wrong) return Task.FromResult<object?>(new { ok = false, problem = wrong }); k.Workflows.Save(w.Name, s); }
+            // One step at a time, for skills whose commands have semicolons of their own. An emptied one is removed.
+            var list = a.TryGetProperty("list", out var l) ? l.EnumerateArray().Select(x => x.GetString()!.Trim()).Where(x => x.Length > 0).ToArray() : a.Str("steps") is { } line ? Workflows.Parts(line) : null;
+            if (list is { } s) { if (k.Workflows.Check(w.Name, s, true) is { } wrong) return Task.FromResult<object?>(new { ok = false, problem = wrong }); k.Workflows.Save(w.Name, s); }
             if (a.Str("says") is { } says) k.Workflows.Also(w.Name, Parts(says));
             return Task.FromResult<object?>(new { ok = true, problem = "" });
         });

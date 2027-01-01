@@ -57,6 +57,10 @@ public sealed class Kernel : IDisposable
     public IVoice? Voice { get; set; }
     public Chats Chats { get; }
     public Workflows Workflows { get; }
+    /// <summary>What a command is read from when none is said. Tests put their own here.</summary>
+    public Func<string?> Clipboard = Commands.Clipboard;
+    /// <summary>Whether ATLAS itself runs as administrator, in which case it runs no commands at all.</summary>
+    public Func<bool> Elevated = () => Environment.IsPrivilegedProcess;
     public Reminders Reminders { get; }
     /// <summary>What was asked and done, and how to find it again.</summary>
     public Diary Diary { get; }

@@ -18,7 +18,7 @@ public static partial class L
         ["Skills"] = "Beceriler",
         ["No skills yet. Have me do something, then say “bunu … diye kaydet”."] = "Henüz beceri yok. Bana bir iş yaptırın, sonra “bunu … diye kaydet” deyin.",
         ["Ran {0} times, stopped {1} times."] = "{0} kez çalıştı, {1} kez takıldı.",
-        ["Steps"] = "Adımlar",
+        ["Steps"] = "Adımlar", ["Step"] = "Adım", ["Add a step"] = "Adım ekle", ["Press Enter to save. Empty it to remove the step."] = "Kaydetmek için Enter'a basın. Boşaltırsanız adım silinir.",
         ["In order, separated by semicolons. Press Enter to save."] = "Sırayla, noktalı virgülle ayırın. Kaydetmek için Enter'a basın.",
         ["Also say"] = "Şöyle de söylenir",
         ["Other ways to ask for it, separated by semicolons."] = "Bu beceriyi istemenin başka yolları; noktalı virgülle ayırın.",

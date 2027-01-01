@@ -405,7 +405,7 @@ public sealed class Conversation : IVoice, IDisposable
     }
 
     /// <summary>What the model may relay. Anything that decides or grants comes from the owner's own transcript below, never from the model.</summary>
-    static bool Relay(string s) => Assistant.Answering(s) == null && Router.Read(s) is { } i && i.Name is not ("approve" or "decline" or "diary.off" or "diary.on" or "diary.forget" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
+    static bool Relay(string s) => Assistant.Answering(s) == null && Commands.Read(Router.Strip(s)) == null && Router.Read(s) is { } i && i.Name is not ("approve" or "decline" or "diary.off" or "diary.on" or "diary.forget" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
     /// <summary>A click, key or typing order is run from the owner's own transcript, and only when the model passes on that same order.</summary>
     string? Own(string relayed) { var h = _heard.Trim(); return Router.Read(h) is { Name: "click" or "pick" or "type" or "keys" or "window" or "scroll" or "look" } i && Router.Read(relayed)?.Name == i.Name ? h : null; }
     /// <summary>The Sharingan answers to the owner's own words at once. Whatever the model was about to say is dropped: their recording speaks instead.</summary>
@@ -414,12 +414,12 @@ public sealed class Conversation : IVoice, IDisposable
     {
         Agreed();
         // Asking about the diary is answered here, from the owner's own words, and read out by the voice on this PC.
-        if (!_eye && _heard.Length > 0 && (Router.Read(_heard.Trim()) is { } d && d.Name.StartsWith("diary.", StringComparison.Ordinal) ? d : Workflows.Teaching(_heard.Trim()) ? null : k.Assistant.Skill(_heard.Trim())) != null)
+        if (!_eye && _heard.Length > 0 && (Router.Read(_heard.Trim()) is { } d && d.Name.StartsWith("diary.", StringComparison.Ordinal) ? d : Workflows.Teaching(_heard.Trim()) || k.Assistant.Asking ? null : k.Assistant.Skill(_heard.Trim())) != null)
         {
             _eye = _diary = true; _out.Cut(); Answered(_heard.Trim());
         }
         // Teaching a skill is heard to the end first; meanwhile the online voice must not start doing the steps itself.
-        if (!_eye && _heard.Length > 0 && Workflows.Teaching(_heard.Trim())) { _eye = _teach = true; _out.Cut(); }
+        if (!_eye && _heard.Length > 0 && (Workflows.Teaching(_heard.Trim()) || k.Assistant.Asking && Router.Read(_heard.Trim())?.Name is not ("stop" or "app.quit" or "approve" or "decline"))) { _eye = _teach = true; _out.Cut(); }
         if (_heard.Length == 0 || Sharingan.Asked(Router.Strip(_heard)) is not { } on || _eye && on == k.Assistant.Mangekyo) return; _eye = true; _out.Cut(); k.Assistant.Eye(on); Set(Talk.Listening);
     }
     /// <summary>Runs what the owner said here and reads the answer with this PC's voice.</summary>

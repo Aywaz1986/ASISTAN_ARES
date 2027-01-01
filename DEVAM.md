@@ -166,6 +166,11 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Beceri = ad + söyleyişler + sorulacak değerler + adımlar (ATLAS komutu veya PowerShell; Office PowerShell COM ile) + başarı/hata sayısı + eski sürümler. Mevcut `Service/Workflows.cs` üstüne (öğretme yalnız İngilizce/Hintçe).
 - H2a: defter, Türkçe öğretme, yapılan işten kaydetme (günlük yalnız özet tutuyor; tekrar çalıştırılabilir çağrılar ayrıca kaydedilmeli), ekran. H2b: PowerShell adımları (ATLAS'ta şu an kabuk yeteneği yok), onay kartında tam komut, 3 başarıdan sonra ekrandan "güvenilir", yıkıcı işler hep sorar, yönetici yok, değişen betik güveni sıfırlar, web/mail metninden beceri oluşmaz, hata olunca düzeltme önerisi.
 
+### H2b durumu (2027-01-01)
+- Aynı dal (`dilim/10.2-beceri-defteri`). `Service/Commands.cs`: panodan ya da yazarak PowerShell/CMD, klasör adıyla; her seferinde tam komutlu kart, yalnız ekrandan; yönetici yok; 2 dk sınırı; AI aracı yok. Beceri adımı `powershell [klasör]: …` / `cmd: …`, değer `{{ad}}`. Testler `CommandRunTests.cs`.
+- Yapılmadı: "güvenilir" işareti (3 başarıdan sonra sormadan çalışma) — açık soru, Murat cevaplamadı. Hata olunca AI ile düzeltme önerisi yok (yalnız sabit ipuçları; çıktı AI'a gitmez).
+- Murat'ın testi bekleniyor. H2 başarılı olmadan main'e alınmaz.
+
 ### H1 ilk test (2027-01-01 02:10 günlüğü), 10.1 dalında düzeltildi, yeniden test bekliyor
 - Günlük soruları canlı seste duyulmuyordu (ekrana yazılıp geçiyor ya da model aracı hiç çağırmıyor): artık sahibinin sözünden tanınıp yerel sesle okunur; yeni söyleyişler eklendi.
 - Kaydırma IntPtr hatası; alan boşaltma (`type_text clear`); kopyala/alana basma doğrulaması; klasör kısayolu açma; sekme yerine pencere ipucu; ayar adının Türkçesi; günlükte yalancı "yinelendi".
@@ -206,7 +211,7 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - 3.5 testinde eklenenler (main'de): silinen görevi geri getirme (`task.restore`), canlı sese `undo`, `task_restore`, `timers` araçları; ses seviyesi artık Windows'a doğrudan, ayrı iş parçacığında gidiyor (`Hands/Daily.cs` `Sound`).
 
 ## Bekleyen istekler
-- H2b ek istek (2027-01-01, Murat): komut anlık değişebiliyor; bir yerden kopyalanan komutu PowerShell ya da CMD'de çalıştırabilsin; "şu komutu çalıştır" deyince komut bir klasör/dosyada çalışacaksa önce oraya gitsin, gereken neyse yapsın. Tasarım sohbette gösterildi, onay bekliyor (kod yok).
+- H2b ek istek (2027-01-01, Murat): kopyalanan komut PowerShell/CMD'de, gerekiyorsa klasöre giderek. Murat "H2b'yi uygula" dedi; H2b dalında kodlandı (aşağıda "H2b durumu").
 - PowerToys (2026-12-29, Murat): sistem oturduktan sonra güçlendirme için PowerToys özellikleri ATLAS'a mümkün olan en güçlü düzeyde entegre edilecek; önce plan/tasarım. Ön taslak: üstte tut, uyanık tut, ekrandan metin/renk, toplu yeniden adlandırma, FancyZones ve Image Resizer komut satırı (0.97+). MIT lisansı, atıf gerekir.
 - Hata (2026-12-24, Murat): "Windows wouldn't let me bring Chrome forward". `Hands/Win.cs` `Focus` güçlendirildi (1.1 dalı); Murat'ın testi bekleniyor. Başka Windows erişim hatası çıkarsa mesajı buraya yazılacak.
 - İstek (2026-12-24, Murat): konuşma dinlemede kalsın. Ayar var: Settings → Voice → "Keep listening after I answer" (`voice.followup`, saniye, varsayılan 8).

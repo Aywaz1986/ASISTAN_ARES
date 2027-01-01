@@ -216,7 +216,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
     void Log(string action, string phase, string capability, Origin origin, string trigger, string objective, object detail) => db.Tx(() =>
     {
         var at = clock.Now; var body = Json.Write(detail);
-        var closed = capability.StartsWith("mail.") || capability.StartsWith("memory.") || capability.StartsWith("calendar.") || capability.StartsWith("draft.") || capability.StartsWith("work."); // their contents stay out of the trace
+        var closed = capability.StartsWith("mail.") || capability.StartsWith("memory.") || capability.StartsWith("calendar.") || capability.StartsWith("draft.") || capability.StartsWith("command.") || capability.StartsWith("work."); // their contents stay out of the trace
         Journal.Write(phase == "asked" ? "ONAY" : "İŞLEM", $"{capability} {phase} ({origin}): {objective}{(closed ? "" : " " + body)}", phase is "failed" or "denied" or "done-unverified");
         var prev = db.Scalar("SELECT hash FROM ledger ORDER BY seq DESC LIMIT 1") as string ?? "genesis";
         var hash = Chain(prev, action, at.ToUnixTimeMilliseconds(), phase, capability, origin.ToString().ToLowerInvariant(), trigger, objective, body);
