@@ -101,7 +101,16 @@ public sealed class Host : IDisposable
         k.On("chats.import", async a => { var f = a.Str("file")!; var (n, u, s) = await Task.Run(() => k.Chats.Import(f)); return new { added = n, updated = u, skipped = s }; }); k.On("chats", a => Task.FromResult<object?>(a.Str("query") is { Length: > 0 } q ? k.Chats.Search(q, 20).Select(x => new { x.Id, x.Source, x.Title, x.At, x.Piece }) : k.Chats.Counts())); k.On("chats.forget", a => Task.FromResult<object?>(new { ok = k.Chats.Forget(a.Str("id")!) }));
         k.On("agent.tools", _ => Task.FromResult<object?>(Tools.Agents(k).Select(t => new { name = t.Name, description = t.What, inputSchema = t.Parameters })));
         k.On("agent.call", async a => { var t = Tools.Agents(k).FirstOrDefault(x => x.Name == a.Str("name")) ?? throw new KeyNotFoundException("That isn't offered."); k.Events.Publish("agent.call", new { tool = t.Name }, Origin.Model, "mcp"); try { return new { text = await t.Run(a.GetProperty("args"), k.Guardian.Stop), failed = false }; } catch (Exception e) when (e is ArgumentException or KeyNotFoundException or InvalidOperationException) { return new { text = e.Message, failed = true }; } });
-        k.On("workflows", _ => Task.FromResult<object?>(k.Workflows.All())); k.On("workflows.forget", a => Task.FromResult<object?>(new { ok = k.Workflows.Forget(a.Str("name")!) }));
+        k.On("workflows", _ => Task.FromResult<object?>(k.Workflows.All())); k.On("workflows.revert", a => Task.FromResult<object?>(new { ok = k.Workflows.Revert(a.Str("name")!) }));
+        k.On("workflows.save", a =>
+        {
+            var name = a.Str("name")!; if (k.Workflows.Find(name) is not { } w) return Task.FromResult<object?>(new { ok = false, problem = "Bu beceri artık yok." });
+            static string[] Parts(string s) => s.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (a.Str("steps") is { } steps) { var s = Parts(steps); if (k.Workflows.Check(w.Name, s, true) is { } wrong) return Task.FromResult<object?>(new { ok = false, problem = wrong }); k.Workflows.Save(w.Name, s); }
+            if (a.Str("says") is { } says) k.Workflows.Also(w.Name, Parts(says));
+            return Task.FromResult<object?>(new { ok = true, problem = "" });
+        });
+        k.On("workflows.forget", a => Task.FromResult<object?>(new { ok = k.Workflows.Forget(a.Str("name")!) }));
         k.On("phone.pair", a => Task.FromResult<object?>(k.Connectors.Get<Phone>().Pair(a.Str("url") ?? ""))); k.On("phone.unpair", async _ => { await k.Connectors.Get<Phone>().Unpair(_stop.Token); return new { ok = true }; });
         k.On("cut.silence", async a => { var f = a.Str("file")!; return await k.Guardian.Run(new("media.process", new { file = f }, Origin.Owner, "command", "Remove silence"), $"Remove silence from a copy of {Path.GetFileName(f)}", c => Media.CutSilence(f, pause: a.Num("pause") ?? .7, c: c)); });
     }

@@ -368,7 +368,7 @@ public sealed class Conversation : IVoice, IDisposable
             l.Said += t => { Settle(); if (_eye) return; _said += t; k.Pipe.Broadcast("caption", new { who = "atlas", text = _said, more = false }); };
             l.TurnDone += () =>
             {
-                _replying = _calling = false; Settle(); var eye = _eye; _eye = false; string heard = _heard, said = _said; _heard = _said = ""; _run.Turn(); _piece++; var diary = _diary; _diary = false; Spoken(heard, eye && said.Length == 0 ? diary ? "(Günlük cevabı, yalnız bu bilgisayarda.)" : "(Sharingan)" : said);
+                _replying = _calling = false; Settle(); var eye = _eye; _eye = false; string heard = _heard, said = _said; _heard = _said = ""; _run.Turn(); _piece++; var diary = _diary || _teach; if (_teach) Answered(heard.Trim()); _diary = _teach = false; Spoken(heard, eye && said.Length == 0 ? diary ? "(ATLAS bu bilgisayarda yanıtladı.)" : "(Sharingan)" : said, diary);
                 if (_sleepBy != null && said.Length > 0) { _sleepBy = null; Rest(); return; }
                 // Saying it was done is not doing it. Once per request, the model is told that nothing ran.
                 if (!eye && !_checked && _yes == null && heard.Length > 0 && ask == null && _run.Verified + _run.Failed == _acts && Assistant.Claims(said) && !Assistant.Questions(heard)) { _checked = true; _run.Words = heard; Log.Info("voice claimed without acting; told so"); _ = l.Tell("[Check by ATLAS's own system, not from the owner] You said you did something, but no tool ran, so nothing happened. Call the right tool for the owner's last request now. If their words were cut off or unclear, ask what they meant instead. Never close Atlas unless they named it. If no tool fits, tell them plainly that it has not been done."); }
@@ -414,18 +414,28 @@ public sealed class Conversation : IVoice, IDisposable
     {
         Agreed();
         // Asking about the diary is answered here, from the owner's own words, and read out by the voice on this PC.
-        if (!_eye && _heard.Length > 0 && Router.Read(_heard.Trim()) is { } d && d.Name.StartsWith("diary.", StringComparison.Ordinal))
+        if (!_eye && _heard.Length > 0 && (Router.Read(_heard.Trim()) is { } d && d.Name.StartsWith("diary.", StringComparison.Ordinal) ? d : Workflows.Teaching(_heard.Trim()) ? null : k.Assistant.Skill(_heard.Trim())) != null)
         {
-            var said = _heard.Trim(); _eye = _diary = true; _out.Cut(); Interlocked.Increment(ref _aloud);
-            _ = Task.Run(async () =>
-            {
-                try { var r = await k.Assistant.Ask(said, "voice", false); await Read(r.Text); }
-                catch (Exception e) { Log.Error("reading the diary", e); }
-                finally { Interlocked.Decrement(ref _aloud); }
-            });
+            _eye = _diary = true; _out.Cut(); Answered(_heard.Trim());
         }
+        // Teaching a skill is heard to the end first; meanwhile the online voice must not start doing the steps itself.
+        if (!_eye && _heard.Length > 0 && Workflows.Teaching(_heard.Trim())) { _eye = _teach = true; _out.Cut(); }
         if (_heard.Length == 0 || Sharingan.Asked(Router.Strip(_heard)) is not { } on || _eye && on == k.Assistant.Mangekyo) return; _eye = true; _out.Cut(); k.Assistant.Eye(on); Set(Talk.Listening);
     }
+    /// <summary>Runs what the owner said here and reads the answer with this PC's voice.</summary>
+    void Answered(string said)
+    {
+        Interlocked.Increment(ref _aloud);
+        _ = Task.Run(async () =>
+        {
+            try { var r = await k.Assistant.Ask(said, "voice", false); await Read(r.Approval != null ? r.Text + " " + k.Assistant.HowToAnswer(r.Approval) : r.Text); }
+            catch (Exception e) { Log.Error("answering here", e); }
+            finally { Interlocked.Decrement(ref _aloud); }
+        });
+    }
+
+    volatile bool _teach;
+
     /// <summary>Reads a private answer out with a voice on this PC. The microphone is kept from the online voice meanwhile, so it doesn't hear it.</summary>
     async Task Read(string text)
     {
@@ -465,10 +475,10 @@ public sealed class Conversation : IVoice, IDisposable
         _recorded = k.Diary.LastId;
     }
 
-    void Spoken(string heard, string said)
+    void Spoken(string heard, string said, bool mine = false)
     {
         if (heard.Trim().Length == 0) return; Journal.Owner("canlı ses", heard.Trim()); Journal.Write("ATLAS", $"“{said.Trim()}”", Assistant.Admits(said)); k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$heard,'','voice'),($now,'atlas',$said,'','voice')", new { now = k.Clock.Now, heard = heard.Trim(), said = said.Trim() });
-        var i = Router.Read(heard.Trim()); Keep(heard.Trim(), said.Trim(), i?.Name); if (i?.Name is "app.quit") _ = k.Assistant.Ask(heard.Trim(), "voice", false); else if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) {
+        var i = Router.Read(heard.Trim()); if (!mine) Keep(heard.Trim(), said.Trim(), i?.Name); if (i?.Name is "app.quit") _ = k.Assistant.Ask(heard.Trim(), "voice", false); else if (i?.Name is "stop") { k.Assistant.Interrupt(); Rest(); } else if (i?.Name is "rest") { Hush(); Rest(); } else if (_yes == null && (i?.Name is ("approve" or "decline") || Assistant.Answering(heard) != null) && k.Guardian.Pending().Count > 0) {
             if (k.Assistant.VoiceRefused(heard) == "phrase" && _live is { Open: true } l) _ = l.Tell("[From ATLAS's own system, not from the owner. Nothing was approved. Tell them in their language that for this one they must say the whole sentence “evet onaylıyorum” in one go, or hayır.]");
             _ = k.Assistant.Ask(heard.Trim(), "voice", false);
         }

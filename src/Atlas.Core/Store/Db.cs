@@ -170,5 +170,10 @@ static class Schema
         CREATE TABLE days(day TEXT PRIMARY KEY, summary TEXT NOT NULL);
         CREATE TABLE vectors(kind TEXT NOT NULL, id TEXT NOT NULL, v BLOB NOT NULL, PRIMARY KEY(kind, id));
         """,
+        // Skills: other ways of saying one, and the steps as they were before the last change.
+        """
+        ALTER TABLE workflows ADD COLUMN says TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE workflows ADD COLUMN old TEXT NOT NULL DEFAULT '';
+        """,
     ];
 }

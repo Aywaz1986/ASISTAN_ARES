@@ -106,10 +106,14 @@ public sealed partial class Assistant(Kernel k)
         {
             _via = via; _private = _company = false; lock (_steps) _steps.Clear();
             _run = CancellationTokenSource.CreateLinkedTokenSource(outer, k.Guardian.Stop); k.Mood("thinking"); k.TalkingUntil = k.Clock.Now.AddMinutes(10);
+            _command = i != null || many != null;
             try { r = many != null ? await Steps(null, many, 0, lang, _run.Token) : i != null ? await Fast(i, text, _run.Token) : await Deep(text, lang, _run.Token); }
             catch (OperationCanceledException) { if (i == null && many == null) _cut = text; r = new(L(lang, "Stopped.", "Ruk gaya.", "रुक गया।"), null, lang); }
             catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or ArgumentException or UnauthorizedAccessException or IOException) { Log.Error("ask", e); var plain = i?.Lang == "tr" ? Atlas.Core.Replies.Turkish(Plainly(e, lang)) : Plainly(e, lang); r = new(plain, Note(plain, "warn"), lang); k.Sound("error"); }
             catch (Exception e) { Log.Error("ask", e); var why = i?.Lang == "tr" ? $"Bunu yaparken bir hata oldu: {e.GetType().Name}: {e.Message}" : $"Something went wrong doing that: {e.GetType().Name}: {e.Message}"; r = new(why, Note(why, "warn"), lang); k.Sound("error"); }
+            // Only what the owner asked for in so many words, and what worked, can later be saved as a skill.
+            if (said && r.Ok && r.Approval == null) { if (many != null) foreach (var part in many) Done(part); else if (i != null && !company && letter == null) Done(Router.Strip(text)); }
+            _command = false;
             if (lang == "tr") r = InTurkish(r);
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep"), Private = _private, Company = _company };
             if (said) Journal.Write("ATLAS", $"“{(r.Private ? $"(özel içerik, {r.Text.Length} harf)" : r.Text)}” [{r.Intent}, {r.Ms:0} ms]{(r.Ok ? "" : " başarısız")}", !r.Ok || r.Ms > 8000);
@@ -157,7 +161,7 @@ public sealed partial class Assistant(Kernel k)
                 };
             }
         }
-        var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (!o.Ok && capability == "input.act") Log.Info("press not done: " + o.Message); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary); if (o.Approval == null) Step(capability, summary, o.Ok);
+        var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (!o.Ok && capability == "input.act") Log.Info("press not done: " + o.Message); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary); if (o.Ok && o.Approval == null && !_command) Opened(args); if (o.Approval == null) Step(capability, summary, o.Ok);
         if (o.Approval is { } id)
         {
             _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; var site = k.Guardian.SiteToAllow(q); if (site != null) _sites[id] = site; k.Sound("warn");
@@ -401,10 +405,12 @@ public sealed partial class Assistant(Kernel k)
             }
             case "workflow.save":
             {
-                var name = i["name"]!; var (steps, wrong) = k.Workflows.Check(name, i["steps"]!); if (wrong != null) return new(wrong, Note(wrong, "warn"), g, Ok: false); var was = k.Workflows.Find(name);
-                return await Act("settings.write", new { workflow = name, steps }, $"Save “{name}”", text, _ => { k.Workflows.Save(name, steps); return Task.FromResult(new Outcome(true, L(g, $"Saved. “{name}” now means: {string.Join(", then ", steps)}.", $"Save ho gaya. “{name}” bolte hi {steps.Length} steps ho jayenge.", $"सेव हो गया। “{name}” बोलते ही {steps.Length} काम हो जाएँगे।"), k.Workflows.Find(name)?.Steps.SequenceEqual(steps) == true)); }, g, undo: () => { if (was == null) k.Workflows.Forget(name); else k.Workflows.Save(name, was.Steps); return Task.FromResult(new Outcome(true, "")); }, c: c);
+                var name = i["name"]!; var (steps, wrong) = k.Workflows.Check(name, i["steps"]!, g == "tr"); return await SaveSkill(name, steps, wrong, text, g, c);
             }
+            case "workflow.capture" or "workflow.show" or "workflow.revert": return await SkillCommand(i, text, g, c);
             case "workflow.run": return await Steps(i["name"]!, k.Workflows.Find(i["name"]!)!.Steps, 0, g, c);
+            case "workflow.forget" when g == "tr": { var gone = k.Workflows.Forget(i["name"]!); var t = gone ? $"“{i["name"]}” becerisini sildim." : $"“{i["name"]}” adında bir beceri yok."; return new(t, Note(t), "tr", Ok: gone); }
+            case "workflow.list" when g == "tr": return SkillList();
             case "workflow.forget": return k.Workflows.Forget(i["name"]!) ? Say("Forgotten.", "Hata diya.", "हटा दिया।") : Say($"I don't have one called “{i["name"]}”.", "Aisa koi workflow nahi hai.", "ऐसा कोई वर्कफ़्लो नहीं है।");
             case "workflow.list":
             {

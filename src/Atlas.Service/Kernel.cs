@@ -127,7 +127,7 @@ public sealed class Kernel : IDisposable
 
     // ---- requests from the overlay, the command line and the settings window
     public void On(string method, Func<JsonElement, Task<object?>> f) => _calls[method] = f;
-    static readonly HashSet<string> Pressed = ["approve", "decline", "approve.site", "tasks.do", "settings.set", "grants.set", "stop", "resume", "dismissed", "quit", "listen", "continue", "guide", "secret.set", "memory.forget", "diary.forget", "chats.forget", "google.signout"];
+    static readonly HashSet<string> Pressed = ["approve", "decline", "approve.site", "tasks.do", "settings.set", "grants.set", "stop", "resume", "dismissed", "quit", "listen", "continue", "guide", "secret.set", "memory.forget", "diary.forget", "workflows.save", "workflows.revert", "chats.forget", "google.signout"];
     async Task<object?> Handle(string method, JsonElement a)
     {
         if (Pressed.Contains(method)) Journal.Write("DÜĞME", method is "secret.set" or "memory.forget" ? method : $"{method} {(a.ValueKind == JsonValueKind.Undefined ? "" : a.ToString())}");
