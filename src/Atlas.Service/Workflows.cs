@@ -61,7 +61,7 @@ public sealed partial class Workflows(Kernel k)
         // A command has commas and semicolons of its own: from where it starts, the rest is one step.
         var at = CommandAt().Match(steps); var before = at.Success ? steps[..at.Index] : steps;
         var s = (turkish ? SplitTr() : Split()).Split(before).Select(x => x.Trim()).Where(x => x.Length > 0 && x.ToLowerInvariant() is not ("sonra" or "ve sonra" or "ardından")).SelectMany(x => turkish ? Router.Several(x) ?? [x] : [x]).ToList();
-        if (at.Success) s.Add(steps[at.Index..].Trim());
+        if (at.Success) { var rest = steps[at.Index..].Trim(); s.Add(Commands.Parse(rest)?.Step ?? rest); } // written one way, however it was said
         return ([.. s], Check(name, [.. s], turkish));
     }
     public string? Check(string name, string[] s, bool turkish)
