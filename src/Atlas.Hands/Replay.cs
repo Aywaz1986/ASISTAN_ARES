@@ -11,11 +11,14 @@ public sealed partial class HandsService
     /// <summary>A command window. Typing into one would be running a command without its card.</summary>
     public static bool Terminal(string exe) => exe.ToLowerInvariant() is "cmd" or "powershell" or "powershell_ise" or "pwsh" or "windowsterminal" or "wt" or "conhost" or "openconsole" or "mintty" or "alacritty" or "wsl" or "bash";
 
+    /// <summary>What a watched step calls the program. Store apps such as Calculator share one host, so their window says which they are.</summary>
+    public static string Called(Win32Window w) => w.App.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase) ? w.Title : Desk.Name(w);
+
     /// <summary>The window of that program to act on: the one in front if it is that program's, else its front-most one.</summary>
     static Win32Window? WindowOf(string app)
     {
         var want = Match.Norm(app);
-        bool Is(Win32Window w) => !Desk.Own.Contains(w.Pid) && Match.Norm(Desk.Name(w)) == want;
+        bool Is(Win32Window w) => !Desk.Own.Contains(w.Pid) && Match.Norm(Called(w)) == want;
         return Desk.Front() is { } f && Is(f) ? f : Desk.All().FirstOrDefault(Is);
     }
 

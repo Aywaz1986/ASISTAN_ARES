@@ -133,7 +133,7 @@ public sealed class Watcher : IDisposable
         if (h == 0 || Desk.Own.Contains(w.Pid) || w.App.StartsWith("Atlas", StringComparison.OrdinalIgnoreCase) || Shell(h, w)) return null;
         if (w.Path == null) { Tell("Yönetici olarak çalışan pencereleri göremiyorum."); return null; }
         if (HandsService.Guarded(w.App)) { Tell("Parola ve güvenlik programlarında yaptıklarınızı kaydetmiyorum."); return null; }
-        return Desk.Name(w);
+        return HandsService.Called(w);
     }
 
     /// <summary>Between the owner's actions: has another program or folder come to the front, and what does the field they are in hold?</summary>
@@ -233,7 +233,7 @@ public sealed class Watcher : IDisposable
             return;
         }
         if (key is "tab") { _field = null; return; }
-        if (!editing) return;
+        if (!editing) { if (down && key is { Length: 1 }) Tell("Bir yazı alanında olmayan tuş vuruşları kaydedilmez; düğmelere fareyle basın."); return; }
         var x = f!;
         if (down)
         {

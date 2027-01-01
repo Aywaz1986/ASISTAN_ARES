@@ -173,7 +173,7 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 
 ### H3 "beni izle" durumu (2027-01-01)
 - Tasarım gösterildi; Murat: "H3 ü de hazırla, H1-H2-H3 testleri aynı anda yapılacak, main'e alma". Dal `dilim/10.3-beni-izle` (10.2'nin üstünde, 10.1 ve 10.2'yi içerir). main'e ALINMAZ.
-- `Hands/Watcher.cs` (fare/klavye kancaları + UIA), `Hands/Replay.cs` (aynı adlı düğmeyi bulma), `Service/Watched.cs` (adım biçimi, Recorder), `Service/WatchTasks.cs` (beni izle/bitti/vazgeç/ad, tekrar çalıştırma). Testler `WatchTests.cs`.
+- `Hands/Watcher.cs` (fare/klavye kancaları + UIA), `Hands/Replay.cs` (aynı adlı düğmeyi bulma), `Service/Watched.cs` (adım biçimi, Recorder), `Service/WatchTasks.cs` (beni izle/bitti/vazgeç/ad, tekrar çalıştırma). Testler `WatchTests.cs`. CI yeşil 1258/1258.
 - Gerçek ekranda sınanmadı (CI'da ekran yok): izleme ve tıklama/yazma tamamen Murat'ın testine bağlı.
 - Bilinen sınırlar: sağ tık, sürükle-bırak, win kısayolları yok; adı olmayan düğmeler kaydedilemez.
 
