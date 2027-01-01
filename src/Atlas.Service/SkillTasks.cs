@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Atlas.Core;
+using Atlas.Core.Guardian;
 using Atlas.Core.Mind;
 
 namespace Atlas.Service;
