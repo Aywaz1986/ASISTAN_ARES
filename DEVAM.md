@@ -206,6 +206,7 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - 3.5 testinde eklenenler (main'de): silinen görevi geri getirme (`task.restore`), canlı sese `undo`, `task_restore`, `timers` araçları; ses seviyesi artık Windows'a doğrudan, ayrı iş parçacığında gidiyor (`Hands/Daily.cs` `Sound`).
 
 ## Bekleyen istekler
+- H2b ek istek (2027-01-01, Murat): komut anlık değişebiliyor; bir yerden kopyalanan komutu PowerShell ya da CMD'de çalıştırabilsin; "şu komutu çalıştır" deyince komut bir klasör/dosyada çalışacaksa önce oraya gitsin, gereken neyse yapsın. Tasarım sohbette gösterildi, onay bekliyor (kod yok).
 - PowerToys (2026-12-29, Murat): sistem oturduktan sonra güçlendirme için PowerToys özellikleri ATLAS'a mümkün olan en güçlü düzeyde entegre edilecek; önce plan/tasarım. Ön taslak: üstte tut, uyanık tut, ekrandan metin/renk, toplu yeniden adlandırma, FancyZones ve Image Resizer komut satırı (0.97+). MIT lisansı, atıf gerekir.
 - Hata (2026-12-24, Murat): "Windows wouldn't let me bring Chrome forward". `Hands/Win.cs` `Focus` güçlendirildi (1.1 dalı); Murat'ın testi bekleniyor. Başka Windows erişim hatası çıkarsa mesajı buraya yazılacak.
 - İstek (2026-12-24, Murat): konuşma dinlemede kalsın. Ayar var: Settings → Voice → "Keep listening after I answer" (`voice.followup`, saniye, varsayılan 8).
