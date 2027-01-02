@@ -325,7 +325,7 @@ sealed class Checks : Form
     /// <summary>Programs of ours, under either name, still running from any folder.</summary>
     static List<Process> Running()
     {
-        var names = new[] { "AtlasCore", "AtlasSpatial", "AtlasSettings", "Atlas", "ItachiCore", "ItachiSpatial", "ItachiSettings", "Itachi" };
+        var names = new[] { "AtlasCore", "AtlasSpatial", "AtlasSettings", "AtlasCamera", "Atlas", "ItachiCore", "ItachiSpatial", "ItachiSettings", "Itachi" };
         return Process.GetProcesses().Where(p => { try { if (!names.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)) return false; var at = Path.GetDirectoryName(p.MainModule.FileName); return File.Exists(Path.Combine(at, "atlas-cli.exe")) || File.Exists(Path.Combine(at, "itachi-cli.exe")) || p.ProcessName.EndsWith("Spatial", StringComparison.OrdinalIgnoreCase); } catch { return false; } }).ToList();
     }
     static bool Allowed()

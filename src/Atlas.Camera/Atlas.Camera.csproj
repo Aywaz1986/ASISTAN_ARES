@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>AtlasCamera</AssemblyName>
+    <RootNamespace>Atlas.Camera</RootNamespace>
+    <ApplicationIcon>..\..\assets\atlas.ico</ApplicationIcon>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>..\Atlas.Shell\app.manifest</ApplicationManifest>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.*" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.*" />
+  </ItemGroup>
+</Project>

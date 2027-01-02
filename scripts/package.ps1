@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'; $root = Split-Path $PSScriptRoot; $stage = Join-Path $root 'dist\stage'; $out = Join-Path $root 'dist\release'; $version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props'))).Project.PropertyGroup.Version
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }; New-Item -ItemType Directory -Force $stage, $out | Out-Null
 # The settings window comes last: its WindowsBase.dll is the complete one, and the others get by with it.
-foreach ($p in 'Atlas.Service', 'Atlas.Cli', 'Atlas.Spatial', 'Atlas.Control') { dotnet publish (Join-Path $root "src\$p") -c Release -r win-x64 --self-contained true -v q --nologo -p:DebugType=none -p:GenerateDocumentationFile=false -o (Join-Path $stage 'app'); if ($LASTEXITCODE) { throw "Publishing $p failed." } }
+foreach ($p in 'Atlas.Service', 'Atlas.Cli', 'Atlas.Spatial', 'Atlas.Camera', 'Atlas.Control') { dotnet publish (Join-Path $root "src\$p") -c Release -r win-x64 --self-contained true -v q --nologo -p:DebugType=none -p:GenerateDocumentationFile=false -o (Join-Path $stage 'app'); if ($LASTEXITCODE) { throw "Publishing $p failed." } }
 
 # Beside the program: fonts and sounds, the three small voice models (21 MB), the guides.
 New-Item -ItemType Directory -Force (Join-Path $stage 'assets'), (Join-Path $stage 'docs'), (Join-Path $stage 'models\audio') | Out-Null

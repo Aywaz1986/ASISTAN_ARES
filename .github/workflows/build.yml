@@ -13,7 +13,7 @@ jobs:
         with: { dotnet-version: 10.0.x }
       - name: Build
         shell: bash
-        run: for p in src/Atlas.Shell src/Atlas.Service src/Atlas.Cli src/Atlas.Control src/Atlas.Spatial tests/Atlas.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
+        run: for p in src/Atlas.Shell src/Atlas.Service src/Atlas.Cli src/Atlas.Control src/Atlas.Spatial src/Atlas.Camera tests/Atlas.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
       # The installer is built with the compiler that is part of Windows (C# 5), as scripts/package.ps1 does. Without a payload it is the uninstaller.
       - name: Installer compiles
         shell: pwsh
@@ -29,6 +29,7 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP 'atlas'; $exe = (Get-Item dist\release\ATLAS-Setup-*.exe).FullName
           if ((Start-Process $exe "/S /N /D=$dir" -Wait -PassThru).ExitCode) { throw 'Install failed.' }
           if (-not (Test-Path "$dir\app\AtlasSpatial.exe")) { throw 'The program was not installed.' }
+          if (-not (Test-Path "$dir\app\AtlasCamera.exe") -or -not (Test-Path "$dir\app\libvlc\win-x64\libvlc.dll")) { throw 'The camera window was not installed.' }
           Start-Process "$dir\Uninstall.exe" "/S /N" -Wait; Start-Sleep 10
           if (Test-Path "$dir\app\AtlasSpatial.exe") { throw 'The program was not removed.' }
       # Eight tests are left out: they need ffmpeg or the voice models, which this runner does not have. Run them on a real PC.

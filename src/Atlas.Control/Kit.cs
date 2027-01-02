@@ -85,6 +85,11 @@ static class Kit
         var t = new TextBox { Text = now, CaretBrush = Signal, TextAlignment = TextAlignment.Right }; Style(t); var was = now; async void Save() { if (t.Text.Trim() == was) return; try { await set(t.Text.Trim()); was = t.Text.Trim(); Say?.Invoke(L.T("Saved.")); } catch (Exception x) { Say?.Invoke(x.Message); } } t.LostKeyboardFocus += (_, _) => Save(); t.KeyDown += (_, e) => { if (e.Key == Key.Enter) Save(); }; return t;
     }
 
+    /// <summary>Boxes whose words are read by a button, not saved as they are left.</summary>
+    public static TextBox Line_(string name, double width = 300) { var t = new TextBox { CaretBrush = Signal, TextAlignment = TextAlignment.Right }; Dress(t, name, width); return t; }
+    public static PasswordBox Hidden_(string name, double width = 300) { var p = new PasswordBox { CaretBrush = Signal, HorizontalContentAlignment = HorizontalAlignment.Right }; Dress(p, name, width); return p; }
+    static void Dress(System.Windows.Controls.Control c, string name, double width) { c.Template = Under; c.Foreground = Ice; c.Background = Brushes.Transparent; c.FontSize = 16; c.Width = width; c.HorizontalAlignment = HorizontalAlignment.Right; c.FontFamily = Anek; AutomationProperties.SetName(c, name); }
+
     /// <summary>A long list to choose from, with a box to narrow it down.</summary>
     public static void Offer(StackPanel at, (string Value, string Word)[] of, string? now, Func<string, Task> set)
     {

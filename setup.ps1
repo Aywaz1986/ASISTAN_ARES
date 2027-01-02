@@ -54,6 +54,7 @@ if ($sdk) {
     Get-Process Itachi* -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force; Start-Sleep -Seconds 1
     foreach ($d in 'dist\app', 'dist\v2') { Get-ChildItem (Join-Path $root $d) -Filter 'Itachi*' -ErrorAction SilentlyContinue | Remove-Item -Force -Recurse }
     Write-Host "Building"; foreach ($p in 'Atlas.Shell', 'Atlas.Service', 'Atlas.Cli', 'Atlas.Control') { dotnet build (Join-Path $root "src\$p") -c Release -v q --nologo -o (Join-Path $root 'dist\app'); if ($LASTEXITCODE) { throw "Building $p failed." } }
+    dotnet build (Join-Path $root 'src\Atlas.Camera') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the camera window failed.' }
     dotnet build (Join-Path $root 'src\Atlas.Spatial') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the screen failed.' }
 }
 # Offline hearing is part of the installation on every PC: on an NVIDIA card with 4 GB, otherwise on the processor.

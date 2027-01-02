@@ -251,3 +251,9 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - İlk aşama: kızının kamerası Tapo C200 (eşinin telefonu Tapo uygulamasından izlemeye devam eder; ATLAS uygulamaya bağlı olmaz, kameraya ev ağından RTSP ile bağlanır; go2rtc yalnız 127.0.0.1).
 - Güvenlik (Murat onayladı, sonra yeniden değerlendirilecek): görüntü ev ağında kalır, yapay zekâya gönderilmez; internete port açılmaz; kamera yalnız istenince açılır; güvenlik alarmı sayılmaz. Kamera penceresi ekran görüntülerine girmemeli; parola günlüğe yazılmaz.
 - Sonra: TV / Android Box (marka-model bekleniyor, ADB).
+
+## 11.1 Ev kameraları (dal: dilim/11.1-kamera, 10.3 üzerinden; 2027-01-02, Murat "ilk etapta uygulayalım" dedi)
+- "kızımın kamerasını aç / kapat / büyüt / küçült"; Ayarlar > Kameralar; her RTSP kamera (yalnız IP yazılırsa Tapo: rtsp://IP:554/stream1).
+- go2rtc yerine libVLC (ayrı AtlasCamera.exe): port açmaz, şifre dosyaya ya da komut satırına yazılmaz. Pencere ekran görüntüsüne girmez; ses kapalı başlar.
+- Yalnız Murat'ın sözüyle açılır (modelin aracı yok, telefondan açılmaz); yalnız ev ağı adresleri; kayıt ve yapay zekâ yok.
+- Test: CI derler; gerçek kamerayla Murat deneyecek. Main'e alınmadı. Sonra: TV / Android Box, döndürme, hareket uyarısı.

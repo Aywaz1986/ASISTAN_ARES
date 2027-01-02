@@ -30,7 +30,7 @@ sealed partial class Window_ : Window
     public Window_(string first)
     {
         Title = L.T("ATLAS settings"); Width = 1160; Height = 800; MinWidth = 860; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Ground; FontFamily = Anek; UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
-        _pages = [("Start", Start), ("System check", Checks), ("You", You), ("AI", Ai), ("Offline", Offline), ("Voice", Voice), ("Connections", Connections), ("Guides", GuidesPage), ("Permissions", Permissions), ("Memory", Memory_), ("Day", Day), ("Behaviour", Behaviour), ("History", History), ("Usage", Usage), ("About", About)];
+        _pages = [("Start", Start), ("System check", Checks), ("You", You), ("AI", Ai), ("Offline", Offline), ("Voice", Voice), ("Connections", Connections), ("Cameras", Cameras_), ("Guides", GuidesPage), ("Permissions", Permissions), ("Memory", Memory_), ("Day", Day), ("Behaviour", Behaviour), ("History", History), ("Usage", Usage), ("About", About)];
         
         _scroll = new() { Content = _page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }; _scroll.Resources.Add(typeof(System.Windows.Controls.Primitives.ScrollBar), Thin); _scroll.SizeChanged += (_, e) => _page.Width = Math.Min(860, Math.Max(400, e.NewSize.Width - 40));
         var g = new Grid { Margin = new(48, 36, 32, 22) }; g.ColumnDefinitions.Add(new() { Width = new(168) }); g.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) }); g.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) }); g.RowDefinitions.Add(new() { Height = GridLength.Auto });
@@ -142,6 +142,31 @@ sealed partial class Window_ : Window
         foreach (var (mode, title) in new[] { ("always", L.T("Add a site to always allow")), ("never", L.T("Add a site to never allow")) })
             Put(Row(title, L.T("For example docs.google.com. Press Enter to add."), Field(title, "", async v => { if (v.Trim().Length == 0) return; await Call("grants.set", new { capability = "input.act", scope = Site.Scope + v.Trim(), mode }); await Go("Permissions"); })));
         var narrow = grants.Where(g => g.Str("scope") != "*" && !g.Str("scope")!.StartsWith(Site.Scope)).ToList(); if (narrow.Count > 0) { Put(Head(L.T("Allowed for one app or site"))); foreach (var g in narrow) Put(Row($"{g.Str("capability")}, {g.Str("scope")}", g.Str("mode") is "always" ? L.T("Always") : g.Str("mode") is "never" ? L.T("Never") : g.Str("mode"), Do(L.T("Remove"), async () => { await Call("grants.set", new { capability = g.Str("capability"), scope = g.Str("scope"), mode = "ask" }); await Go("Permissions"); }, Mist))); }
+    }
+
+    /// <summary>The home cameras. The password is sent once to be encrypted and is never shown again.</summary>
+    async Task Cameras_()
+    {
+        var list = await Call("camera.list");
+        Put(Text(L.T("A camera opens only when you ask for it. Its picture stays on your home network: no AI sees it and nothing is recorded."), 15, Mist));
+        Put(Do(L.T("Open the guide"), () => OpenGuide("kamera")).Gap(t: 6));
+        foreach (var x in list.EnumerateArray())
+        {
+            var n = x.Str("name")!;
+            async Task Try() { var r = await Call("camera.open", new { name = n }); Say?.Invoke(r.Str("problem") is { Length: > 0 } why ? why : L.T("Opened.")); }
+            Put(Row(n, x.Str("address")! + (x.Bool("signedIn") == true ? " · " + L.T("password saved") : ""), Side(Do(L.T("Open"), Try), Do(L.T("Remove"), async () => { await Call("camera.remove", new { name = n }); await Go("Cameras"); }, Mist))));
+        }
+        var name = Line_(L.T("Camera name")); var address = Line_(L.T("Camera address")); var user = Line_(L.T("Camera user name")); var password = Hidden_(L.T("Camera password"));
+        Put(Head(L.T("Add or change a camera")), Row(L.T("Camera name"), L.T("For example “Kızım”, if you will say “kızımın kamerasını aç”."), name),
+            Row(L.T("Camera address"), L.T("For Tapo only the IP address. For other cameras the whole line starting with rtsp://."), address),
+            Row(L.T("Camera user name"), L.T("The camera's own account, not your Tapo account."), user),
+            Row(L.T("Camera password"), L.T("Leave empty to keep the saved one."), password));
+        Put(Do(L.T("Save"), async () =>
+        {
+            var r = await Call("camera.save", new { name = name.Text, address = address.Text, user = user.Text, password = password.Password });
+            if (r.Str("problem") is { Length: > 0 } why) { Say?.Invoke(why); return; }
+            password.Clear(); await Go("Cameras"); Say?.Invoke(L.T("Saved."));
+        }).Gap(t: 14));
     }
 
     async Task Memory_()

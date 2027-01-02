@@ -19,6 +19,8 @@ Licences were read from the packages, the model pages or the repositories on 18 
 | GTCRN | simple | MIT | noise reduction |
 | Zipformer keyword model (GigaSpeech) | 3.3M | Apache-2.0 | wake word |
 | Oxanium typeface | variable | SIL OFL 1.1, `assets/fonts/Oxanium-OFL.txt` | V2 headings |
+| LibVLCSharp.WPF | 3.x | LGPL-2.1 | camera window |
+| VLC libraries and plug-ins (VideoLAN.LibVLC.Windows) | 3.0.x | LGPL-2.1; some plug-ins GPL-2.0 | camera streams |
 
 ## Downloaded when you ask for it, not shipped
 

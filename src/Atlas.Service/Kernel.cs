@@ -45,6 +45,9 @@ public sealed class Kernel : IDisposable
     public DisciplineKeeper Keeper { get; }
     public Predictor Predictor { get; }
     public Secrets Secrets { get; }
+    /// <summary>The home cameras and the windows that show them.</summary>
+    public CameraViewer Viewer => _viewer ??= new(Settings, Secrets);
+    CameraViewer? _viewer;
     public Usage Usage { get; }
     public LocalMind Local { get; }
     public CloudMind Cloud { get; }

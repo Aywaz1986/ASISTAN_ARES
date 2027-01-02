@@ -24,6 +24,9 @@ public static class TurkishCommands
     const string NotAnApp = @"(?!(?:sesi?|isik\w*|wi-?fi\w*|bluetooth\w*|mikrofon\w*|kamera\w*|bilgisayar\w*|ekran\w*|muzigi?|videoyu?|sarkiyi?|bunu|sunu|onu|bu|su|o|her ?seyi|hepsini|tum\w*|butun\w*|bir|dosyayi?|klasoru?|sayfayi?|karnim)(?![\w-]))(?![^']*(?:sharingan|mod(?:u|unu)?(?!\w)))";
     const string App = $@"(?<app>{NotAnApp}[\w+.#&-]+?(?: [\w+.#&-]+?){{0,2}}?)(?:'[a-z]{{1,3}}|(?<=ri|si)ni| uygulamasini| programini)?";
 
+    // Whose camera, if they said. The computer's own camera and the Camera app are not home cameras.
+    const string Cam = @"(?:(?<name>(?!bilgisayar|web|laptop|on |arka )[a-z0-9][a-z0-9' ]{0,38}?) )?";
+
     static (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Boxed(string p, string word) =>
     [
         R($"{p}.mail.list", $@"(?:(?<which>yeni|okunmamis|son|gelen) )?{word} (?:maillerim(?:i|e)?|mailleri(?:mi)?|e-?postalarim(?:i|a)?|e-?postalari(?:mi)?|gelen kutu(?:mu|ma|su(?:nu)?)?) (?:goster|gosterir misin|listele|oku|bak|kontrol et|neler)"),
@@ -42,6 +45,12 @@ public static class TurkishCommands
 
     static readonly (string Name, Regex Rx, (string Slot, string Value)[] Fixed)[] Rules =
     [
+        // The home cameras come first: "kamerayı kapat" is no window and "kızımın kamerasını aç" no program.
+        R("camera.open", $@"{Cam}(?:kamerasini|kamerayi|kamera goruntusunu|kamerasinin goruntusunu) (?:{Show}|izle|izlet|getir)"),
+        R("camera.open", $@"{Cam}(?:kameraya|kamerasina) (?:baglan|bak)"),
+        R("camera.close", $@"{Cam}(?:kameralari|kamerasini|kamerayi|kamera goruntusunu|kamera penceresini) {Close}"),
+        R("camera.size", $@"{Cam}(?:kamerasini|kamerayi|kamera goruntusunu|kamera penceresini) buyut", ("op", "big")),
+        R("camera.size", $@"{Cam}(?:kamerasini|kamerayi|kamera goruntusunu|kamera penceresini) kucult", ("op", "small")),
         R("journal", @"(?:(?:bunu|bu islemi|bu kaydi) )?(?:bir )?hata(?:li)? (?:olarak )?(?:isaretle|kaydet)", ("op", "mark")),
         R("journal", @"(?:bu )?(?:izleme )?kaydi(?:ni)? paketle", ("op", "pack")),
         R("journal", @"(?:izlemeyi|izleme kaydini|kayit tutmayi|kaydi) (?:durdur|kapat)", ("op", "off")),
