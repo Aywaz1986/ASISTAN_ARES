@@ -273,6 +273,7 @@ public static partial class L
         ["change your calendar"] = "takviminizi değiştirme",
         ["update a sheet"] = "tablo güncelleme",
         ["create or move files"] = "dosya oluşturma veya taşıma",
+        ["make a new, empty or dictated document"] = "yeni belge oluşturma",
         ["send an email"] = "e-posta gönderme",
         ["delete an email"] = "e-posta silme", ["delete calendar events"] = "takvim etkinliği silme", ["send from the company account"] = "şirket hesabından e-posta gönderme", ["change the company calendar"] = "şirket takvimini değiştirme", ["delete company mail or events"] = "şirket e-postası veya etkinliği silme",
         ["publish a video"] = "video yayımlama",
