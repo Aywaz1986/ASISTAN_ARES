@@ -5,7 +5,7 @@ namespace Atlas.Tests;
 public sealed class GuideTests
 {
     [Fact] public void Every_guide_is_inside_the_program() =>
-        Assert.Equal(["takilirsan", "google-drive", "gmail-takvim", "sirket-hesabi", "sahsi-microsoft", "hafiza", "beceri"], Guides.All.Select(g => g.Id));
+        Assert.Equal(["takilirsan", "google-drive", "gmail-takvim", "sirket-hesabi", "sahsi-microsoft", "hafiza", "beceri", "kamera"], Guides.All.Select(g => g.Id));
 
     [Fact] public void Each_has_a_title_and_something_to_do_when_stuck() =>
         Assert.All(Guides.All.Skip(1), g => { Assert.NotEmpty(g.Title); Assert.Contains("## Takılırsanız", g.Text); Assert.Contains("## Komutlar", g.Text); });

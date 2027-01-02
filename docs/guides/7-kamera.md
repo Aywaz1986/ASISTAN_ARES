@@ -15,7 +15,7 @@
 - kamerayı büyüt / kamerayı küçült
 - kamerayı kapat
 
-## Görüntü gelmezse
+## Takılırsanız
 - Kamera ve bilgisayar aynı ev ağında olmalı.
 - Tapo'da Tapo Care, SD karta kayıt ve yerel yayın üçü aynı anda çalışmaz.
 - Kamera Hesabı ile Tapo hesabı farklıdır; buraya Kamera Hesabı yazılır.

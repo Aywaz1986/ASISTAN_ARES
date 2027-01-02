@@ -30,6 +30,7 @@ jobs:
           if ((Start-Process $exe "/S /N /D=$dir" -Wait -PassThru).ExitCode) { throw 'Install failed.' }
           if (-not (Test-Path "$dir\app\AtlasSpatial.exe")) { throw 'The program was not installed.' }
           if (-not (Test-Path "$dir\app\AtlasCamera.exe") -or -not (Test-Path "$dir\app\libvlc\win-x64\libvlc.dll")) { throw 'The camera window was not installed.' }
+          $env:GH_TOKEN = '${{ github.token }}'; .\scripts\test-camera.ps1 -App "$dir\app" -Work (Join-Path $env:RUNNER_TEMP 'camera-test')
           Start-Process "$dir\Uninstall.exe" "/S /N" -Wait; Start-Sleep 10
           if (Test-Path "$dir\app\AtlasSpatial.exe") { throw 'The program was not removed.' }
       # Eight tests are left out: they need ffmpeg or the voice models, which this runner does not have. Run them on a real PC.
