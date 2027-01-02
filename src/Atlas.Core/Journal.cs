@@ -55,11 +55,15 @@ public static partial class Journal
         return $"{at:HH:mm:ss.fff} {(problem ? "[SORUN] " : "")}{kind,-8} {body.Replace("\r", "").Replace("\n", "\n              ")}{Environment.NewLine}";
     }
 
+    static string _via = "";
+
     /// <summary>The owner saying the same thing again within a minute usually means the first time didn't work.</summary>
     public static void Owner(string via, string text)
     {
-        var said = text.Trim().ToLowerInvariant(); var again = said.Length > 3 && said == _last.Text && DateTime.UtcNow - _last.At < TimeSpan.FromMinutes(1);
-        _last = (said, DateTime.UtcNow);
+        var said = text.Trim().ToLowerInvariant(); // One sentence reaches the record twice when the live voice and ATLAS both hear it; that is not the owner repeating it.
+        var bare = said.TrimEnd('.', '!', '?'); var echo = bare == _last.Text && via != _via && DateTime.UtcNow - _last.At < TimeSpan.FromSeconds(10);
+        var again = !echo && bare.Length > 3 && bare == _last.Text && DateTime.UtcNow - _last.At < TimeSpan.FromMinutes(1);
+        _last = (bare, DateTime.UtcNow); _via = via;
         var unhappy = Complaint(text);
         Write("SİZ", $"({via}) “{text}”{(again ? " — aynı söz bir dakika içinde yinelendi" : "")}{(unhappy ? " — şikâyet gibi" : "")}", again || unhappy);
     }

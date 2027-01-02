@@ -28,7 +28,7 @@ public interface IPointer { int Move(int x, int y); void Press(); void Scroll(in
 /// </summary>
 public sealed partial class HandsService(IPointer? pointer = null)
 {
-    static readonly int[] Pressable = [UIA_ControlTypeIds.UIA_ButtonControlTypeId, UIA_ControlTypeIds.UIA_HyperlinkControlTypeId, UIA_ControlTypeIds.UIA_MenuItemControlTypeId, UIA_ControlTypeIds.UIA_TabItemControlTypeId, UIA_ControlTypeIds.UIA_CheckBoxControlTypeId, UIA_ControlTypeIds.UIA_RadioButtonControlTypeId, UIA_ControlTypeIds.UIA_ListItemControlTypeId, UIA_ControlTypeIds.UIA_ComboBoxControlTypeId, UIA_ControlTypeIds.UIA_SplitButtonControlTypeId, UIA_ControlTypeIds.UIA_TreeItemControlTypeId, UIA_ControlTypeIds.UIA_EditControlTypeId, UIA_ControlTypeIds.UIA_DocumentControlTypeId, UIA_ControlTypeIds.UIA_DataItemControlTypeId];
+    internal static readonly int[] Pressable = [UIA_ControlTypeIds.UIA_ButtonControlTypeId, UIA_ControlTypeIds.UIA_HyperlinkControlTypeId, UIA_ControlTypeIds.UIA_MenuItemControlTypeId, UIA_ControlTypeIds.UIA_TabItemControlTypeId, UIA_ControlTypeIds.UIA_CheckBoxControlTypeId, UIA_ControlTypeIds.UIA_RadioButtonControlTypeId, UIA_ControlTypeIds.UIA_ListItemControlTypeId, UIA_ControlTypeIds.UIA_ComboBoxControlTypeId, UIA_ControlTypeIds.UIA_SplitButtonControlTypeId, UIA_ControlTypeIds.UIA_TreeItemControlTypeId, UIA_ControlTypeIds.UIA_EditControlTypeId, UIA_ControlTypeIds.UIA_DocumentControlTypeId, UIA_ControlTypeIds.UIA_DataItemControlTypeId];
     /// <summary>Programs whose job is guarding something. ATLAS points at them but never presses.</summary>
     static readonly string[] Protected = ["consent", "credentialuibroker", "logonui", "1password", "bitwarden", "keepass", "keepassxc", "windowssecurity", "sechealthui", "easyanticheat", "beservice", "vgtray", "lockapp"];
     static readonly SemaphoreSlim One = new(1);
@@ -118,7 +118,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         await One.WaitAsync(c);
         try
         {
-            Guard(t.Window); if (!await Desk.Focus(t.Window, c)) return new(false, "I couldn't bring that window to the front."); var short_ = t.Name.Length > 70 ? t.Name[..68].TrimEnd() + "…" : t.Name; var before = Snapshot(t.Window); var title = Win.Title(t.Window); var input = Win.LastInput();
+            Guard(t.Window); if (!await Desk.Focus(t.Window, c)) return new(false, "I couldn't bring that window to the front."); var short_ = t.Name.Length > 70 ? t.Name[..68].TrimEnd() + "…" : t.Name; var before = Snapshot(t.Window); var title = Win.Title(t.Window); var input = Win.LastInput(); var clip = GetClipboardSequenceNumber();
             if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); }
             if (Win.LastInput() != input) { pointer?.Clear(); return new(false, "You took over, so I stopped."); }
             if (!Still(t) && (Here(t) ?? await Task.Run(() => Again(t), c)) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
@@ -126,7 +126,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
             else if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
             c.ThrowIfCancellationRequested(); pointer?.Press();
             var own = t.Element != null && t.Kind is not ("row" or "text") && Invoke(t.Element); if (!own && !await Click(t, c)) { pointer?.Clear(); throw new InvalidOperationException("Something is covering it."); } var how = own ? "its own action" : "a click"; _sight = null;
-            async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before) return true; } return false; }
+            async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before || GetClipboardSequenceNumber() != clip) return true; } return false; }
             var seen = await Changed(own && t.Kind == "link" ? 10 : 14);
             // A browser's own permission question may ignore a press made through UI Automation. Its buttons only answer yes or
             // no, so while the button is still there a real click is safe, after the moment a browser waits before taking input.
@@ -144,10 +144,14 @@ public sealed partial class HandsService(IPointer? pointer = null)
             // Some pages only answer a real click. Opening the same link again is harmless; pressing a button twice might not be.
             if (!seen && own && t.Kind is ("link" or "item") && Still(t) && await Click(t, c)) { how = "a click"; seen = await Changed(14); }
             pointer?.Clear();
+            // Pressing into a field changes nothing to look at; that it now has the keyboard is the proof.
+            if (!seen && t.Kind == "field" && t.Element != null) try { seen = t.Element.CurrentHasKeyboardFocus != 0; } catch (COMException) { }
             return new(true, seen ? $"Pressed {short_}." : $"I pressed {short_}, but I can't see that anything changed.", seen, new { t.Name, t.Kind, how, found = t.Method, at = new { x = t.Cx, y = t.Cy } });
         }
         finally { One.Release(); }
     }
+
+    [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
 
     /// <summary>Points without touching: the answer to "where is…?".</summary>
     public async Task<Outcome> Show(string label, string? caption = null, string kind = "ring", nint window = 0, CancellationToken c = default)
@@ -158,21 +162,28 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return new(true, $"{t.Name} is here.", true, new { t.Name, t.Kind, t.X, t.Y, t.W, t.H, found = t.Method });
     }
 
-    public async Task<Outcome> Type(string text, string? field = null, nint window = 0, CancellationToken c = default)
+    public async Task<Outcome> Type(string text, string? field = null, nint window = 0, CancellationToken c = default, bool replace = false)
     {
         await One.WaitAsync(c);
         try
         {
             var h = window != 0 ? window : Win.GetForegroundWindow(); Guard(h); IUIAutomationElement? el = null; var search = false;
+            if (Terminal(Desk.Of(h).App)) return new(false, "That is a command window, so I don't type into it. To run a command, say “komutu çalıştır” after copying it.");
             if (window != 0 && !await Desk.Focus(h, c)) return new(false, "I couldn't bring that window to the front.");
             if (field != null) { var (t, _) = await Find(field, h, true, false, c); if (t?.Element == null && await Task.Run(() => Scan(h, "", true, out _, true), c) is { Count: 1 } only) t = only[0]; if (t?.Element == null) return new(false, $"I can't see a field called “{field}”."); if (pointer != null) await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); t.Element!.SetFocus(); await Task.Delay(80, c); search = Regex.IsMatch(t.Name, @"search|find|खोज|ढूँढ", RegexOptions.IgnoreCase); }
             try { el = Uia.Auto.GetFocusedElement(); } catch (COMException) { }
             if (el == null) return new(false, "Nothing is ready to receive text.");
             if (el.CurrentIsPassword != 0) return new(false, "That's a password field. Please type it yourself.");
             if (el.GetCurrentPattern(UIA_PatternIds.UIA_ValuePatternId) is IUIAutomationValuePattern { CurrentIsReadOnly: not 0 }) return new(false, "That field is read-only.");
+            if (text.Length == 0)
+            {
+                // Emptied through the field itself, never with keystrokes: select-all in a document would wipe the document.
+                if (field == null || el.GetCurrentPattern(UIA_PatternIds.UIA_ValuePatternId) is not IUIAutomationValuePattern box) return new(false, "I can only empty a named field that allows it.");
+                box.SetValue(""); await Task.Delay(140, c); pointer?.Clear(); var empty = string.IsNullOrEmpty(Value(el)); return new(empty, empty ? "Emptied." : "I couldn't empty it.", empty, new { cleared = empty });
+            }
             var was = Value(el); var last = Win.LastInput();
             // What an earlier search left behind would spoil this one.
-            if (search && !string.IsNullOrWhiteSpace(was)) { Win.SendInput(4, [Vk(0x11, false), Vk(0x41, false), Vk(0x41, true), Vk(0x11, true)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(60, c); }
+            if ((search || replace && (el.CurrentControlType == UIA_ControlTypeIds.UIA_EditControlTypeId || el.CurrentControlType == UIA_ControlTypeIds.UIA_ComboBoxControlTypeId)) && !string.IsNullOrWhiteSpace(was)) { Win.SendInput(4, [Vk(0x11, false), Vk(0x41, false), Vk(0x41, true), Vk(0x11, true)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(60, c); }
             foreach (var part in text.Chunk(24))
             {
                 c.ThrowIfCancellationRequested();
@@ -196,6 +207,63 @@ public sealed partial class HandsService(IPointer? pointer = null)
         if (window != 0 && !await Desk.Focus(h, c)) return new(false, "I couldn't bring that window to the front.");
         var before = Snapshot(h); var seq = vk.Select(v => Vk(v, false)).Concat(vk.Reverse().Select(v => Vk(v, true))).ToArray(); Win.SendInput((uint)seq.Length, seq, Marshal.SizeOf<Win.INPUT>()); await Task.Delay(250, c);
         return new(true, $"Pressed {combo}.", Snapshot(Win.GetForegroundWindow()) != before, new { combo });
+    }
+
+    /// <summary>All the text of the page or document in a window, also what is out of view. Null when it can't be read.</summary>
+    public Task<string?> PageText(nint h, CancellationToken c = default) => Task.Run<string?>(() =>
+    {
+        var w = Desk.Of(h); if (Desk.Own.Contains(w.Pid) || w.Path == null || Guarded(w.App)) return null;
+        try
+        {
+            var root = Uia.Auto.ElementFromHandle(h);
+            var all = root.FindAll(TreeScope.TreeScope_Subtree, Uia.Auto.CreatePropertyCondition(UIA_PropertyIds.UIA_IsTextPatternAvailablePropertyId, true));
+            var best = ""; var empty = false;
+            for (int i = 0; i < all.Length && i < 40; i++)
+            {
+                c.ThrowIfCancellationRequested();
+                var e = all.GetElement(i);
+                if (e.CurrentControlType != UIA_ControlTypeIds.UIA_DocumentControlTypeId || e.CurrentIsOffscreen != 0 || e.CurrentIsPassword != 0) continue;
+                if (e.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) is IUIAutomationTextPattern t && t.DocumentRange.GetText(30000) is { } text) { empty = true; if (text.Trim().Length > best.Length) best = text.Trim(); }
+            }
+            return best.Length > 0 || empty ? best : null;
+        }
+        catch (COMException) { return null; }
+    }, c);
+
+    /// <summary>Whether Enter here can do nothing but start a new line: the cursor is in the text of an editor's document.</summary>
+    public static bool Editor(string exe) => exe.ToLowerInvariant() is "winword" or "notepad" or "wordpad" or "soffice.bin" or "notepad++";
+    public static bool NewLineOnly(Win32Window w)
+    {
+        if (!Editor(w.App) || Win.GetForegroundWindow() != w.Handle) return false;
+        try { return Uia.Auto.GetFocusedElement() is { } e && e.CurrentControlType == UIA_ControlTypeIds.UIA_DocumentControlTypeId; }
+        catch (COMException) { return false; }
+    }
+
+    public static bool Tappable(char c) => "0123456789+-*/=.,%".Contains(c);
+
+    /// <summary>Presses digits and sum signs one after another, for programs such as Calculator that have no field to type into.</summary>
+    public async Task<Outcome> Tap(string signs, nint window, CancellationToken c = default)
+    {
+        await One.WaitAsync(c);
+        try
+        {
+            Guard(window); if (!signs.All(Tappable)) return new(false, "Only digits and sum signs can be pressed this way.");
+            if (!await Desk.Focus(window, c)) return new(false, "I couldn't bring that window to the front.");
+            var before = Snapshot(window);
+            foreach (var ch in signs)
+            {
+                c.ThrowIfCancellationRequested();
+                if (Win.GetForegroundWindow() != window) return new(false, "The window changed while I was pressing keys, so I stopped.");
+                // The number pad's keys mean the same on every keyboard layout.
+                var vk = ch switch { >= '0' and <= '9' => 0x60 + (ch - '0'), '*' => 0x6A, '+' => 0x6B, '-' => 0x6D, '/' => 0x6F, '.' or ',' => 0x6E, _ => 0 };
+                Win.INPUT[] keys = vk != 0 ? [Vk((ushort)vk, false), Vk((ushort)vk, true)] : [Uni(ch, false), Uni(ch, true)];
+                if (Win.SendInput((uint)keys.Length, keys, Marshal.SizeOf<Win.INPUT>()) != keys.Length) return new(false, "Windows blocked the keystrokes.");
+                await Task.Delay(60, c);
+            }
+            await Task.Delay(200, c);
+            return new(true, $"Pressed {signs}.", Snapshot(window) != before, new { signs });
+        }
+        finally { One.Release(); }
     }
 
     static Win.INPUT Uni(char ch, bool up) => new() { Type = 1, K = new() { Scan = ch, Flags = 4u | (up ? 2u : 0) } };
@@ -284,6 +352,9 @@ public sealed partial class HandsService(IPointer? pointer = null)
     // ---------------------------------------------------------------- programs and pages
 
     static readonly Dictionary<string, string> Nick = new() { ["vs code"] = "visual studio code", ["vscode"] = "visual studio code", ["code"] = "visual studio code", ["chrome"] = "google chrome", ["edge"] = "microsoft edge", ["obs"] = "obs studio", ["calc"] = "calculator", ["explorer"] = "file explorer", ["files"] = "file explorer", ["terminal"] = "terminal", ["premiere"] = "adobe premiere pro", ["photoshop"] = "adobe photoshop", ["क्रोम"] = "google chrome", ["फाइलें"] = "file explorer" };
+    static readonly (string En, string Tr)[] Both = [("notepad", "not defteri"), ("cmd", "komut istemi"), ("calculator", "hesap makinesi"), ("file explorer", "dosya gezgini"), ("task manager", "görev yöneticisi"), ("snipping tool", "ekran alıntısı aracı"), ("settings", "ayarlar"), ("camera", "kamera"), ("photos", "fotoğraflar")];
+    /// <summary>The Turkish name of a program asked for by its English one. Only one way, so trying it can't go round.</summary>
+    static string? OtherName(string q) => q == "komut istemi" ? "command prompt" : q == "command prompt" ? null : Both.Where(x => q == Match.Norm(x.En)).Select(x => Match.Norm(x.Tr)).FirstOrDefault();
     static List<(string Name, string Id)>? _apps; static DateTime _read;
 
     public static List<(string Name, string Id)> Apps()
@@ -299,9 +370,11 @@ public sealed partial class HandsService(IPointer? pointer = null)
 
     public async Task<Outcome> Open(string app, CancellationToken c = default)
     {
-        var q = Match.Norm(app); if (Nick.TryGetValue(q, out var full)) q = full;
+        var q = Match.Norm(app.Trim().EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app.Trim()[..^4] : app); if (Nick.TryGetValue(q, out var full)) q = full;
         if (Desk.Find(q) is { } up && Match.Score(q, Desk.Name(up)) >= .9) { var ok = await Desk.Focus(up.Handle, c); return new(ok, ok ? $"{Desk.Name(up)} is in front." : $"{Desk.Name(up)} is open, but Windows wouldn't let me bring it forward.", ok, new { up.Title, already = true }); }
         var hits = (await Task.Run(Apps, c)).Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase)).Select(a => (a, s: Match.Score(q, a.Name))).Where(x => x.s >= .74).OrderByDescending(x => x.s).ThenBy(x => x.a.Name.Length).ToList();
+        // Windows names its own programs in its own language: “Notepad” is “Not Defteri” on a Turkish one.
+        if (hits.Count == 0 && OtherName(q) is { } other) return await Open(other, c);
         if (hits.Count == 0) return new(false, $"I can't find an app called {app}.");
         var pick = hits[0].a; var was = Desk.All().Select(w => w.Handle).ToHashSet();
         Process.Start(new ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{pick.Id}") { UseShellExecute = false })?.Dispose();

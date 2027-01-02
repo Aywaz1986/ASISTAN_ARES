@@ -101,11 +101,13 @@ public static class Ocr
     }
 
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
-    /// <summary>Saves the main screen as a picture. It never replaces a file.</summary>
-    public static async Task Save(string path)
+    /// <summary>Saves the main screen as a picture. It never replaces a file. Small is half the size and JPEG, so it can be sent on.</summary>
+    public static async Task Save(string path, bool small = false)
     {
         int w = GetSystemMetrics(0), h = GetSystemMetrics(1); using var bmp = SoftwareBitmap.CreateCopyFromBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(Grab(0, 0, w, h)), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
-        await using var f = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite); var e = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, f.AsRandomAccessStream()); e.SetSoftwareBitmap(bmp); await e.FlushAsync();
+        await using var f = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite); var e = await BitmapEncoder.CreateAsync(small ? BitmapEncoder.JpegEncoderId : BitmapEncoder.PngEncoderId, f.AsRandomAccessStream()); e.SetSoftwareBitmap(bmp);
+        if (small) { e.BitmapTransform.ScaledWidth = (uint)Math.Max(1, w / 2); e.BitmapTransform.ScaledHeight = (uint)Math.Max(1, h / 2); e.BitmapTransform.InterpolationMode = BitmapInterpolationMode.Fant; }
+        await e.FlushAsync();
     }
 
     [DllImport("user32.dll")] static extern bool PrintWindow(nint h, nint dc, uint flags);

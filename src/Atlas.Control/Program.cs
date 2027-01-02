@@ -156,6 +156,52 @@ sealed partial class Window_ : Window
             }
         }
         var search = (Grid)Field(L.T("Search memory"), "", Find, 420); search.HorizontalAlignment = HorizontalAlignment.Left; var box = (TextBox)search.Children[0]; box.TextAlignment = TextAlignment.Left; box.HorizontalAlignment = HorizontalAlignment.Left; ((TextBlock)search.Children[1]).HorizontalAlignment = HorizontalAlignment.Left; Put(Text(L.T("Search what I remember, change it, or make me forget it. Press Enter."), 15, Mist), search, found); await Find("");
+        await Skills_();
+        await Diary_();
+    }
+
+    /// <summary>The skill book: what each saved phrase does, to be changed, taken back or forgotten.</summary>
+    async Task Skills_()
+    {
+        var list = await Call("workflows"); Put(Head(L.T("Skills")));
+        if (list.GetArrayLength() == 0) Put(Text(L.T("No skills yet. Have me do something, then say “bunu … diye kaydet”."), 17, Mist).Gap(t: 12));
+        Put(Do(L.T("Open the guide"), () => OpenGuide("beceri")).Gap(t: 6));
+        foreach (var w in list.EnumerateArray())
+        {
+            var n = w.Str("name")!; string Joined(string of) => string.Join("; ", w.GetProperty(of).EnumerateArray().Select(x => x.ToString()));
+            async Task Change(object what) { var r = await Call("workflows.save", what); Say?.Invoke(r.Bool("ok") == true ? L.T("Saved.") : r.Str("problem")!); await Go("Memory"); }
+            Put(Row(n, L.F("Ran {0} times, stopped {1} times.", w.Num("runs") ?? 0, w.Num("failures") ?? 0), Do(L.T("Forget"), async () => { await Call("workflows.forget", new { name = n }); await Go("Memory"); }, Mist)));
+            var steps = w.GetProperty("steps").EnumerateArray().Select(x => x.ToString()).ToArray();
+            if (!steps.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^(komut|cmd|powershell|program|klasör|dosya|bas|tuş|yaz|ekle)\b.*?:", System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
+                Put(Row(L.T("Steps"), L.T("In order, separated by semicolons. Press Enter to save."), Field(L.T("Steps") + " " + n, Joined("steps"), v => Change(new { name = n, steps = v }), 420)));
+            else
+            {
+                for (var at = 0; at < steps.Length; at++) { var mine = at; Put(Row($"{L.T("Step")} {at + 1}", at == 0 ? L.T("Press Enter to save. Empty it to remove the step.") : null, Field($"{L.T("Step")} {at + 1} {n}", steps[at], v => Change(new { name = n, list = steps.Select((x, j) => j == mine ? v : x).ToArray() }), 420))); }
+                Put(Row(L.T("Add a step"), null, Field(L.T("Add a step") + " " + n, "", async v => { if (v.Trim().Length > 0) await Change(new { name = n, list = steps.Append(v).ToArray() }); }, 420)));
+            }
+            Put(Row(L.T("Also say"), L.T("Other ways to ask for it, separated by semicolons."), Field(L.T("Also say") + " " + n, Joined("says"), v => Change(new { name = n, says = v }), 420)));
+            if (w.Bool("canRevert") == true) Put(Do(L.T("Put back the way it was"), async () => { await Call("workflows.revert", new { name = n }); await Go("Memory"); }, Mist).Gap(t: 4));
+        }
+    }
+
+    /// <summary>What was asked and done: looked at, removed, or no longer kept.</summary>
+    async Task Diary_()
+    {
+        var d = await Call("diary");
+        Put(Head(L.T("Diary")), Row(L.T("Keep a diary"), L.T("What you ask and what I did, kept on this PC for 180 days, then as one line a day."), Switch(L.T("Keep a diary"), d.Bool("on") == true, async v => { await Keep("diary.on")(v); await Go("Memory"); })));
+        if (d.Bool("meaning") != true) Put(Text(L.T("To find things by meaning, download “Memory search by meaning” on the Offline page. Until then I search by words."), 15, Mist).Gap(t: 6));
+        Put(Do(L.T("Open the guide"), () => OpenGuide("hafiza")).Gap(t: 6));
+        foreach (var e in d.GetProperty("records").EnumerateArray())
+        {
+            var id = e.Num("id") ?? 0; var steps = e.Str("steps") ?? "";
+            Put(Row(e.Str("request")!, $"{When(e, "at")}{(steps.Length > 0 ? ". " + steps : "")}{(e.Bool("ok") == false ? ". " + L.T("It didn't work") : "")}", Do(L.T("Forget"), async () => { await Call("diary.forget", new { id }); await Go("Memory"); }, Mist)));
+        }
+        foreach (var e in d.GetProperty("days").EnumerateArray())
+        {
+            var day = e.Str("day")!;
+            Put(Row(day, e.Str("summary"), Do(L.T("Forget"), async () => { await Call("diary.forget", new { day }); await Go("Memory"); }, Mist)));
+        }
+        Put(Do(L.T("Forget the whole diary"), async () => { if (MessageBox.Show(L.T("Remove every diary record? This can't be undone."), "ATLAS", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return; await Call("diary.forget", new { all = true }); await Go("Memory"); }, Mist).Gap(t: 14));
     }
 
     async Task Voice()
@@ -183,8 +229,6 @@ sealed partial class Window_ : Window
     {
         Put(Row("Dil / Language", null, Pick("Dil / Language", [("tr", "Türkçe"), ("en", "English")], L.Language, async v => { await Keep("ui.language")(v); Speak(v); await Go("Behaviour"); })));
         Put(Row(L.T("Start-up sequence"), null, Pick(L.T("Start-up sequence"), [("full", L.T("Full")), ("off", L.T("Off"))], V("startup.sequence", "full"), Keep("startup.sequence"))), Row(L.T("The eye when I think deeply"), L.T("The Sharingan is red. The original is ATLAS's own design, in gold."), Pick(L.T("The eye when I think deeply"), [("sharingan", "Sharingan"), ("original", L.T("Original"))], V("eye", "sharingan"), Keep("eye"))), Row(L.T("Less motion"), L.T("Replaces movement with fades. Windows' own setting is followed too."), Switch(L.T("Less motion"), On("motion.reduced"), Keep("motion.reduced"))), Row(L.T("Start with Windows"), null, Switch(L.T("Start with Windows"), Startup.On, v => { Startup.Set(v == "true"); Say?.Invoke(L.T("Saved.")); return Task.CompletedTask; })));
-        var list = await Call("workflows"); Put(Head(L.T("Your phrases"))); if (list.GetArrayLength() == 0) Put(Text(L.T("None yet. Try “when I say film time, open OBS, then do not disturb”."), 17, Mist).Gap(t: 12));
-        foreach (var w in list.EnumerateArray()) { var n = w.Str("name")!; Put(Row(n, string.Join(L.T(", then "), w.GetProperty("steps").EnumerateArray().Select(x => x.ToString())), Do(L.T("Forget"), async () => { await Call("workflows.forget", new { name = n }); await Go("Behaviour"); }))); }
     }
 
     async Task History()

@@ -67,6 +67,7 @@ public sealed class Host : IDisposable
 
         k.On("journal.pack", _ => Task.FromResult<object?>(new { file = k.Assistant.PackJournal() }));
         _ = Watch(_stop.Token);
+        _ = Task.Run(() => k.Recall.Keep(_stop.Token));
 
         // What the settings window may read and change. Changes are the owner's; models can't reach these.
         k.On("settings", _ => Task.FromResult<object?>(k.Settings.All()));
@@ -74,8 +75,10 @@ public sealed class Host : IDisposable
         k.On("status", _ => Task.FromResult<object?>(Status())); k.On("history", a => Task.FromResult<object?>(k.Guardian.History((int)(a.Num("limit") ?? 60)))); k.On("events", a => Task.FromResult<object?>(k.Events.Recent(a.Str("prefix") ?? "", (int)(a.Num("limit") ?? 50))));
         k.On("grants", _ => Task.FromResult<object?>(k.Guardian.Grants())); k.On("grants.set", a => { k.Guardian.SetGrant(a.Str("capability")!, a.Str("scope") ?? "*", a.Str("mode")!, Origin.Owner, a.Num("hours") is { } h ? TimeSpan.FromHours(h) : null); return Done; });
         k.On("capabilities", _ => Task.FromResult<object?>(Capabilities.All.Values)); k.On("usage", _ => Task.FromResult<object?>(k.Usage.Month()));
-        k.On("memory", a => { var q = a.Str("query"); var f = string.IsNullOrWhiteSpace(q) ? k.Memory.Entities().SelectMany(e => k.Memory.About(e.Id).Select(x => (Entity: e, Fact: x))).Take(400).ToList() : k.Memory.Search(q, 60); return Task.FromResult<object?>(f.Select(x => new { x.Fact.Id, entity = x.Entity.Name, x.Entity.Kind, x.Fact.Key, x.Fact.Value, x.Fact.Certainty, x.Fact.Source, x.Fact.Updated }).ToList()); });
+        k.On("memory", async a => { var q = a.Str("query"); var f = string.IsNullOrWhiteSpace(q) ? k.Memory.Entities().SelectMany(e => k.Memory.About(e.Id).Select(x => (Entity: e, Fact: x))).Take(400).ToList() : await k.Recall.Facts(q, 60, _stop.Token); return (object?)(f.Select(x => new { x.Fact.Id, entity = x.Entity.Name, x.Entity.Kind, x.Fact.Key, x.Fact.Value, x.Fact.Certainty, x.Fact.Source, x.Fact.Updated }).ToList()); });
         k.On("memory.correct", a => { var f = k.Db.Query("SELECT entity,key FROM facts WHERE id=$id", new { id = a.Str("id") }, r => (r.Str("entity"), r.Str("key"))).First(); k.Memory.Correct(f.Item1, f.Item2, a.Str("value")!); return Done; });
+        k.On("diary", _ => Task.FromResult<object?>(new { on = k.Diary.On, meaning = k.Recall.Embedder.Available, records = k.Diary.Recent(60).Select(e => new { e.Id, e.At, e.Request, e.Steps, e.Ok }), days = k.Diary.Days(60) }));
+        k.On("diary.forget", a => { if (a.Bool("all") == true) k.Diary.ForgetAll(); else if (a.Str("day") is { } day) k.Diary.ForgetDay(day); else k.Diary.Forget((long)(a.Num("id") ?? 0)); return Done; });
         k.On("memory.forget", a => { k.Memory.Forget(a.Str("id")!, Origin.Owner); return Done; });
         k.On("secret.set", a => { var n = a.Str("name")!; if (n is not ("gemini" or "ai.openai" or "ai.anthropic" or "ai.openrouter" or "ai.groq" or "ai.custom" or "google.client" or "google.secret" or "microsoft.client" or "github" or "cloud")) throw new ArgumentException("Unknown credential."); if (string.IsNullOrWhiteSpace(a.Str("value"))) k.Secrets.Remove(n); else k.Secrets.Set(n, a.Str("value")!.Trim()); k.Events.Publish("secret.changed", new { name = n }, Origin.Owner, "settings"); return Done; });
         k.On("secret.import", a => { var v = Environment.GetEnvironmentVariable(a.Str("variable")!, EnvironmentVariableTarget.User) ?? Environment.GetEnvironmentVariable(a.Str("variable")!); if (string.IsNullOrWhiteSpace(v)) throw new ArgumentException("That variable isn't set."); k.Secrets.Set(a.Str("name")!, v.Trim()); k.Events.Publish("secret.changed", new { name = a.Str("name") }, Origin.Owner, "settings"); return Done; });
@@ -98,7 +101,18 @@ public sealed class Host : IDisposable
         k.On("chats.import", async a => { var f = a.Str("file")!; var (n, u, s) = await Task.Run(() => k.Chats.Import(f)); return new { added = n, updated = u, skipped = s }; }); k.On("chats", a => Task.FromResult<object?>(a.Str("query") is { Length: > 0 } q ? k.Chats.Search(q, 20).Select(x => new { x.Id, x.Source, x.Title, x.At, x.Piece }) : k.Chats.Counts())); k.On("chats.forget", a => Task.FromResult<object?>(new { ok = k.Chats.Forget(a.Str("id")!) }));
         k.On("agent.tools", _ => Task.FromResult<object?>(Tools.Agents(k).Select(t => new { name = t.Name, description = t.What, inputSchema = t.Parameters })));
         k.On("agent.call", async a => { var t = Tools.Agents(k).FirstOrDefault(x => x.Name == a.Str("name")) ?? throw new KeyNotFoundException("That isn't offered."); k.Events.Publish("agent.call", new { tool = t.Name }, Origin.Model, "mcp"); try { return new { text = await t.Run(a.GetProperty("args"), k.Guardian.Stop), failed = false }; } catch (Exception e) when (e is ArgumentException or KeyNotFoundException or InvalidOperationException) { return new { text = e.Message, failed = true }; } });
-        k.On("workflows", _ => Task.FromResult<object?>(k.Workflows.All())); k.On("workflows.forget", a => Task.FromResult<object?>(new { ok = k.Workflows.Forget(a.Str("name")!) }));
+        k.On("workflows", _ => Task.FromResult<object?>(k.Workflows.All())); k.On("workflows.revert", a => Task.FromResult<object?>(new { ok = k.Workflows.Revert(a.Str("name")!) }));
+        k.On("workflows.save", a =>
+        {
+            var name = a.Str("name")!; if (k.Workflows.Find(name) is not { } w) return Task.FromResult<object?>(new { ok = false, problem = "Bu beceri artık yok." });
+            static string[] Parts(string s) => s.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            // One step at a time, for skills whose commands have semicolons of their own. An emptied one is removed.
+            var list = a.TryGetProperty("list", out var l) ? l.EnumerateArray().Select(x => x.GetString()!.Trim()).Where(x => x.Length > 0).ToArray() : a.Str("steps") is { } line ? Workflows.Parts(line) : null;
+            if (list is { } s) { if (k.Workflows.Check(w.Name, s, true) is { } wrong) return Task.FromResult<object?>(new { ok = false, problem = wrong }); k.Workflows.Save(w.Name, s); }
+            if (a.Str("says") is { } says) k.Workflows.Also(w.Name, Parts(says));
+            return Task.FromResult<object?>(new { ok = true, problem = "" });
+        });
+        k.On("workflows.forget", a => Task.FromResult<object?>(new { ok = k.Workflows.Forget(a.Str("name")!) }));
         k.On("phone.pair", a => Task.FromResult<object?>(k.Connectors.Get<Phone>().Pair(a.Str("url") ?? ""))); k.On("phone.unpair", async _ => { await k.Connectors.Get<Phone>().Unpair(_stop.Token); return new { ok = true }; });
         k.On("cut.silence", async a => { var f = a.Str("file")!; return await k.Guardian.Run(new("media.process", new { file = f }, Origin.Owner, "command", "Remove silence"), $"Remove silence from a copy of {Path.GetFileName(f)}", c => Media.CutSilence(f, pause: a.Num("pause") ?? .7, c: c)); });
     }
@@ -133,7 +147,7 @@ public sealed class Host : IDisposable
     {
         if (_greeted) return; _greeted = true; if (k.Attention.Mode(k.Presence).Mode is not (Quiet.None or Quiet.Break)) return;
         // One briefing a day. A restart is not a new morning; the plan is one question away if it is wanted again.
-        var today = "brief." + k.Clock.Now.LocalDateTime.ToString("yyyyMMdd"); if (Convert.ToInt32(k.Db.Scalar("SELECT COUNT(*) FROM spoken WHERE key=$today", new { today })) > 0) return;
+        var today = "brief." + k.Clock.Now.LocalDateTime.ToString("yyyyMMdd"); if (Convert.ToInt32(k.Db.Scalar("SELECT COUNT(*) FROM spoken WHERE key=$today", new { today })) > 0) { if (k.Voice != null) _ = k.Voice.Say(k.Settings.Get("ui.language", "tr") != "en" ? "Hazırım." : "Ready.", k.Settings.Get("ui.language", "tr") != "en" ? "tr" : "en"); return; }
         var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); k.Show(b.Scene); k.Attention.Said(today); if (k.Voice != null) _ = k.Voice.Say(b.Spoken, k.Settings.Get("ui.language", "tr") != "en" ? "tr" : "en");
     }
 

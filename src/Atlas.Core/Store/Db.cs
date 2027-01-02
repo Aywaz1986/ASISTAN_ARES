@@ -89,6 +89,7 @@ public sealed class Row(SqliteDataReader r)
     public double Num(string n) => r.GetDouble(r.GetOrdinal(n));
     public double? NumN(string n) { var i = r.GetOrdinal(n); return r.IsDBNull(i) ? null : r.GetDouble(i); }
     public bool Bool(string n) => Int(n) != 0;
+    public byte[] Bytes(string n) => r.GetFieldValue<byte[]>(r.GetOrdinal(n));
     public DateTimeOffset Time(string n) => DateTimeOffset.FromUnixTimeMilliseconds(Int(n)).ToLocalTime();
     public DateTimeOffset? TimeN(string n) { var i = r.GetOrdinal(n); return r.IsDBNull(i) ? null : DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(i)).ToLocalTime(); }
     public T Enum<T>(string n) where T : struct, Enum => System.Enum.Parse<T>(Str(n), true);
@@ -160,6 +161,21 @@ static class Schema
         """
         UPDATE tasks SET actor='atlas' WHERE actor='ita' || 'chi';
         UPDATE turns SET who='atlas' WHERE who='ita' || 'chi';
+        """,
+        // The diary of what was done, and directions for finding things by meaning.
+        """
+        CREATE TABLE episodes(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, via TEXT NOT NULL, request TEXT NOT NULL, steps TEXT NOT NULL, answer TEXT NOT NULL, ok INTEGER NOT NULL);
+        CREATE INDEX ix_episodes_at ON episodes(at);
+        CREATE VIRTUAL TABLE episodes_fts USING fts5(id UNINDEXED, text, tokenize='unicode61 remove_diacritics 0');
+        CREATE TABLE days(day TEXT PRIMARY KEY, summary TEXT NOT NULL);
+        CREATE TABLE vectors(kind TEXT NOT NULL, id TEXT NOT NULL, v BLOB NOT NULL, PRIMARY KEY(kind, id));
+        """,
+        // Skills: other ways of saying one, and the steps as they were before the last change.
+        """
+        ALTER TABLE workflows ADD COLUMN says TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE workflows ADD COLUMN old TEXT NOT NULL DEFAULT '';
+        -- The name as the owner said it; `name` is the folded form it is found by.
+        ALTER TABLE workflows ADD COLUMN title TEXT NOT NULL DEFAULT '';
         """,
     ];
 }
