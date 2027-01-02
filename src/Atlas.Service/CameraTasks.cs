@@ -1,4 +1,5 @@
 using Atlas.Core;
+using Atlas.Core.Mind;
 
 namespace Atlas.Service;
 
