@@ -4,7 +4,7 @@
 #   .\setup.ps1 -StartWithWindows   also start when you sign in
 #   .\setup.ps1 -Models             also download the local models (about 9.5 GB)
 #   .\setup.ps1 -Remove             remove the shortcuts (your data stays)
-param([switch]$Desktop, [switch]$StartWithWindows, [switch]$Models, [switch]$Remove, [string]$MenuFolder = [Environment]::GetFolderPath('Programs'), [string]$DesktopFolder = [Environment]::GetFolderPath('Desktop'), [string]$StartupFolder = [Environment]::GetFolderPath('Startup'))
+param([switch]$Desktop, [switch]$StartWithWindows, [switch]$Models, [switch]$Remove, [switch]$BuildOnly, [string]$MenuFolder = [Environment]::GetFolderPath('Programs'), [string]$DesktopFolder = [Environment]::GetFolderPath('Desktop'), [string]$StartupFolder = [Environment]::GetFolderPath('Startup'))
 $ErrorActionPreference = 'Stop'; $root = $PSScriptRoot; $exe = Join-Path $root 'dist\v2\AtlasSpatial.exe'
 $links = @{ Menu = Join-Path $MenuFolder 'ATLAS.lnk'; Desktop = Join-Path $DesktopFolder 'ATLAS.lnk'; Startup = Join-Path $StartupFolder 'ATLAS.lnk' }
 function Say($ok, $text) { Write-Host ("  {0}  {1}" -f ($(if ($ok) { 'ok  ' } else { 'need' })), $text) -ForegroundColor $(if ($ok) { 'Gray' } else { 'Yellow' }) }
@@ -42,7 +42,7 @@ if ($Models) { if (-not $bash) { throw 'Downloading the models needs Git for Win
 if (-not $sdk -and -not (Test-Path $exe)) { throw 'ATLAS is not built yet, and building needs the .NET 10 SDK.' }
 if ($sdk) {
     # Every part that is running from this folder is closed: the screen and the core run without Atlas.exe, and left open they keep the old version.
-    $mine = { Get-Process Atlas, AtlasCore, AtlasSpatial, AtlasSettings -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } }
+    $mine = { Get-Process Atlas, AtlasCore, AtlasSpatial, AtlasSettings, AtlasCamera -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } }
     if (& $mine) {
         $cli = Join-Path $root 'dist\app\atlas-cli.exe'; if (Test-Path $cli) { try { & $cli quit | Out-Null } catch { } ; Start-Sleep -Seconds 3 }
         & $mine | Stop-Process -Force; Start-Sleep -Seconds 1
@@ -53,10 +53,11 @@ if ($sdk) {
     $was = Join-Path $root 'dist\app\itachi-cli.exe'; if ((Test-Path $was) -and (Get-Process Itachi* -ErrorAction SilentlyContinue)) { & $was quit | Out-Null; Start-Sleep -Seconds 3 }
     Get-Process Itachi* -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force; Start-Sleep -Seconds 1
     foreach ($d in 'dist\app', 'dist\v2') { Get-ChildItem (Join-Path $root $d) -Filter 'Itachi*' -ErrorAction SilentlyContinue | Remove-Item -Force -Recurse }
-    Write-Host "Building"; foreach ($p in 'Atlas.Shell', 'Atlas.Service', 'Atlas.Cli', 'Atlas.Control') { dotnet build (Join-Path $root "src\$p") -c Release -v q --nologo -o (Join-Path $root 'dist\app'); if ($LASTEXITCODE) { throw "Building $p failed." } }
-    dotnet build (Join-Path $root 'src\Atlas.Camera') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the camera window failed.' }
+    Write-Host "Building"; foreach ($p in 'Atlas.Shell', 'Atlas.Service', 'Atlas.Cli', 'Atlas.Camera', 'Atlas.Control') { dotnet build (Join-Path $root "src\$p") -c Release -v q --nologo -o (Join-Path $root 'dist\app'); if ($LASTEXITCODE) { throw "Building $p failed." } }
     dotnet build (Join-Path $root 'src\Atlas.Spatial') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the screen failed.' }
 }
+# The build checks the programs and where they land, without the large downloads and the shortcuts.
+if ($BuildOnly) { return }
 # Offline hearing is part of the installation on every PC: on an NVIDIA card with 4 GB, otherwise on the processor.
 $card = $vram -ge 3900
 $cards = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', '
