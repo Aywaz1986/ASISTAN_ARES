@@ -64,7 +64,7 @@ sealed class CameraWindow : Window
         // The sound starts off: the microphone would take the room the camera is in for the owner talking.
         _sound.Click += (_, _) => { _muted = !_muted; _player.Mute = _muted; _sound.Content = _muted ? "Sesi aç" : "Sesi kapat"; };
         // The player's events come on its own thread, which must not be used to steer it.
-        _player.Vout += (_, a) => { if (a.Count > 0) Later(() => { _seen = true; _player.Mute = _muted; _say.Text = "Canlı"; Crop(); Tell("playing"); }); };
+        _player.Vout += (_, a) => { if (a.Count > 0) Later(() => { var first = !_seen; _seen = true; _player.Mute = _muted; _say.Text = "Canlı"; Crop(); if (first) Tell("playing"); }); };
         _player.EncounteredError += (_, _) => Later(Lost); _player.EndReached += (_, _) => Later(Lost);
         _again.Tick += (_, _) => { _again.Stop(); Play(); };
         SourceInitialized += (_, _) => SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, ExcludeFromCapture);
