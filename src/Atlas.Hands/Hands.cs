@@ -168,6 +168,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         try
         {
             var h = window != 0 ? window : Win.GetForegroundWindow(); Guard(h); IUIAutomationElement? el = null; var search = false;
+            if (Terminal(Desk.Of(h).App)) return new(false, "That is a command window, so I don't type into it. To run a command, say “komutu çalıştır” after copying it.");
             if (window != 0 && !await Desk.Focus(h, c)) return new(false, "I couldn't bring that window to the front.");
             if (field != null) { var (t, _) = await Find(field, h, true, false, c); if (t?.Element == null && await Task.Run(() => Scan(h, "", true, out _, true), c) is { Count: 1 } only) t = only[0]; if (t?.Element == null) return new(false, $"I can't see a field called “{field}”."); if (pointer != null) await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); t.Element!.SetFocus(); await Task.Delay(80, c); search = Regex.IsMatch(t.Name, @"search|find|खोज|ढूँढ", RegexOptions.IgnoreCase); }
             try { el = Uia.Auto.GetFocusedElement(); } catch (COMException) { }

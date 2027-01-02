@@ -98,6 +98,7 @@ public static partial class Replies
         R(@"Pressed (.+)\.", "Basıldı: $1."),
         R(@"Nothing is ready to receive text\.", "Yazı alacak bir alan yok."),
         R(@"That's a password field\. Please type it yourself\.", "Bu bir şifre alanı. Lütfen kendiniz yazın."),
+        R(@"That is a command window, so I don't type into it\. To run a command, say “komutu çalıştır” after copying it\.", "Bu bir komut penceresi, oraya yazmıyorum. Komut çalıştırmak için kopyalayıp “komutu çalıştır” deyin."),
         R(@"That field is read-only\.", "Bu alana yazılamıyor."),
         R(@"The window changed while I was typing, so I stopped\.", "Yazarken pencere değişti, durdum."),
         R(@"Windows blocked the keystrokes\.", "Windows tuş vuruşlarını engelledi."),
