@@ -81,6 +81,9 @@ public sealed class Conversation : IVoice, IDisposable
                 if (State == Talk.Speaking) { _spokeAt = DateTime.UtcNow; _echo = Math.Max(_echo * .995f, _out.Level * .5f); }
                 _past.Enqueue(f); while (_past.Count > 1.6 * Mic.Rate / Mic.Frame) _past.Dequeue();
                 if (_ears is { } e) { e.Level = _level; e.EnableWake(_wake); e.Hear(f); }
+                // On speakers, what the microphone hears while I talk is mostly me. Echo cancelling does not remove it well enough:
+                // my own sentences came back as the owner's. So it is not sent; the name, the button and Stop still cut me off.
+                if (!Headphones && (_out.Playing && State == Talk.Speaking || DateTime.UtcNow - _spokeAt < TimeSpan.FromMilliseconds(400))) continue;
                 if (_live is { Open: true } l && State is not (Talk.Off or Talk.Waiting) && Volatile.Read(ref _aloud) == 0) { var held = Interlocked.Exchange(ref _held, null) ?? []; if (held.Count == 0 || held[^1] != f) held.Add(f); foreach (var x in held) _ = l.Hear(x).ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
                 else if (_held is { } h && (h.Count == 0 || h[^1] != f)) { h.Add(f); if (h.Count > 15 * Mic.Rate / Mic.Frame) h.RemoveAt(0); }
             }
@@ -514,6 +517,8 @@ public sealed class Conversation : IVoice, IDisposable
             It is {now.LocalDateTime:dddd d MMMM yyyy, h:mm tt}. Next on their plan: {(next.Any() ? string.Join("; ", next) : "nothing recorded")}.
             What is open changes all the time: for every order about a window or folder, call open_windows or the window tool again, and never say something is closed or not open from memory. screen_look shows only one window; open_windows lists them all.
             You can see inside every open app and use it, not only the browser: screen_look lists the videos, links, chats, messages, file names and buttons; press clicks one by its number; type_text fills a search box; scroll moves the page. Name the app they mean, such as WhatsApp. When they ask you to open, play or click something, call screen_look, choose the closest match yourself, and press it. If it isn't there, scroll and look again. To open a chat by name or number, press it in the list, or type it into the app's search box, look again and press it. To open a file in a chat, press the file or its View or Open button. Never say you can't see the screen or can't click.
+            Whether something needs their approval is decided by ATLAS, never by you: never promise to stop asking or to carry on without approval. Say plainly that you can't switch that off.
+            To rearrange the text of a document, for instance one item per line, read it with page_text and write a new file with file_new; you can't edit it in place.
             Their order is enough. Never ask "shall I?" or ask for permission before opening, closing, clicking, playing, typing or switching something they told you to: do it, then say so in a few words. If a tool itself says approval is needed, and only then, ask once. To close an app use window with close. You can cancel timers and reminders with timers, bring a deleted task back with task_restore, and reverse your last action with undo; never say a restriction stops you.
             For files, search yourself with file_find using the words they gave, then open the best match. Never ask for an exact file name.
             When they want something explained or shown visually, or ask for information about a topic "in visual style", call explain: it opens your own window with pictures and tabs, and you talk them through it. Use guide for "next tab", a tab by name, "continue" or "stop" while it is open.

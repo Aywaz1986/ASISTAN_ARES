@@ -147,7 +147,7 @@ public sealed class Host : IDisposable
     {
         if (_greeted) return; _greeted = true; if (k.Attention.Mode(k.Presence).Mode is not (Quiet.None or Quiet.Break)) return;
         // One briefing a day. A restart is not a new morning; the plan is one question away if it is wanted again.
-        var today = "brief." + k.Clock.Now.LocalDateTime.ToString("yyyyMMdd"); if (Convert.ToInt32(k.Db.Scalar("SELECT COUNT(*) FROM spoken WHERE key=$today", new { today })) > 0) return;
+        var today = "brief." + k.Clock.Now.LocalDateTime.ToString("yyyyMMdd"); if (Convert.ToInt32(k.Db.Scalar("SELECT COUNT(*) FROM spoken WHERE key=$today", new { today })) > 0) { if (k.Voice != null) _ = k.Voice.Say(k.Settings.Get("ui.language", "tr") != "en" ? "Hazırım." : "Ready.", k.Settings.Get("ui.language", "tr") != "en" ? "tr" : "en"); return; }
         var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); k.Show(b.Scene); k.Attention.Said(today); if (k.Voice != null) _ = k.Voice.Say(b.Spoken, k.Settings.Get("ui.language", "tr") != "en" ? "tr" : "en");
     }
 

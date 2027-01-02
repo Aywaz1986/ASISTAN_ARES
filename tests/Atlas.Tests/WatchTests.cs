@@ -98,7 +98,9 @@ public sealed class WatchTests : IDisposable
     [Fact] public void A_future_tense_is_an_order() => Assert.Equal("not defterini aç sonra müziği başlat", Workflows.Ordered("not defterini açacaksın sonra müziği başlatacaksın"));
 
     [Theory]
-    [InlineData("get-date cmd de çalıştır", true, "get-date")]
+    [InlineData("get-date cmd de çalıştır", false, "Get-date")]
+    [InlineData("Get Date CMD'yi çalıştır.", false, "Get-Date")]
+    [InlineData("ipconfig cmd'yi çalıştır", true, "ipconfig")]
     [InlineData("dir cmd komutu olarak çalıştır", true, "dir")]
     [InlineData("Get trade dates. komutunu çalıştır", false, "Get trade dates")]
     [InlineData("Get-Process powershell'de çalıştır.", false, "Get-Process")]
@@ -106,6 +108,13 @@ public sealed class WatchTests : IDisposable
     {
         var c = Commands.Read(said);
         Assert.NotNull(c); Assert.Equal(cmd, c!.Cmd); Assert.Equal(text, c.Text);
+    }
+
+    [Fact] public async Task A_complaint_that_not_all_was_listed_lists_all()
+    {
+        foreach (var n in Enumerable.Range(1, 12)) k.Diary.Add("typed", $"iş {n}", "", "oldu", true);
+        await Say("bugün neler yaptık");
+        Assert.Contains("iş 1\n", (await Say("Hepsini listelemedin, hepsini göremiyorum listede şu an.")).Text);
     }
 
     [Theory]

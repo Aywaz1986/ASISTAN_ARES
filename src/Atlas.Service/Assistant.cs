@@ -197,7 +197,7 @@ public sealed partial class Assistant(Kernel k)
         if (!Journal.On || Journal.Folder == null) return new("The trace log is off.");
         Journal.Write("İŞARET", $"Sahibi hata bildirdi: “{text}”", true);
         // A picture only when asked for by marking, so the moment can be seen as it was.
-        try { var f = Path.Combine(Journal.Folder, $"isaret-{DateTime.Now:yyyy-MM-dd-HHmmss}.jpg"); await Ocr.Save(f, small: true); Journal.Write("İŞARET", "ekran görüntüsü: " + Path.GetFileName(f)); }
+        try { var f = Path.Combine(Journal.Folder, $"isaret-{DateTime.Now:yyyy-MM-dd-HHmmss-fff}.jpg"); await Ocr.Save(f, small: true); Journal.Write("İŞARET", "ekran görüntüsü: " + Path.GetFileName(f)); }
         catch (Exception e) when (e is InvalidOperationException or IOException or System.Runtime.InteropServices.ExternalException or UnauthorizedAccessException) { Log.Error("trace picture", e); }
         return new("Marked it in the trace log.");
     }

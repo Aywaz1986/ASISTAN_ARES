@@ -36,7 +36,7 @@ public sealed partial class Assistant
     (string Head, IReadOnlyList<Episode> Found, DateTimeOffset At)? _listed;
 
     /// <summary>“Hepsini listele” right after a list from the diary means the rest of that list.</summary>
-    Intent? Relisted(string text) => _listed is { } l && k.Clock.Now - l.At < TimeSpan.FromMinutes(5) && System.Text.RegularExpressions.Regex.IsMatch(Router.Strip(text).Trim(), @"^(?:hepsini|tümünü|tamamını) (?:listele|göster|söyle|oku)[.!]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+    Intent? Relisted(string text) => _listed is { } l && k.Clock.Now - l.At < TimeSpan.FromMinutes(5) && System.Text.RegularExpressions.Regex.IsMatch(Router.Strip(text).Trim(), @"(?<!\w)(?:hepsini|tümünü|tamamını) (?:de )?(?:listele(?:medin)?|göster(?:medin)?|göremiyorum|söyle|oku)(?!\w)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
         ? new("diary.all", "tr", []) : null;
 
     Reply Listed(string head, IReadOnlyList<Episode> found, string none)

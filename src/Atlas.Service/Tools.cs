@@ -185,7 +185,7 @@ public static class Tools
                 var text = await k.Hands.PageText(f.Handle, c); run.Private = run.Tainted = true; run.On(f.Handle);
                 return text == null ? $"NOT DONE. {Desk.Name(f)} doesn't let its text be read. Say so; don't guess what it says." : Wrap(Desk.Name(f), text);
             }),
-            new("file_new", "Make a new Word document or text file on the owner's Desktop, optionally with text in it, and open it. It never replaces a file.", Obj(new { name = S("the file's name without an ending; a short one of your choosing if they gave none"), kind = new { type = "string", @enum = new[] { "word", "text" } }, text = S("what to write in it, if anything") }, "name", "kind"), (e, c) =>
+            new("file_new", "Make a new Word document or text file on the owner's Desktop, optionally with text in it, and open it. It never replaces a file. Also the way to lay the text of another document out anew, for instance one item per line.", Obj(new { name = S("the file's name without an ending; a short one of your choosing if they gave none"), kind = new { type = "string", @enum = new[] { "word", "text" } }, text = S("what to write in it, if anything") }, "name", "kind"), (e, c) =>
             {
                 var word = e.Str("kind") != "text"; var path = NewFile.Path_(NewFile.Desktop, Need(e, "name"), word ? ".docx" : ".txt"); var body = e.Str("text") ?? "";
                 return Act("files.write", new { path }, $"Create {Path.GetFileName(path)} on the Desktop", async t => { NewFile.Write(path, body); var opened = await k.Hands.OpenFile(path, t); return new(true, opened.Ok ? $"Created {Path.GetFileName(path)} on the Desktop and opened it." : $"Created {Path.GetFileName(path)} on the Desktop, but it didn't open.", File.Exists(path)); }, c);
@@ -197,7 +197,7 @@ public static class Tools
                 {
                     if (f != null && HandsService.Terminal(f.App)) return NoTerminal;
                     var ordered = !run.Foreign && System.Text.RegularExpressions.Regex.IsMatch(run.Recent, key == "enter" ? @"(?i)enter|giriş|gönder|\bara(?:t)?\b" : @"(?i)" + key + "|escape|sekme tuşu|tab");
-                    return await Act("input.act", new { app, keys = key }, $"Press {key} in {app}", t => k.Hands.Keys(key, f?.Handle ?? 0, t), c, named: ordered, on: f?.Handle ?? 0);
+                    return await Act("input.act", new { app, keys = key }, $"Press {key} in {app}", t => k.Hands.Keys(key, f?.Handle ?? 0, t), c, named: ordered || !run.Foreign && key == "enter" && f != null && await Task.Run(() => HandsService.NewLineOnly(f), c), on: f?.Handle ?? 0);
                 }
                 if (e.Num("number") is { } at) { if (await Task.Run(() => k.Hands.Numbered((int)at), c) is { } one) return await PressIt(one, Desk.Name(Desk.Of(one.Window)), c); if (n.Length == 0) return "That number no longer matches the screen. Call screen_look again and use the new number."; }
                 // Something weighty is asked about before anything is touched, whether or not it is in view.

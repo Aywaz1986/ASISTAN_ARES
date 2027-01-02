@@ -35,9 +35,11 @@ public static partial class Commands
     [GeneratedRegex(@"^(?<dir>.+?)\s+" + In + @"\s+(?<rest>(?:komut|powershell|cmd)(?:\s+komutu)?\s*:.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Placed();
 
     // “dir cmd komutu olarak çalıştır”, “get-date cmd de çalıştır”, “Get-Process komutunu çalıştır”.
-    [GeneratedRegex(@"^(?:(?<dir>.+?)\s+" + In + @"\s+)?(?<c>.+?)(?:\s+komutunu)?\s+(?<sh>cmd|powershell|komut istemi)(?:['’]?(?:de|da|te|ta)|\s+(?:de|da|te|ta)|nde)?(?:\s+komutu)?(?:\s+olarak)?\s+(?:çalıştır|calistir)$", RegexOptions.IgnoreCase)] private static partial Regex Shelled();
+    [GeneratedRegex(@"^(?:(?<dir>.+?)\s+" + In + @"\s+)?(?<c>.+?)(?:\s+komutunu)?\s+(?<sh>cmd|powershell|komut istemi)(?:['’]?(?:de|da|te|ta)|\s+(?:de|da|te|ta)|nde)?(?:\s+komutu)?(?:\s+olarak)?\s+(?:çalıştır|calistir)$|^(?<c>(?:get|set|dir|ipconfig|ping|tasklist|systeminfo|netstat|whoami|hostname|ver)(?:[ -][^\s]+){0,3}?)\s+(?<sh>cmd|powershell)['’]?(?:yi|yı|i|ı)\s+(?:çalıştır|calistir)$", RegexOptions.IgnoreCase)] private static partial Regex Shelled();
     [GeneratedRegex(@"^(?:(?<dir>.+?)\s+" + In + @"\s+)?(?<c>.+?)\s+komutunu\s+(?:çalıştır|calistir)$", RegexOptions.IgnoreCase)] private static partial Regex Named();
     [GeneratedRegex(@"^(?:(?:bu|şu|su|o|bir|aynı|ayni|son|kod|komut|kopyaladığım|panodaki)\s*)+$", RegexOptions.IgnoreCase)] private static partial Regex Pointing();
+
+    [GeneratedRegex(@"^get[ -](?<n>[A-Za-z]+)$", RegexOptions.IgnoreCase)] private static partial Regex Cmdlet();
 
     /// <summary>A request to run something. Text is empty when it is to be taken from the clipboard.</summary>
     public static ShellCommand? Read(string said)
@@ -52,7 +54,9 @@ public static partial class Commands
             if (!m.Success) return null;
             var what = m.Groups["c"].Value.Trim().TrimEnd('.', ',');
             var shell = m.Groups["sh"].Value;
-            return new(shell.Length > 0 && !shell.StartsWith("power", StringComparison.OrdinalIgnoreCase), m.Groups["dir"].Success ? m.Groups["dir"].Value.Trim() : null, Pointing().IsMatch(what) ? "" : Clean(what));
+            // “Get Date” as it is heard is Get-Date, and CMD has no Get- commands.
+            var got = Cmdlet().Match(what); if (got.Success) what = "Get-" + got.Groups["n"].Value;
+            return new(!got.Success && shell.Length > 0 && !shell.StartsWith("power", StringComparison.OrdinalIgnoreCase), m.Groups["dir"].Success ? m.Groups["dir"].Value.Trim() : null, Pointing().IsMatch(what) ? "" : Clean(what));
         }
         var dir = m.Groups["dir"].Success ? m.Groups["dir"].Value.Trim() : null;
         var cmd = m.Groups["sh"].Value is { Length: > 0 } sh && !sh.StartsWith("power", StringComparison.OrdinalIgnoreCase);

@@ -95,6 +95,8 @@ public static partial class Replies
         R(@"You took over, so I stopped\.", "Kontrolü siz aldınız, durdum."),
         R(@"“(.+)” moved or changed before I could press it, so I didn't\.", "“$1” ben basmadan yer değiştirdi, basmadım."),
         R(@"I pressed (.+), but I can't see that anything changed\.", "$1 üzerine bastım, ama bir değişiklik göremiyorum."),
+        R(@"Created (.+) on the Desktop and opened it\.", "Masaüstünde $1 dosyasını oluşturup açtım."),
+        R(@"Created (.+) on the Desktop, but it didn't open\.", "Masaüstünde $1 dosyasını oluşturdum ama açılmadı."),
         R(@"Pressed (.+)\.", "Basıldı: $1."),
         R(@"Nothing is ready to receive text\.", "Yazı alacak bir alan yok."),
         R(@"That's a password field\. Please type it yourself\.", "Bu bir şifre alanı. Lütfen kendiniz yazın."),

@@ -230,6 +230,14 @@ public sealed partial class HandsService(IPointer? pointer = null)
         catch (COMException) { return null; }
     }, c);
 
+    /// <summary>Whether Enter here can do nothing but start a new line: the cursor is in the text of an editor's document.</summary>
+    public static bool NewLineOnly(Win32Window w)
+    {
+        if (w.App.ToLowerInvariant() is not ("winword" or "notepad" or "wordpad" or "soffice.bin" or "notepad++") || Win.GetForegroundWindow() != w.Handle) return false;
+        try { return Uia.Auto.GetFocusedElement() is { } e && e.CurrentControlType == UIA_ControlTypeIds.UIA_DocumentControlTypeId; }
+        catch (COMException) { return false; }
+    }
+
     public static bool Tappable(char c) => "0123456789+-*/=.,%".Contains(c);
 
     /// <summary>Presses digits and sum signs one after another, for programs such as Calculator that have no field to type into.</summary>
@@ -343,6 +351,18 @@ public sealed partial class HandsService(IPointer? pointer = null)
     // ---------------------------------------------------------------- programs and pages
 
     static readonly Dictionary<string, string> Nick = new() { ["vs code"] = "visual studio code", ["vscode"] = "visual studio code", ["code"] = "visual studio code", ["chrome"] = "google chrome", ["edge"] = "microsoft edge", ["obs"] = "obs studio", ["calc"] = "calculator", ["explorer"] = "file explorer", ["files"] = "file explorer", ["terminal"] = "terminal", ["premiere"] = "adobe premiere pro", ["photoshop"] = "adobe photoshop", ["क्रोम"] = "google chrome", ["फाइलें"] = "file explorer" };
+    static readonly (string En, string Tr)[] Both = [("notepad", "not defteri"), ("calculator", "hesap makinesi"), ("file explorer", "dosya gezgini"), ("task manager", "görev yöneticisi"), ("snipping tool", "ekran alıntısı aracı"), ("settings", "ayarlar"), ("camera", "kamera"), ("photos", "fotoğraflar")];
+    /// <summary>The same program's name in the other language, tried once: the other name's other name is the first.</summary>
+    static string? OtherName(string q)
+    {
+        foreach (var (en, tr) in Both)
+        {
+            if (q == Match.Norm(en)) return _tried == q ? null : Try(q, Match.Norm(tr));
+        }
+        return null;
+        static string Try(string was, string now) { _tried = was; return now; }
+    }
+    [ThreadStatic] static string? _tried;
     static List<(string Name, string Id)>? _apps; static DateTime _read;
 
     public static List<(string Name, string Id)> Apps()
@@ -361,6 +381,8 @@ public sealed partial class HandsService(IPointer? pointer = null)
         var q = Match.Norm(app); if (Nick.TryGetValue(q, out var full)) q = full;
         if (Desk.Find(q) is { } up && Match.Score(q, Desk.Name(up)) >= .9) { var ok = await Desk.Focus(up.Handle, c); return new(ok, ok ? $"{Desk.Name(up)} is in front." : $"{Desk.Name(up)} is open, but Windows wouldn't let me bring it forward.", ok, new { up.Title, already = true }); }
         var hits = (await Task.Run(Apps, c)).Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase)).Select(a => (a, s: Match.Score(q, a.Name))).Where(x => x.s >= .74).OrderByDescending(x => x.s).ThenBy(x => x.a.Name.Length).ToList();
+        // Windows names its own programs in its own language: “Notepad” is “Not Defteri” on a Turkish one.
+        if (hits.Count == 0 && OtherName(q) is { } other) return await Open(other, c);
         if (hits.Count == 0) return new(false, $"I can't find an app called {app}.");
         var pick = hits[0].a; var was = Desk.All().Select(w => w.Handle).ToHashSet();
         Process.Start(new ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{pick.Id}") { UseShellExecute = false })?.Dispose();
