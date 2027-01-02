@@ -7,13 +7,10 @@ foreach ($p in 'Atlas.Service', 'Atlas.Cli', 'Atlas.Spatial', 'Atlas.Camera', 'A
 
 # The video library comes with much that a camera window never uses.
 $vlc = Join-Path $stage 'app\libvlc\win-x64'
-Remove-Item -Recurse -Force (Join-Path $stage 'app\libvlc\win-x86') -ErrorAction SilentlyContinue
+Get-ChildItem (Join-Path $stage 'app\libvlc') -Directory | Where-Object Name -ne 'win-x64' | Remove-Item -Recurse -Force
 foreach ($x in 'include', 'sdk', 'locale', 'lua', 'hrtfs', 'plugins\gui', 'plugins\lua', 'plugins\visualization', 'plugins\services_discovery', 'plugins\stream_out', 'plugins\mux', 'plugins\access_output', 'plugins\control', 'plugins\spu', 'plugins\video_splitter', 'plugins\plugins.dat') { Remove-Item -Recurse -Force (Join-Path $vlc $x) -ErrorAction SilentlyContinue }
 Get-ChildItem $vlc -Recurse -Filter *.lib -ErrorAction SilentlyContinue | Remove-Item -Force
-Get-ChildItem $vlc -Recurse -File | Group-Object { $_.DirectoryName.Substring($vlc.Length) } | ForEach-Object { 'libvlc{0}  {1:0} MB' -f $_.Name, (($_.Group | Measure-Object Length -Sum).Sum / 1MB) }
 
-Get-ChildItem (Join-Path $stage 'app') -File | Sort-Object Length -Descending | Select-Object -First 12 | ForEach-Object { 'large {0}  {1:0} MB' -f $_.Name, ($_.Length / 1MB) }
-Get-ChildItem (Join-Path $stage 'app') -Directory -Recurse -Depth 1 | ForEach-Object { 'folder {0}  {1:0} MB' -f $_.FullName.Substring($stage.Length), ((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) }
 
 # Beside the program: fonts and sounds, the three small voice models (21 MB), the guides.
 New-Item -ItemType Directory -Force (Join-Path $stage 'assets'), (Join-Path $stage 'docs'), (Join-Path $stage 'models\audio') | Out-Null
