@@ -101,6 +101,9 @@ public sealed class WatchTests : IDisposable
     [InlineData("get-date cmd de çalıştır", false, "Get-date")]
     [InlineData("Get Date CMD'yi çalıştır.", false, "Get-Date")]
     [InlineData("ipconfig cmd'yi çalıştır", true, "ipconfig")]
+    [InlineData("Get-Date'i CMD'de başlat.", false, "Get-Date")]
+    [InlineData("Get-Date'i çalıştır", false, "Get-Date")]
+    [InlineData("cmd'de ipconfig /all çalıştır", true, "ipconfig /all")]
     [InlineData("dir cmd komutu olarak çalıştır", true, "dir")]
     [InlineData("Get trade dates. komutunu çalıştır", false, "Get trade dates")]
     [InlineData("Get-Process powershell'de çalıştır.", false, "Get-Process")]
@@ -116,6 +119,11 @@ public sealed class WatchTests : IDisposable
         await Say("bugün neler yaptık");
         Assert.Contains("iş 1\n", (await Say("Hepsini listelemedin, hepsini göremiyorum listede şu an.")).Text);
     }
+
+    [Theory]
+    [InlineData("CMD'yi çalıştır")]
+    [InlineData("Excel'i çalıştır")]
+    public void Opening_a_program_is_not_a_command(string said) => Assert.Null(Commands.Read(said));
 
     [Theory]
     [InlineData("enter'a bas", "enter")]

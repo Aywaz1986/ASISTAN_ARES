@@ -217,23 +217,24 @@ public sealed partial class HandsService(IPointer? pointer = null)
         {
             var root = Uia.Auto.ElementFromHandle(h);
             var all = root.FindAll(TreeScope.TreeScope_Subtree, Uia.Auto.CreatePropertyCondition(UIA_PropertyIds.UIA_IsTextPatternAvailablePropertyId, true));
-            var best = "";
+            var best = ""; var empty = false;
             for (int i = 0; i < all.Length && i < 40; i++)
             {
                 c.ThrowIfCancellationRequested();
                 var e = all.GetElement(i);
                 if (e.CurrentControlType != UIA_ControlTypeIds.UIA_DocumentControlTypeId || e.CurrentIsOffscreen != 0 || e.CurrentIsPassword != 0) continue;
-                if (e.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) is IUIAutomationTextPattern t && t.DocumentRange.GetText(30000) is { } text && text.Trim().Length > best.Length) best = text.Trim();
+                if (e.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) is IUIAutomationTextPattern t && t.DocumentRange.GetText(30000) is { } text) { empty = true; if (text.Trim().Length > best.Length) best = text.Trim(); }
             }
-            return best.Length == 0 ? null : best;
+            return best.Length > 0 || empty ? best : null;
         }
         catch (COMException) { return null; }
     }, c);
 
     /// <summary>Whether Enter here can do nothing but start a new line: the cursor is in the text of an editor's document.</summary>
+    public static bool Editor(string exe) => exe.ToLowerInvariant() is "winword" or "notepad" or "wordpad" or "soffice.bin" or "notepad++";
     public static bool NewLineOnly(Win32Window w)
     {
-        if (w.App.ToLowerInvariant() is not ("winword" or "notepad" or "wordpad" or "soffice.bin" or "notepad++") || Win.GetForegroundWindow() != w.Handle) return false;
+        if (!Editor(w.App) || Win.GetForegroundWindow() != w.Handle) return false;
         try { return Uia.Auto.GetFocusedElement() is { } e && e.CurrentControlType == UIA_ControlTypeIds.UIA_DocumentControlTypeId; }
         catch (COMException) { return false; }
     }
@@ -351,9 +352,9 @@ public sealed partial class HandsService(IPointer? pointer = null)
     // ---------------------------------------------------------------- programs and pages
 
     static readonly Dictionary<string, string> Nick = new() { ["vs code"] = "visual studio code", ["vscode"] = "visual studio code", ["code"] = "visual studio code", ["chrome"] = "google chrome", ["edge"] = "microsoft edge", ["obs"] = "obs studio", ["calc"] = "calculator", ["explorer"] = "file explorer", ["files"] = "file explorer", ["terminal"] = "terminal", ["premiere"] = "adobe premiere pro", ["photoshop"] = "adobe photoshop", ["क्रोम"] = "google chrome", ["फाइलें"] = "file explorer" };
-    static readonly (string En, string Tr)[] Both = [("notepad", "not defteri"), ("calculator", "hesap makinesi"), ("file explorer", "dosya gezgini"), ("task manager", "görev yöneticisi"), ("snipping tool", "ekran alıntısı aracı"), ("settings", "ayarlar"), ("camera", "kamera"), ("photos", "fotoğraflar")];
+    static readonly (string En, string Tr)[] Both = [("notepad", "not defteri"), ("cmd", "komut istemi"), ("calculator", "hesap makinesi"), ("file explorer", "dosya gezgini"), ("task manager", "görev yöneticisi"), ("snipping tool", "ekran alıntısı aracı"), ("settings", "ayarlar"), ("camera", "kamera"), ("photos", "fotoğraflar")];
     /// <summary>The Turkish name of a program asked for by its English one. Only one way, so trying it can't go round.</summary>
-    static string? OtherName(string q) => Both.Where(x => q == Match.Norm(x.En)).Select(x => Match.Norm(x.Tr)).FirstOrDefault();
+    static string? OtherName(string q) => q == "komut istemi" ? "command prompt" : q == "command prompt" ? null : Both.Where(x => q == Match.Norm(x.En)).Select(x => Match.Norm(x.Tr)).FirstOrDefault();
     static List<(string Name, string Id)>? _apps; static DateTime _read;
 
     public static List<(string Name, string Id)> Apps()
@@ -369,7 +370,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
 
     public async Task<Outcome> Open(string app, CancellationToken c = default)
     {
-        var q = Match.Norm(app); if (Nick.TryGetValue(q, out var full)) q = full;
+        var q = Match.Norm(app.Trim().EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app.Trim()[..^4] : app); if (Nick.TryGetValue(q, out var full)) q = full;
         if (Desk.Find(q) is { } up && Match.Score(q, Desk.Name(up)) >= .9) { var ok = await Desk.Focus(up.Handle, c); return new(ok, ok ? $"{Desk.Name(up)} is in front." : $"{Desk.Name(up)} is open, but Windows wouldn't let me bring it forward.", ok, new { up.Title, already = true }); }
         var hits = (await Task.Run(Apps, c)).Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase)).Select(a => (a, s: Match.Score(q, a.Name))).Where(x => x.s >= .74).OrderByDescending(x => x.s).ThenBy(x => x.a.Name.Length).ToList();
         // Windows names its own programs in its own language: “Notepad” is “Not Defteri” on a Turkish one.

@@ -41,6 +41,9 @@ public static partial class Commands
 
     [GeneratedRegex(@"^get[ -](?<n>[A-Za-z]+)$", RegexOptions.IgnoreCase)] private static partial Regex Cmdlet();
 
+    // “Get-Date'i CMD'de başlat”, “PowerShell'de ipconfig /all çalıştır”: only words that can be nothing but a command.
+    [GeneratedRegex(@"^(?:(?<sh>cmd|powershell|komut istemi)(?:['’]?(?:de|da|te|ta)|nde)\s+)?(?<c>get[ -][a-z]+|(?:ipconfig|whoami|hostname|systeminfo|tasklist|netstat|dir)(?:\s+/[a-z]+)?|ping\s+[\w.\-]+)(?:['’](?:y?[iıuü]))?(?:\s+komutunu)?(?:\s+(?<sh>cmd|powershell|komut istemi)(?:['’]?(?:de|da|te|ta)|nde))?\s+(?:çalıştır|calistir|başlat|baslat)$", RegexOptions.IgnoreCase)] private static partial Regex Plainly();
+
     /// <summary>A request to run something. Text is empty when it is to be taken from the clipboard.</summary>
     public static ShellCommand? Read(string said)
     {
@@ -50,7 +53,7 @@ public static partial class Commands
         var m = Asked().Match(t); if (!m.Success) m = Asked().Match(t.TrimEnd('.', '!', '?'));
         if (!m.Success)
         {
-            var bare = t.TrimEnd('.', '!', '?'); m = Shelled().Match(bare); if (!m.Success) m = Named().Match(bare);
+            var bare = t.TrimEnd('.', '!', '?'); m = Plainly().Match(bare); if (!m.Success) m = Shelled().Match(bare); if (!m.Success) m = Named().Match(bare);
             if (!m.Success) return null;
             var what = m.Groups["c"].Value.Trim().TrimEnd('.', ',');
             var shell = m.Groups["sh"].Value;

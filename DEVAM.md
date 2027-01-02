@@ -180,6 +180,7 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - Düzeltilmeyen/tasarım gereği: Gemini 503 (dış servis); site izni için onay; özel yanıtların yerel sesle okunması; tekrar çalışırken Enter'ın onay istemesi. Yankıdan "Efendim, buradayım" duyulması günlükten ayırt edilemedi.
 
 - 10.3 ikinci test (2027-01-02 13:41-13:54), düzeltildi, yeniden test bekliyor: hoparlörde ATLAS kendi sözünü kullanıcı sözü sanıyordu (konuşurken mikrofon gönderilmiyor; söz kesmek için "Atlas"; kulaklıkta eskisi gibi); belgede Enter her seferinde onay istiyordu (Word/Not Defteri belge alanında artık istemez); "onay beklemeyeceğim" boş sözü; "Notepad" bulunamadı; "Get Date CMD'yi çalıştır"; İngilizce dosya mesajı; aynı saniyede iki işaret; "hepsini listelemedin"; aynı gün ikinci açılışta "Hazırım".
+- 10.3 üçüncü test (2027-01-02 16:18-16:30), düzeltildi, yeniden test bekliyor: "CMD'yi aç" (cmd.exe) bulunamıyordu; boş Word belgesi okunamıyor sanılıp ayrı dosya açılıyordu; Word/Not Defteri'ne dikte ve yeni dosya onay istiyordu (Murat: sormasın; artık sormaz, gönderme/silme/ödeme/komut onayı sürer, `files.new`); "Get-Date'i CMD'de başlat"; CMD ile PowerShell ayrı.
 - Karar bekliyor (Murat): iki ayrı ses (özel yanıtları yerel ses okuyor).
 
 ### H1 ilk test (2027-01-01 02:10 günlüğü), 10.1 dalında düzeltildi, yeniden test bekliyor
