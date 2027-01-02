@@ -66,3 +66,59 @@ public sealed class CameraTests
         Assert.Equal("Kızım", Cameras.Pick([two[0]], null)?.Name);
     }
 }
+
+public sealed class CameraControlTests
+{
+    [Theory]
+    [InlineData("kamerayı sağa çevir", "camera.move", "sağa")]
+    [InlineData("kamerayı sola döndür", "camera.move", "sola")]
+    [InlineData("kamera yukarı", "camera.move", "yukarı")]
+    [InlineData("kızımın kamerasını biraz aşağı çevir", "camera.move", "aşağı")]
+    public void Turning_is_a_command(string said, string intent, string dir)
+    {
+        var i = Router.Read(said);
+        Assert.Equal(intent, i?.Name); Assert.Equal(dir, i!.Slots["dir"]);
+    }
+
+    [Theory]
+    [InlineData("kamerayı yakınlaştır", "in")]
+    [InlineData("kamerada zoom yap", "in")]
+    [InlineData("kamerayı uzaklaştır", "out")]
+    [InlineData("kamerayı normale döndür", "reset")]
+    [InlineData("kamera normal", "reset")]
+    public void Zooming_is_a_command(string said, string op)
+    {
+        var i = Router.Read(said);
+        Assert.Equal("camera.zoom", i?.Name); Assert.Equal(op, i!.Slots["op"]);
+    }
+
+    [Fact]
+    public async Task A_turn_starts_and_stops_and_the_password_is_never_sent()
+    {
+        var camera = new FakeCamera();
+        var head = new Atlas.Service.Onvif(new HttpClient(camera), "192.168.1.25", "ev", "cok-gizli", [2020]);
+        Assert.Null(await head.Turn(0.6, 0, TimeSpan.FromMilliseconds(1), default));
+        Assert.Equal(["GetSystemDateAndTime", "GetCapabilities", "GetProfiles", "ContinuousMove", "Stop"], camera.Asked);
+        Assert.All(camera.Sent, x => Assert.DoesNotContain("cok-gizli", x));
+        // The camera named another machine; only the typed one is spoken to.
+        Assert.All(camera.To, x => Assert.Equal("192.168.1.25", x.Host));
+        Assert.Contains("x=\"0.6\"", camera.Sent[3]);
+    }
+
+    sealed class FakeCamera : HttpMessageHandler
+    {
+        public List<string> Asked = [], Sent = []; public List<Uri> To = [];
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c)
+        {
+            var sent = await request.Content!.ReadAsStringAsync(c); Sent.Add(sent); To.Add(request.RequestUri!);
+            var name = System.Xml.Linq.XElement.Parse(sent).Elements().Last().Elements().First().Name.LocalName; Asked.Add(name);
+            var body = name switch
+            {
+                "GetCapabilities" => "<t:Media><t:XAddr>http://10.9.9.9:2020/onvif/service</t:XAddr></t:Media><t:PTZ><t:XAddr>http://10.9.9.9:2020/onvif/service</t:XAddr></t:PTZ>",
+                "GetProfiles" => "<m:Profiles token=\"profile_1\"><t:PTZConfiguration/></m:Profiles>",
+                _ => "",
+            };
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent($"<e:Envelope xmlns:e=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:t=\"http://www.onvif.org/ver10/schema\" xmlns:m=\"http://www.onvif.org/ver10/media/wsdl\"><e:Body><m:R>{body}</m:R></e:Body></e:Envelope>") };
+        }
+    }
+}

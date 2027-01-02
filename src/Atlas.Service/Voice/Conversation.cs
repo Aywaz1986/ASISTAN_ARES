@@ -408,7 +408,7 @@ public sealed class Conversation : IVoice, IDisposable
     }
 
     /// <summary>What the model may relay. Anything that decides or grants comes from the owner's own transcript below, never from the model.</summary>
-    static bool Relay(string s) => Assistant.Answering(s) == null && Commands.Read(Router.Strip(s)) == null && Router.Read(s) is { } i && i.Name is not ("camera.open" or "camera.close" or "camera.size" or "approve" or "decline" or "diary.off" or "diary.on" or "diary.forget" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
+    static bool Relay(string s) => Assistant.Answering(s) == null && Commands.Read(Router.Strip(s)) == null && Router.Read(s) is { } i && i.Name is not ("camera.open" or "camera.close" or "camera.size" or "camera.move" or "camera.zoom" or "approve" or "decline" or "diary.off" or "diary.on" or "diary.forget" or "resume" or "quiet.off" or "remember" or "correct" or "click" or "pick" or "sharingan" or "rest" or "type" or "keys" or "power" or "window" or "workspace.set" or "profile");
     /// <summary>A click, key or typing order is run from the owner's own transcript, and only when the model passes on that same order.</summary>
     string? Own(string relayed) { var h = _heard.Trim(); return Router.Read(h) is { Name: "click" or "pick" or "type" or "keys" or "window" or "scroll" or "look" } i && Router.Read(relayed)?.Name == i.Name ? h : null; }
     /// <summary>The Sharingan answers to the owner's own words at once. Whatever the model was about to say is dropped: their recording speaks instead.</summary>

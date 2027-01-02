@@ -257,3 +257,8 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - go2rtc yerine libVLC (ayrı AtlasCamera.exe): port açmaz, şifre dosyaya ya da komut satırına yazılmaz. Pencere ekran görüntüsüne girmez; ses kapalı başlar.
 - Yalnız Murat'ın sözüyle açılır (modelin aracı yok, telefondan açılmaz); yalnız ev ağı adresleri; kayıt ve yapay zekâ yok.
 - Test: CI derler; gerçek kamerayla Murat deneyecek. Main'e alınmadı. Sonra: TV / Android Box, döndürme, hareket uyarısı.
+
+### 11.1 döndürme ve yakınlaştırma (2027-01-02, Murat "detayları kodla")
+- Döndürme ONVIF ile (Tapo port 2020; şifre yalnız özet olarak gider, yalnız yazılan adrese). Sesle, yazıyla ve penceredeki oklarla. Yalnız kamera penceresi açıkken.
+- C200'de optik zoom yok: yakınlaştırma penceredeki görüntünün ortasını büyütür (1,5–4×). "Normal" yalnız yakınlaştırmayı geri alır; kamerayı ilk konumuna döndürmez.
+- ONVIF gerçek kamerayla sınanmadı (testte sahte kamera). H1–H3 2027-01-02'de main'e alındı.

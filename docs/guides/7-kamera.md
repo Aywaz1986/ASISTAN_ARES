@@ -13,9 +13,15 @@
 ## Komutlar
 - kızımın kamerasını aç
 - kamerayı büyüt / kamerayı küçült
+- kamerayı sağa çevir / sola çevir / yukarı çevir / aşağı çevir (“biraz” ya da “çok” diyebilirsiniz)
+- kamerayı yakınlaştır / uzaklaştır / normale döndür
 - kamerayı kapat
 
+Pencerede de aynı işler için düğmeler vardır. Döndürme kameranın motorunu çalıştırır; yakınlaştırma yalnız penceredeki görüntüyü büyütür.
+
 ## Takılırsanız
+- Dönme çalışmıyorsa: kamera motorlu ve ONVIF destekli olmalı; Tapo’da Kamera Hesabı yeterlidir.
+- Kamera tavana ters asılıysa Tapo uygulamasından görüntüyü ters çevirin.
 - Kamera ve bilgisayar aynı ev ağında olmalı.
 - Tapo'da Tapo Care, SD karta kayıt ve yerel yayın üçü aynı anda çalışmaz.
 - Kamera Hesabı ile Tapo hesabı farklıdır; buraya Kamera Hesabı yazılır.
