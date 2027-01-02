@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Atlas.Core;
 using Atlas.Core.Guardian;
 using Atlas.Core.Mind;
@@ -26,10 +25,10 @@ public static class Tools
     };
 
     const string NoTerminal = "NOT DONE. That is a command window, and I never type or press Enter there. To run a command the owner says “komutu çalıştır” after copying it, or “cmd komutu: …”, and approves the card. Tell them that; don't say anything ran.";
-    static string? KeyName(string said) => Regex.Match(said.Trim(), @"^(?:the )?(enter|return|giriş|esc|escape|tab)(?:\s+(?:tuşu(?:na)?|key))?$", RegexOptions.IgnoreCase) is { Success: true } m
+    static string? KeyName(string said) => System.Text.RegularExpressions.Regex.Match(said.Trim(), @"^(?:the )?(enter|return|giriş|esc|escape|tab)(?:\s+(?:tuşu(?:na)?|key))?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } m
         ? m.Groups[1].Value.ToLowerInvariant() switch { "enter" or "return" or "giriş" => "enter", "tab" => "tab", _ => "esc" } : null;
     /// <summary>Whether the owner asked for it to be saved on the way out.</summary>
-    public static bool AsksToSave(string words) => Regex.IsMatch(words, @"(?<!\w)(?:kaydet(?:ip|ve)?|kaydedip|save)(?!\w)", RegexOptions.IgnoreCase);
+    public static bool AsksToSave(string words) => System.Text.RegularExpressions.Regex.IsMatch(words, @"(?<!\w)(?:kaydet(?:ip|ve)?|kaydedip|save)(?!\w)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>Tools that do something to a window, so they are judged by what the owner said.</summary>
     static readonly HashSet<string> Closed = ["history_search", "mail_search", "mail_read", "mail_draft", "calendar_read", "mail_send", "calendar_add", "calendar_move", "calendar_delete", "drive_search", "drive_open", "drive_upload", "chat_search", "chat_read", "memory_search", "memory_save"];
@@ -197,7 +196,7 @@ public static class Tools
                 if (e.Num("number") == null && KeyName(n) is { } key)
                 {
                     if (f != null && HandsService.Terminal(f.App)) return NoTerminal;
-                    var ordered = !run.Foreign && Regex.IsMatch(run.Recent, key == "enter" ? @"(?i)enter|giriş|gönder|\bara(?:t)?\b" : @"(?i)" + key + "|escape|sekme tuşu|tab");
+                    var ordered = !run.Foreign && System.Text.RegularExpressions.Regex.IsMatch(run.Recent, key == "enter" ? @"(?i)enter|giriş|gönder|\bara(?:t)?\b" : @"(?i)" + key + "|escape|sekme tuşu|tab");
                     return await Act("input.act", new { app, keys = key }, $"Press {key} in {app}", t => k.Hands.Keys(key, f?.Handle ?? 0, t), c, named: ordered, on: f?.Handle ?? 0);
                 }
                 if (e.Num("number") is { } at) { if (await Task.Run(() => k.Hands.Numbered((int)at), c) is { } one) return await PressIt(one, Desk.Name(Desk.Of(one.Window)), c); if (n.Length == 0) return "That number no longer matches the screen. Call screen_look again and use the new number."; }
