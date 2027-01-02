@@ -93,7 +93,13 @@ sealed class CameraWindow : Window
     string Crop()
     {
         uint w = 0, h = 0; var part = "";
-        if (_level > 0 && _player.Size(0, ref w, ref h) && w > 0 && h > 0) { var cw = (uint)(w / Levels[_level]); var ch = (uint)(h / Levels[_level]); part = $"{cw}x{ch}+{(w - cw) / 2}+{(h - ch) / 2}"; }
+        if (_level > 0 && (!_player.Size(0, ref w, ref h) || w == 0 || h == 0))
+        {
+            // Some streams say their size only in the description of their tracks.
+            using var media = _player.Media;
+            foreach (var t in media?.Tracks ?? []) if (t.TrackType == TrackType.Video) (w, h) = (t.Data.Video.Width, t.Data.Video.Height);
+        }
+        if (_level > 0 && w > 0 && h > 0) { var cw = (uint)(w / Levels[_level]); var ch = (uint)(h / Levels[_level]); part = $"{cw}x{ch}+{(w - cw) / 2}+{(h - ch) / 2}"; }
         _player.CropGeometry = part.Length > 0 ? part : null; _say.Text = _level > 0 ? $"Canlı · {Levels[_level].ToString(CultureInfo.InvariantCulture)}×" : "Canlı"; return part;
     }
 

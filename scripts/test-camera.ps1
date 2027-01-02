@@ -27,6 +27,7 @@ function Show-Camera($password, [switch]$Zoom) {
     $p.StandardInput.WriteLine((@{ title = 'Deneme'; url = 'rtsp://127.0.0.1:8554/stream1'; user = 'ev'; password = $password } | ConvertTo-Json -Compress)); $p.StandardInput.Flush()
     $line = $p.StandardOutput.ReadLineAsync(); $word = if ($line.Wait(30000)) { $line.Result } else { 'nothing' }
     if ($Zoom -and $word -eq 'playing') {
+        Start-Sleep 3   # as a person would: a few seconds after the picture appears
         foreach ($step in @(@('zoom in', 'zoom 1.5 426x240+107+60'), @('zoom in', 'zoom 2 320x180+160+90'), @('zoom reset', 'zoom 1 '))) {
             $p.StandardInput.WriteLine($step[0]); $p.StandardInput.Flush()
             $said = $p.StandardOutput.ReadLineAsync(); if (-not $said.Wait(10000) -or $said.Result -ne $step[1]) { $p.Kill(); throw "After '$($step[0])' the window said '$($said.Result)', not '$($step[1])'." }
