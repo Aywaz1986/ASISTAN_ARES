@@ -15,7 +15,7 @@ public sealed partial class Assistant
     volatile bool _command;
 
     /// <summary>The skill command in a sentence, if it is one.</summary>
-    public Intent? Skill(string text) => WatchSaid(text) ?? k.Workflows.Read(text);
+    public Intent? Skill(string text, bool typed = false) => WatchSaid(text, typed) ?? Relisted(text) ?? k.Workflows.Read(text);
 
     // ------------------------------------------------------------------ commands
 

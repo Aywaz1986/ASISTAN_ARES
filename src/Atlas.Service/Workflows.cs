@@ -31,7 +31,7 @@ public sealed partial class Workflows(Kernel k)
     [GeneratedRegex(@"^(?:beni (?:izle|takip et)|beni izlemeye başla|izlemeye başla|şunu (?:izle|öğren)|yaptığımı (?:izle|öğren))$", RegexOptions.IgnoreCase)] private static partial Regex Watch();
 
     /// <summary>A sentence that is teaching a skill; it is heard to the end before anything is done about it.</summary>
-    public static bool Teaching(string text) => TeachTr().IsMatch(Router.Strip(text).TrimEnd('.', '!', '?')) || Commands.Read(Router.Strip(text)) != null;
+    public static bool Teaching(string text) => TeachTr().IsMatch(Opening().Replace(Router.Strip(text), "").TrimEnd('.', '!', '?')) || Commands.Read(Router.Strip(text)) != null;
 
     static string Norm(string s) => Regex.Replace(Letters.Lower(s.Trim().TrimEnd('.', '!', '?', '।')), @"\s+", " ");
 
@@ -39,7 +39,7 @@ public sealed partial class Workflows(Kernel k)
     public Intent? Read(string text)
     {
         var t = Router.Strip(text); var lang = Router.Language(text); Intent I(string n, params (string, string)[] s) => new(n, lang, s.ToDictionary(x => x.Item1, x => x.Item2));
-        var bare = t.TrimEnd('.', '!', '?');
+        var bare = Opening().Replace(t, "").TrimEnd('.', '!', '?');
         Intent Tr(string n, params (string, string)[] s) => new(n, "tr", s.ToDictionary(x => x.Item1, x => x.Item2));
         // A command keeps every mark it came with; a sentence teaching a skill is not itself a command to run.
         if (!TeachTr().IsMatch(bare) && Commands.Read(t) is { } run) return Tr("command.run", ("shell", run.Cmd ? "cmd" : "powershell"), ("folder", run.Folder ?? ""), ("text", run.Text));
@@ -61,6 +61,8 @@ public sealed partial class Workflows(Kernel k)
     /// <summary>Returns the steps, or explains which part can't be used. Nothing is guessed.</summary>
     public (string[] Steps, string? Problem) Check(string name, string steps, bool turkish = false)
     {
+        // “not defterini açacaksın” is an order like any other.
+        if (turkish && CommandAt().Match(steps) is { Success: false }) steps = Ordered(steps);
         // A command has commas and semicolons of its own: from where it starts, the rest is one step.
         var at = CommandAt().Match(steps); var before = at.Success ? steps[..at.Index] : steps;
         var s = (turkish ? SplitTr() : Split()).Split(before).Select(x => x.Trim()).Where(x => x.Length > 0 && x.ToLowerInvariant() is not ("sonra" or "ve sonra" or "ardından")).SelectMany(x => turkish ? Router.Several(x) ?? [x] : [x]).ToList();
@@ -69,6 +71,10 @@ public sealed partial class Workflows(Kernel k)
         if (at.Success) { var rest = steps[at.Index..].Trim(); s.Add(Commands.Parse(rest)?.Step ?? rest); } // written one way, however it was said
         return ([.. s], Check(name, [.. s], turkish));
     }
+    [GeneratedRegex(@"^(?:yeni (?:bir )?(?:beceri|komut) (?:ekle|öğren|oluştur|kaydet)|şunu öğren)\s*[.:,;!]\s*", RegexOptions.IgnoreCase)] private static partial Regex Opening();
+    [GeneratedRegex(@"(?<=\p{L}{2})y?(?:acaks[ıi]n|eceks[ıi]n)(?:[ıi]z)?(?!\p{L})", RegexOptions.IgnoreCase)] private static partial Regex Will();
+    public static string Ordered(string steps) => Will().Replace(Regex.Replace(Regex.Replace(steps, @"(?<!\p{L})edeceks[ıi]n(?:[ıi]z)?(?!\p{L})", "et"), @"(?<!\p{L})gideceks[ıi]n(?:[ıi]z)?(?!\p{L})", "git"), "");
+
     public string? Check(string name, string[] s, bool turkish)
     {
         if (Reserved(name)) return turkish ? $"“{name}” benim için zaten bir anlama geliyor. Başka bir ad seçin." : $"“{name}” already means something to me. Pick another phrase.";
@@ -96,7 +102,7 @@ public sealed partial class Workflows(Kernel k)
         if (at.Success) s.Add(line[at.Index..].Trim());
         return [.. s];
     }
-    static bool Reserved(string name) => Router.Read(name) is { Name: not "knowledge" } || Norm(name) is "yes" or "no" or "evet" or "hayır";
+    static bool Reserved(string name) => Norm(name).Contains("atlas") || Router.Read(name) is { Name: not "knowledge" } || Norm(name) is "yes" or "no" or "evet" or "hayır";
     /// <summary>What was there before is kept, once, so that a change can be taken back.</summary>
     public void Save(string name, string[] steps) => k.Db.Exec("INSERT INTO workflows(id,name,body,updated,title) VALUES($id,$n,$b,$now,$t) ON CONFLICT(name) DO UPDATE SET old=CASE WHEN body=$b THEN old ELSE body END, body=$b, updated=$now", new { id = Ids.New("wf"), n = Norm(name), t = name.Trim(), b = Json.Write(steps), now = k.Clock.Now });
     /// <summary>Other ways of asking for a skill. One that already means something else is left out.</summary>

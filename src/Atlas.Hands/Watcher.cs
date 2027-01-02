@@ -16,12 +16,14 @@ public sealed record Clicked(string App, string Name) : Observed;
 /// <summary>A field as it reads now. For a document, only what was added to it.</summary>
 public sealed record Typed(string App, string Field, string Value, bool Document) : Observed;
 public sealed record Shortcut(string App, string Combo) : Observed;
+/// <summary>A digit or sum sign pressed where there is no field, as on a calculator.</summary>
+public sealed record Tapped(string App, char Key) : Observed;
 /// <summary>Something that was done but could not, or must not, be written down.</summary>
 public sealed record Missed(string Why) : Observed;
 
 /// <summary>
 /// Watches the owner's mouse and keyboard, only between “beni izle” and “bitti”. What is kept is the name of what was
-/// pressed, the text of the field typed into and shortcuts: no pictures, no key-by-key record, and nothing from a
+/// pressed, the text of the field typed into, shortcuts, and digits pressed outside a field: no pictures and nothing from a
 /// password field, ATLAS itself, a password manager or a command window.
 /// </summary>
 public sealed class Watcher : IDisposable
@@ -204,6 +206,16 @@ public sealed class Watcher : IDisposable
 
     static readonly Dictionary<uint, string> Named = new() { [0x0D] = "enter", [0x1B] = "esc", [0x2E] = "delete", [8] = "backspace", [9] = "tab", [0x20] = "space", [0x24] = "home", [0x23] = "end", [0x25] = "left", [0x26] = "up", [0x27] = "right", [0x28] = "down", [0x21] = "pageup", [0x22] = "pagedown", [0xBB] = "plus", [0xBD] = "minus" };
     static string? KeyName(uint vk) => Named.TryGetValue(vk, out var n) ? n : vk is >= 'A' and <= 'Z' or >= '0' and <= '9' ? char.ToLowerInvariant((char)vk).ToString() : vk is >= 0x60 and <= 0x69 ? (vk - 0x60).ToString() : vk is >= 0x70 and <= 0x78 ? "f" + (vk - 0x6F) : null;
+    /// <summary>The digit or sum sign this key gives on the window's keyboard layout, or null.</summary>
+    static char? Sign(uint vk, bool shift, nint window)
+    {
+        if (vk is >= 0x60 and <= 0x69) return (char)('0' + (vk - 0x60));
+        if (vk is 0x6A or 0x6B or 0x6D or 0x6E or 0x6F) return vk switch { 0x6A => '*', 0x6B => '+', 0x6D => '-', 0x6E => ',', _ => '/' };
+        var state = new byte[256]; if (shift) state[0x10] = 0x80;
+        var letters = new char[4]; var layout = GetKeyboardLayout(GetWindowThreadProcessId(window, 0));
+        return ToUnicodeEx(vk, 0, state, letters, letters.Length, 4, layout) == 1 && HandsService.Tappable(letters[0]) ? letters[0] : null;
+    }
+
     static bool Modifier(uint vk) => vk is 0x10 or 0x11 or 0x12 or 0x14 or (>= 0xA0 and <= 0xA5) or 0x5B or 0x5C;
 
     void Key(Raw r)
@@ -233,7 +245,12 @@ public sealed class Watcher : IDisposable
             return;
         }
         if (key is "tab") { _field = null; return; }
-        if (!editing) { if (down && key is { Length: 1 }) Tell("Bir yazı alanında olmayan tuş vuruşları kaydedilmez; düğmelere fareyle basın."); return; }
+        if (!editing)
+        {
+            if (down && !r.Ctrl && !r.Alt && Sign(r.Vk, r.Shift, h) is { } sign) { _say(new Tapped(app, sign)); return; }
+            if (down && key is { Length: 1 }) Tell("Bir yazı alanında olmayan tuş vuruşları kaydedilmez; düğmelere fareyle basın.");
+            return;
+        }
         var x = f!;
         if (down)
         {
@@ -295,6 +312,9 @@ public sealed class Watcher : IDisposable
         return found != null && Directory.Exists(found) ? found : null;
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ToUnicodeEx(uint vk, uint scan, byte[] state, [Out] char[] letters, int size, uint flags, nint layout);
+    [DllImport("user32.dll")] static extern nint GetKeyboardLayout(uint thread);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint window, nint process);
     delegate nint HookProc(int code, nint w, nint l);
     [StructLayout(LayoutKind.Sequential)] struct KBD { public uint Vk, Scan, Flags, Time; public nint Extra; }
     [StructLayout(LayoutKind.Sequential)] struct MS { public int X, Y; public uint Data, Flags, Time; public nint Extra; }

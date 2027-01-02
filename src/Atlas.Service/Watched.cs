@@ -13,7 +13,7 @@ public sealed partial record WatchedStep(string Verb, string App, string Field, 
     public const int Most = 30, MostLetters = 500;
 
     [GeneratedRegex(@"^(?<v>program|klasör|dosya)\s*:\s*(?<t>.+)$", RegexOptions.IgnoreCase)] private static partial Regex Plain();
-    [GeneratedRegex(@"^(?<v>bas|tuş)\s*\[(?<a>[^\]]+)\]\s*:\s*(?<t>.+)$", RegexOptions.IgnoreCase)] private static partial Regex In();
+    [GeneratedRegex(@"^(?<v>bas|tuşla|tuş)\s*\[(?<a>[^\]]+)\]\s*:\s*(?<t>.+)$", RegexOptions.IgnoreCase)] private static partial Regex In();
     [GeneratedRegex(@"^(?<v>yaz|ekle)\s*\[(?<a>[^\]]+)\]\s*(?:<(?<f>[^>]*)>)?\s*:\s?(?<t>.*)$", RegexOptions.IgnoreCase)] private static partial Regex Write();
 
     public static WatchedStep? Parse(string step)
@@ -28,7 +28,7 @@ public sealed partial record WatchedStep(string Verb, string App, string Field, 
     static string App_(string app) => app.Replace('[', '(').Replace(']', ')').Trim();
     public string Step => Verb switch
     {
-        "bas" or "tuş" => $"{Verb} [{App_(App)}]: {Text}",
+        "bas" or "tuş" or "tuşla" => $"{Verb} [{App_(App)}]: {Text}",
         "yaz" or "ekle" => $"{Verb} [{App_(App)}]{(Field.Length > 0 ? $" <{Field.Replace('<', '(').Replace('>', ')')}>" : "")}: {Text.Replace("\r", "").Replace("\n", "↵")}",
         _ => $"{Verb}: {Text}",
     };
@@ -40,6 +40,7 @@ public sealed partial record WatchedStep(string Verb, string App, string Field, 
         "klasör" or "dosya" when !Path.IsPathFullyQualified(Text) => $"“{Text}” tam bir yol değil.",
         "yaz" or "ekle" when Text.Length is 0 or > MostLetters => $"Yazılacak metin boş ya da {MostLetters} harften uzun.",
         "tuş" when !Combo().IsMatch(Text) => $"“{Text}” basabileceğim bir kısayol değil.",
+        "tuşla" when Text.Length > 100 || !Text.All(HandsService.Tappable) => $"“{Text}” yalnız rakam ve işlem tuşları olmalı.",
         _ => null,
     };
     [GeneratedRegex(@"^(?!(?:.*\+)?ctrl\+(?:.*\+)?alt\+)(?!(?:.*\+)?alt\+(?:.*\+)?ctrl\+)(?:(?:ctrl|alt|shift)\+)*(?:[a-z0-9]|f[1-9]|enter|tab|esc|space|backspace|delete|home|end|up|down|left|right|pageup|pagedown|plus|minus)$", RegexOptions.IgnoreCase)] private static partial Regex Combo();
@@ -70,6 +71,7 @@ public sealed partial class Recorder
             case OpenedFile f: Put(new("dosya", "", "", f.Path)); _app = ""; _fromFile = true; break;
             case Clicked c: Enter(c.App); Put(new("bas", c.App, "", Tidy(c.Name))); break;
             case Typed t: Type(t); break;
+            case Tapped t: Tap(t); break;
             case Shortcut k: Enter(k.App); Put(new("tuş", k.App, "", k.Combo)); break;
         }
     }
@@ -85,6 +87,17 @@ public sealed partial class Recorder
         if (_inFolder && app is "File Explorer" or "Windows Gezgini" or "Dosya Gezgini" or "Windows Explorer") return;
         _inFolder = false; _fromExplorer = app.Contains("Explorer", StringComparison.OrdinalIgnoreCase) || app.Contains("Gezgin", StringComparison.OrdinalIgnoreCase);
         Put(new("program", "", "", app));
+    }
+
+    /// <summary>Digits and signs pressed one after another, as on a calculator, are one step.</summary>
+    void Tap(Tapped t)
+    {
+        Enter(t.App);
+        var at = _steps.Count > 0 && _steps[^1] is { Verb: "tuşla" } last && last.App == t.App ? _steps.Count - 1 : -1;
+        var all = (at >= 0 ? _steps[at].Text : "") + t.Key;
+        if (Secretive().IsMatch(all) || all.Length > 100) { if (at >= 0) _steps.RemoveAt(at); Note("Kart ya da kimlik numarasına benzeyen ya da çok uzun bir sayıyı kaydetmedim."); return; }
+        var step = new WatchedStep("tuşla", t.App, "", all);
+        if (at >= 0) _steps[at] = step; else Put(step);
     }
 
     void Type(Typed t)

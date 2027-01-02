@@ -19,11 +19,11 @@ public sealed partial class Assistant
 
     static readonly Regex Finished = new(@"^(?:tamam[,]? )?(?:bitti|bitirdim|izleme(?:yi)? (?:bitti|bitir|durdur))$", RegexOptions.IgnoreCase);
     static readonly Regex GiveUp = new(@"^(?:vazgeç|vazgec|iptal(?: et)?|izlemeyi iptal et|boş ?ver)$", RegexOptions.IgnoreCase);
-    static readonly Regex Called = new(@"^(?:(?:bunun )?ad[ıi]\s*[:]?\s+|bunu\s+)?[""“']?(?<n>.{3,40}?)[""”']?(?:\s+(?:diye|olarak|ad[ıi]yla)\s+kaydet|\s+olsun)?$", RegexOptions.IgnoreCase);
+    static readonly Regex Called = new(@"^(?:(?:bunun )?ad[ıi]\s*[:]?\s+|bunu\s+)?[""“']?(?<n>.{3,40}?)[""”']?(?<said>\s+(?:diye|olarak|ad[ıi]yla)\s+kaydet|\s+olsun)?$", RegexOptions.IgnoreCase);
     static readonly Regex SmallTalk = new(@"^(?:tamam|peki|olur|evet|hayır|hayir|güzel|guzel|teşekkürler|tesekkurler|sağ ?ol|devam(?: et)?)$", RegexOptions.IgnoreCase);
 
     /// <summary>What a sentence means while watching, or while what was watched waits for its name.</summary>
-    Intent? WatchSaid(string text)
+    Intent? WatchSaid(string text, bool typed)
     {
         if (!Watching && !Naming) return null;
         var t = Router.Strip(text).Trim().TrimEnd('.', '!', '?');
@@ -34,7 +34,8 @@ public sealed partial class Assistant
         var other = k.Workflows.Read(text);
         if (other?.Name == "workflow.capture") return I("watch.name", ("name", other["name"]!));
         if (other != null || Router.Several(text) != null || Router.Read(text) is { Name: not "knowledge" }) return null;
-        return Called.Match(t) is { Success: true } m ? I("watch.name", ("name", m.Groups["n"].Value.Trim())) : null;
+        // Out loud, any sentence could be meant for something else, so the name has to be said to be one.
+        return Called.Match(t) is { Success: true } m && (typed || m.Groups["said"].Success || t.StartsWith("ad", StringComparison.OrdinalIgnoreCase)) ? I("watch.name", ("name", m.Groups["n"].Value.Trim())) : null;
     }
 
     async Task<Reply> WatchCommand(Intent i, string text, CancellationToken c)
@@ -98,7 +99,7 @@ public sealed partial class Assistant
         else
         {
             _seen = (steps, k.Clock.Now);
-            t = $"Şunları gördüm:\n{string.Join("\n", steps.Select((x, n) => $"{n + 1}. {x}"))}{not}\nKaydetmek için bir ad söyleyin; vazgeçmek için “vazgeç”. Adımları sonra ayarlardan düzeltebilirsiniz.";
+            t = $"Şunları gördüm:\n{string.Join("\n", steps.Select((x, n) => $"{n + 1}. {x}"))}{not}\nKaydetmek için “adı sabah işi” ya da “bunu sabah işi diye kaydet” deyin (yazıyorsanız yalnız adı yeter); vazgeçmek için “vazgeç”. Adımları sonra ayarlardan düzeltebilirsiniz.";
         }
         return new(t, Note(t, missed.Length > 0 ? "warn" : "normal", 120), "tr", Ok: steps.Length > 0, Private: true);
     }
@@ -139,6 +140,7 @@ public sealed partial class Assistant
             return await Act("input.act", new { app = w.App, press = t.Name, kind = t.Kind }, $"“{t.Name}” düğmesine bas ({w.App})", step, x => k.Hands.Press(t, x), "tr", risky ? Origin.Model : Origin.Owner, c: c, on: window);
         }
         await Desk.Focus(window, c);
+        if (w.Verb == "tuşla") return await Act("input.act", new { app = w.App, type = w.Text }, $"{w.App} içinde tuşlara bas: {w.Text}", step, x => k.Hands.Tap(w.Text, window, x), "tr", c: c, on: window);
         if (field) return await Act("input.act", new { app = w.App, type = w.Text, field = w.Field }, $"{w.App} içine yaz: “{(w.Text.Length > 50 ? w.Text[..50] + "…" : w.Text)}”", step,
             x => k.Hands.Type(w.Text, w.Field.Length > 0 ? w.Field : null, window, x, replace: w.Verb == "yaz"), "tr", w.Text.Contains('\n') ? Origin.Model : Origin.Owner, c: c, on: window);
         var keys = w.Text.ToLowerInvariant(); var weighty = keys.Split('+').Any(x => x is "enter" or "delete");

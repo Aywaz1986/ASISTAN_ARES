@@ -208,6 +208,54 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return new(true, $"Pressed {combo}.", Snapshot(Win.GetForegroundWindow()) != before, new { combo });
     }
 
+    /// <summary>All the text of the page or document in a window, also what is out of view. Null when it can't be read.</summary>
+    public Task<string?> PageText(nint h, CancellationToken c = default) => Task.Run<string?>(() =>
+    {
+        var w = Desk.Of(h); if (Desk.Own.Contains(w.Pid) || w.Path == null || Guarded(w.App)) return null;
+        try
+        {
+            var root = Uia.Auto.ElementFromHandle(h);
+            var all = root.FindAll(TreeScope.TreeScope_Subtree, Uia.Auto.CreatePropertyCondition(UIA_PropertyIds.UIA_IsTextPatternAvailablePropertyId, true));
+            var best = "";
+            for (int i = 0; i < all.Length && i < 40; i++)
+            {
+                c.ThrowIfCancellationRequested();
+                var e = all.GetElement(i);
+                if (e.CurrentControlType != UIA_ControlTypeIds.UIA_DocumentControlTypeId || e.CurrentIsOffscreen != 0 || e.CurrentIsPassword != 0) continue;
+                if (e.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) is IUIAutomationTextPattern t && t.DocumentRange.GetText(30000) is { } text && text.Trim().Length > best.Length) best = text.Trim();
+            }
+            return best.Length == 0 ? null : best;
+        }
+        catch (COMException) { return null; }
+    }, c);
+
+    public static bool Tappable(char c) => "0123456789+-*/=.,%".Contains(c);
+
+    /// <summary>Presses digits and sum signs one after another, for programs such as Calculator that have no field to type into.</summary>
+    public async Task<Outcome> Tap(string signs, nint window, CancellationToken c = default)
+    {
+        await One.WaitAsync(c);
+        try
+        {
+            Guard(window); if (!signs.All(Tappable)) return new(false, "Only digits and sum signs can be pressed this way.");
+            if (!await Desk.Focus(window, c)) return new(false, "I couldn't bring that window to the front.");
+            var before = Snapshot(window);
+            foreach (var ch in signs)
+            {
+                c.ThrowIfCancellationRequested();
+                if (Win.GetForegroundWindow() != window) return new(false, "The window changed while I was pressing keys, so I stopped.");
+                // The number pad's keys mean the same on every keyboard layout.
+                var vk = ch switch { >= '0' and <= '9' => 0x60 + (ch - '0'), '*' => 0x6A, '+' => 0x6B, '-' => 0x6D, '/' => 0x6F, '.' or ',' => 0x6E, _ => 0 };
+                Win.INPUT[] keys = vk != 0 ? [Vk((ushort)vk, false), Vk((ushort)vk, true)] : [Uni(ch, false), Uni(ch, true)];
+                if (Win.SendInput((uint)keys.Length, keys, Marshal.SizeOf<Win.INPUT>()) != keys.Length) return new(false, "Windows blocked the keystrokes.");
+                await Task.Delay(60, c);
+            }
+            await Task.Delay(200, c);
+            return new(true, $"Pressed {signs}.", Snapshot(window) != before, new { signs });
+        }
+        finally { One.Release(); }
+    }
+
     static Win.INPUT Uni(char ch, bool up) => new() { Type = 1, K = new() { Scan = ch, Flags = 4u | (up ? 2u : 0) } };
     static Win.INPUT Vk(ushort v, bool up) => new() { Type = 1, K = new() { Vk = v, Flags = (up ? 2u : 0) | (v is >= 0x21 and <= 0x2E ? 1u : 0) } };
     static string? Value(IUIAutomationElement e)

@@ -176,6 +176,8 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 - `Hands/Watcher.cs` (fare/klavye kancaları + UIA), `Hands/Replay.cs` (aynı adlı düğmeyi bulma), `Service/Watched.cs` (adım biçimi, Recorder), `Service/WatchTasks.cs` (beni izle/bitti/vazgeç/ad, tekrar çalıştırma). Testler `WatchTests.cs`. CI yeşil 1258/1258.
 - Gerçek ekranda sınanmadı (CI'da ekran yok): izleme ve tıklama/yazma tamamen Murat'ın testine bağlı.
 - Bilinen sınırlar: sağ tık, sürükle-bırak, win kısayolları yok; adı olmayan düğmeler kaydedilemez.
+- 10.3 ilk test (2027-01-01 19:55-20:11 günlüğü), düzeltildi, yeniden test bekliyor: sesle söylenen her cümle beceri adı sayılıyordu (artık "adı …"/"… diye kaydet"; "atlas" geçen ad yok); alan dışında basılan rakamlar kaydedilmiyordu ("tuşla" adımı); "Enter'a bas" başka bağlantıya basıyordu; model komut penceresine yazıyordu (artık yazmaz); "get-date cmd de çalıştır" gibi söyleyişler; asılsız "yapıştırıyorum/çalıştırıldı"; "kaydet, kapat" kaydetmeden kapatıyordu; sayfa metni okunamayınca uyduruluyordu (`page_text`); "…açacaksın" ile öğretme; "hepsini listele"; yeni Word/metin dosyası (`file_new`, onay kartı sorar); işaret ekran görüntüsü yarı boy JPEG.
+- Düzeltilmeyen/tasarım gereği: Gemini 503 (dış servis); site izni için onay; özel yanıtların yerel sesle okunması; tekrar çalışırken Enter'ın onay istemesi. Yankıdan "Efendim, buradayım" duyulması günlükten ayırt edilemedi.
 
 ### H1 ilk test (2027-01-01 02:10 günlüğü), 10.1 dalında düzeltildi, yeniden test bekliyor
 - Günlük soruları canlı seste duyulmuyordu (ekrana yazılıp geçiyor ya da model aracı hiç çağırmıyor): artık sahibinin sözünden tanınıp yerel sesle okunur; yeni söyleyişler eklendi.

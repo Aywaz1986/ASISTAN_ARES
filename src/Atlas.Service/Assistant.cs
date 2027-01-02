@@ -96,7 +96,7 @@ public sealed partial class Assistant(Kernel k)
         if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'owner',$text,$lang,$via)", new { now = k.Clock.Now, text = company ? "(şirket komutu)" : command ? "(bilgisayar komutu)" : letter != null && CloudMind.Away(k.Settings) ? "(mail komutu)" : text, lang, via });
         // With the explainer open, "next tab" or a tab's name means that window.
         if (said && k.Explainer.Wanted(text) is { } at && k.Voice != null) { k.Explainer.Point(at.Tab, at.Card); _ = k.Voice.Tour(at, lang); return new("", null, lang, "guide", Ms: w.Elapsed.TotalMilliseconds); }
-        var i = letter ?? Skill(text); if (i != null && (i.Name == "command.run" || i.Name.StartsWith("watch.", StringComparison.Ordinal)) && (!said || via == "phone")) i = null; var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
+        var i = letter ?? Skill(text, via == "typed"); if (i != null && (i.Name == "command.run" || i.Name.StartsWith("watch.", StringComparison.Ordinal)) && (!said || via == "phone")) i = null; var many = i == null ? Router.Several(text) : null; i ??= many == null ? Router.Read(text) : null; i = Spoken(i); Reply r;
         // A bare yes or no is an answer only while a question is on screen; otherwise it belongs to the conversation.
         if (i?.Name is not ("stop" or "app.quit") && k.Guardian.Pending().Count > 0 && Answering(text) is { } word) i = new(word, lang, []);
         // The value a skill asked for is whatever the owner says next, unless they stop or answer a card.
@@ -197,7 +197,7 @@ public sealed partial class Assistant(Kernel k)
         if (!Journal.On || Journal.Folder == null) return new("The trace log is off.");
         Journal.Write("İŞARET", $"Sahibi hata bildirdi: “{text}”", true);
         // A picture only when asked for by marking, so the moment can be seen as it was.
-        try { var f = Path.Combine(Journal.Folder, $"isaret-{DateTime.Now:yyyy-MM-dd-HHmmss}.png"); await Ocr.Save(f); Journal.Write("İŞARET", "ekran görüntüsü: " + Path.GetFileName(f)); }
+        try { var f = Path.Combine(Journal.Folder, $"isaret-{DateTime.Now:yyyy-MM-dd-HHmmss}.jpg"); await Ocr.Save(f, small: true); Journal.Write("İŞARET", "ekran görüntüsü: " + Path.GetFileName(f)); }
         catch (Exception e) when (e is InvalidOperationException or IOException or System.Runtime.InteropServices.ExternalException or UnauthorizedAccessException) { Log.Error("trace picture", e); }
         return new("Marked it in the trace log.");
     }
@@ -474,7 +474,7 @@ public sealed partial class Assistant(Kernel k)
             case "sync": { k.Events.Publish("sync.requested", new { }, Origin.Owner, "assistant"); var n = k.Db.Query("SELECT id,state,detail FROM connectors ORDER BY id", null, x => (Id: x.Str("id"), State: x.Str("state"))).Where(x => x.State == "connected").ToList(); return n.Count == 0 ? Say("No accounts are connected yet, so there's nothing to sync. You can connect them in settings.", "Abhi koi account connected nahi hai.", "अभी कोई खाता जुड़ा नहीं है।") : Say($"Checking {Phrase.List(n.Select(x => x.Id))} now.", "Abhi check karta hoon.", "अभी जाँच करता हूँ।"); }
             case "remember" or "correct": return Remember(i["fact"]!, i.Name == "correct", g);
             case "recall": return Recall(i["topic"] ?? "", g);
-            case "diary.day" or "diary.left" or "diary.search" or "diary.off" or "diary.on" or "diary.forget": return await DiaryCommand(i, c);
+            case "diary.all" or "diary.day" or "diary.left" or "diary.search" or "diary.off" or "diary.on" or "diary.forget": return await DiaryCommand(i, c);
             case "status": return Health(g);
             case "help": return new(L(g, "Ask what to do today, plan a video, add or finish tasks, check sponsors, open apps, point at or press buttons, look things up, or give me something hard to think through.", "Aaj ka plan, naya video, tasks, sponsors, apps kholna, buttons dhundhna, jaankari, ya koi mushkil kaam. Bas boliye.", "आज का प्लान, नया वीडियो, काम, स्पॉन्सर, ऐप खोलना, जानकारी, या कोई मुश्किल काम। बस कहिए।"), new("notice", [new Agenda([new("“What should I do today?”", "Plan", null), new("“New video: local AI editor, Friday”", "Create", null), new("“Open Blender”", "Control", "“Where is the export button?”"), new("“Who was Ada Lovelace?”", "Know", null), new("“Compare three GPUs for local AI and plan a video”", "Think", null)])], null, 20));
             case "panels":
@@ -612,7 +612,7 @@ public sealed partial class Assistant(Kernel k)
     /// <summary>Whether an answer says something was done, or promises to do it.</summary>
     static readonly Tool None = new("none_fits", "Use this when no other tool can do what was asked.", new { type = "object", properties = new { } }, (_, _) => Task.FromResult("Nothing was done. Tell the owner plainly that you can't do this."));
     public static bool Claims(string t) => Regex.IsMatch(t, @"\bI(['’]ve| have|['’]ll| will|['’]m| am)( now| just| already| also)? (set|paus|play|open|clos|lower|rais|turn|mut|add|sav|creat|schedul|remind|sen[dt]|mov|delet|cancel|mark|remov|minimi|maximi|arrang|start|stopp|updat|wak|notif|mak)\w*|(?<!nahin? )\b(kar|laga|khol|bana|chala|rok|bhej|dila|rakh|utha) (diya|di|diye|dunga|doonga|dungi|raha|rahi)\b|(?<!नहीं )(कर|लगा|खोल|बना|चला|रोक|भेज|दिला|उठा) (दिया|दी|दिए|दूँगा|दूंगा|रहा|रही)|" + TurkishClaim, RegexOptions.IgnoreCase);
-    const string TurkishClaim = @"(?<!\w)(?:(?:kapat|aç|geç|tıkl|bas|yenil|ekl|gönder|sil|kaydet|kayded|paketl|işaretl|başlat|durdur|oynat|indir|kur|getir|yaz|tut|bırak|onayl)(?:(?:[ıiuü])yorum|d[ıiuü]m|t[ıiuü]m|[ae]cağım|[ae]ceğim)|(?:açı|kapatı|ver|gönderi|sili|kaydedi|eklen|tamamlan|onaylan|durdurul|başlatıl)ld[ıi]|(?:kapatıl|açıl|veril|tamamlan|eklen|silin)d[ıi]|(?:bakı|veri|alı|diyo)yorum)(?!\w)";
+    const string TurkishClaim = @"(?<!\w)(?:(?:kapat|aç|geç|tıkl|bas|yenil|yapıştır|çalıştır|gerçekleştir|ekl|gönder|sil|kaydet|kayded|paketl|işaretl|başlat|durdur|oynat|indir|kur|getir|yaz|tut|bırak|onayl)(?:(?:[ıiuü])yorum|d[ıiuü]m|t[ıiuü]m|[ae]cağım|[ae]ceğim)|(?:açı|kapatı|ver|gönderi|sili|kaydedi|eklen|tamamlan|onaylan|durdurul|başlatıl)ld[ıi]|(?:kapatıl|açıl|veril|tamamlan|eklen|silin)d[ıi]|(?:çalıştırıl|yapıştırıl|getiril|gerçekleştiril)d[ıi]|(?:yapıştırma|çalıştırma|kopyalama|kaydetme) işlemini (?:yapıyorum|başlatıyorum)|(?:bakı|veri|alı|diyo)yorum)(?!\w)";
 
     string Unconnected() => k.Connectors?.All.Where(x => x.Missing() != null).Select(x => x.Name).ToArray() is { Length: > 0 } n ? Phrase.List(n) : "nothing";
 

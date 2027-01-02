@@ -34,6 +34,11 @@ public static partial class Commands
     [GeneratedRegex(@"^(?:(?<dir>.+?)\s+" + In + @"\s+)?" + With + @"(?:(?:şu|su|bu|kopyaladığım|kopyaladigim|kopyalanan|panodaki)\s+)?komutu\s+(?:(?<dir>.+?)\s+" + In + @"\s+)?" + With + @"(?:çalıştır|calistir)(?:\s*:\s*(?<c>.+))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Asked();
     [GeneratedRegex(@"^(?<dir>.+?)\s+" + In + @"\s+(?<rest>(?:komut|powershell|cmd)(?:\s+komutu)?\s*:.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Placed();
 
+    // “dir cmd komutu olarak çalıştır”, “get-date cmd de çalıştır”, “Get-Process komutunu çalıştır”.
+    [GeneratedRegex(@"^(?:(?<dir>.+?)\s+" + In + @"\s+)?(?<c>.+?)(?:\s+komutunu)?\s+(?<sh>cmd|powershell|komut istemi)(?:['’]?(?:de|da|te|ta)|\s+(?:de|da|te|ta)|nde)?(?:\s+komutu)?(?:\s+olarak)?\s+(?:çalıştır|calistir)$", RegexOptions.IgnoreCase)] private static partial Regex Shelled();
+    [GeneratedRegex(@"^(?:(?<dir>.+?)\s+" + In + @"\s+)?(?<c>.+?)\s+komutunu\s+(?:çalıştır|calistir)$", RegexOptions.IgnoreCase)] private static partial Regex Named();
+    [GeneratedRegex(@"^(?:(?:bu|şu|su|o|bir|aynı|ayni|son|kod|komut|kopyaladığım|panodaki)\s*)+$", RegexOptions.IgnoreCase)] private static partial Regex Pointing();
+
     /// <summary>A request to run something. Text is empty when it is to be taken from the clipboard.</summary>
     public static ShellCommand? Read(string said)
     {
@@ -41,7 +46,14 @@ public static partial class Commands
         if (Parse(t) is { } written) return written;
         if (Placed().Match(t) is { Success: true } p && Parse(p.Groups["rest"].Value) is { } there) return there with { Folder = p.Groups["dir"].Value.Trim() };
         var m = Asked().Match(t); if (!m.Success) m = Asked().Match(t.TrimEnd('.', '!', '?'));
-        if (!m.Success) return null;
+        if (!m.Success)
+        {
+            var bare = t.TrimEnd('.', '!', '?'); m = Shelled().Match(bare); if (!m.Success) m = Named().Match(bare);
+            if (!m.Success) return null;
+            var what = m.Groups["c"].Value.Trim().TrimEnd('.', ',');
+            var shell = m.Groups["sh"].Value;
+            return new(shell.Length > 0 && !shell.StartsWith("power", StringComparison.OrdinalIgnoreCase), m.Groups["dir"].Success ? m.Groups["dir"].Value.Trim() : null, Pointing().IsMatch(what) ? "" : Clean(what));
+        }
         var dir = m.Groups["dir"].Success ? m.Groups["dir"].Value.Trim() : null;
         var cmd = m.Groups["sh"].Value is { Length: > 0 } sh && !sh.StartsWith("power", StringComparison.OrdinalIgnoreCase);
         return new(cmd, dir, m.Groups["c"].Success ? Clean(m.Groups["c"].Value) : "");

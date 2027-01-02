@@ -75,6 +75,67 @@ public sealed class WatchTests : IDisposable
         Assert.False(k.Assistant.Naming);
     }
 
+    [Fact] public async Task Out_loud_a_name_has_to_be_said_to_be_one()
+    {
+        await Say("beni izle"); _see!(new InApp("Hesap Makinesi")); await Say("bitti");
+        await k.Assistant.Ask("akşam hesabı", "voice", false);
+        Assert.Empty(k.Workflows.All()); Assert.True(k.Assistant.Naming);
+        await k.Assistant.Ask("adı akşam hesabı", "voice", false);
+        Assert.NotNull(k.Workflows.Find("akşam hesabı"));
+    }
+
+    [Fact] public void A_name_with_Atlas_in_it_is_refused() => Assert.NotNull(k.Workflows.Check("Atlas'ı kapatıyorum", ["program: Hesap Makinesi"], true));
+
+    [Fact] public void Digits_pressed_one_after_another_are_one_step()
+    {
+        Assert.Equal(["program: Hesap Makinesi", "tuşla [Hesap Makinesi]: 7+8", "tuş [Hesap Makinesi]: enter"],
+            Seen(new InApp("Hesap Makinesi"), new Tapped("Hesap Makinesi", '7'), new Tapped("Hesap Makinesi", '+'), new Tapped("Hesap Makinesi", '8'), new Shortcut("Hesap Makinesi", "enter")));
+        var w = WatchedStep.Parse("tuşla [Hesap Makinesi]: 7+8=")!;
+        Assert.Equal("tuşla [Hesap Makinesi]: 7+8=", w.Step); Assert.Null(w.Refusal);
+        Assert.NotNull(WatchedStep.Parse("tuşla [Hesap Makinesi]: abc")!.Refusal);
+    }
+
+    [Fact] public void A_future_tense_is_an_order() => Assert.Equal("not defterini aç sonra müziği başlat", Workflows.Ordered("not defterini açacaksın sonra müziği başlatacaksın"));
+
+    [Theory]
+    [InlineData("get-date cmd de çalıştır", true, "get-date")]
+    [InlineData("dir cmd komutu olarak çalıştır", true, "dir")]
+    [InlineData("Get trade dates. komutunu çalıştır", false, "Get trade dates")]
+    [InlineData("Get-Process powershell'de çalıştır.", false, "Get-Process")]
+    public void A_command_said_the_other_way_round(string said, bool cmd, string text)
+    {
+        var c = Commands.Read(said);
+        Assert.NotNull(c); Assert.Equal(cmd, c!.Cmd); Assert.Equal(text, c.Text);
+    }
+
+    [Theory]
+    [InlineData("enter'a bas", "enter")]
+    [InlineData("Enter tuşuna bas.", "enter")]
+    [InlineData("escape'e bas", "esc")]
+    public void A_key_is_pressed_by_its_name(string said, string combo)
+    {
+        var i = Core.Mind.Router.Read(said);
+        Assert.Equal("keys", i?.Name); Assert.Equal(combo, i!["combo"]);
+    }
+
+    [Fact] public void Promises_seen_in_the_log_count_as_claims()
+    {
+        Assert.True(Assistant.Claims("Yapıştırma işlemini gerçekleştiriyorum."));
+        Assert.True(Assistant.Claims("Komut halihazırda çalıştırıldı."));
+        Assert.True(Tools.AsksToSave("Word'ü kaydet, kapat.")); Assert.False(Tools.AsksToSave("kaydetmeden kapat"));
+    }
+
+    [Fact] public void A_new_document_never_replaces_one()
+    {
+        Directory.CreateDirectory(_dir);
+        var a = NewFile.Path_(_dir, "Soru: listesi?", ".docx"); NewFile.Write(a, "bir & iki\n<üç>");
+        var b = NewFile.Path_(_dir, "Soru listesi", ".docx");
+        Assert.NotEqual(a, b); Assert.EndsWith("Soru listesi (2).docx", b);
+        using var zip = System.IO.Compression.ZipFile.OpenRead(a);
+        var xml = System.Xml.Linq.XDocument.Load(zip.GetEntry("word/document.xml")!.Open());
+        Assert.Contains("bir & iki<üç>", xml.Root!.Value);
+    }
+
     [Fact] public async Task Giving_up_keeps_nothing()
     {
         await Say("beni izle"); _see!(new InApp("Not Defteri"));

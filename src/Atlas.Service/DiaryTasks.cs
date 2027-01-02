@@ -33,12 +33,19 @@ public sealed partial class Assistant
 
     static string Line(Episode e) => $"{e.At.LocalDateTime:HH:mm} {(e.Request.Length > 90 ? e.Request[..90] + "…" : e.Request)}{(e.Ok ? "" : " (olmadı)")}";
 
+    (string Head, IReadOnlyList<Episode> Found, DateTimeOffset At)? _listed;
+
+    /// <summary>“Hepsini listele” right after a list from the diary means the rest of that list.</summary>
+    Intent? Relisted(string text) => _listed is { } l && k.Clock.Now - l.At < TimeSpan.FromMinutes(5) && System.Text.RegularExpressions.Regex.IsMatch(Router.Strip(text).Trim(), @"^(?:hepsini|tümünü|tamamını) (?:listele|göster|söyle|oku)[.!]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        ? new("diary.all", "tr", []) : null;
+
     Reply Listed(string head, IReadOnlyList<Episode> found, string none)
     {
         _private = true;
         if (found.Count == 0) return new(none, Note(none), "tr");
+        _listed = (head, found, k.Clock.Now);
         var shown = found.TakeLast(8).ToList();
-        var t = $"{head}\n" + string.Join("\n", shown.Select(Line)) + (found.Count > shown.Count ? $"\n(önceki {found.Count - shown.Count} iş Ayarlar → Hafıza'da)" : "");
+        var t = $"{head}\n" + string.Join("\n", shown.Select(Line)) + (found.Count > shown.Count ? $"\n(önceki {found.Count - shown.Count} iş için “hepsini listele” deyin)" : "");
         return new(t, Note(t, s: 25), "tr");
     }
 
@@ -53,6 +60,13 @@ public sealed partial class Assistant
                 if (k.Diary.Recent(1) is not [var last]) return Plain("Günlükte kayıt yok.");
                 k.Diary.Forget(last.Id); return Plain("Son kaydı sildim.");
             case "diary.left": return Listed("En son şunlarla uğraşıyorduk:", k.Diary.LastSitting(), "Günlükte henüz kayıt yok.");
+            case "diary.all":
+            {
+                if (_listed is not { } l) return Plain("Listelenecek bir şey yok.");
+                _private = true;
+                var everything = l.Head + "\n" + string.Join("\n", l.Found.TakeLast(60).Select(Line)) + (l.Found.Count > 60 ? $"\n(daha eskisi Ayarlar → Hafıza'da)" : "");
+                return new(everything, Note(everything, s: 90), "tr");
+            }
             case "diary.search":
                 var found = await k.Recall.Episodes(i["q"] ?? "", 6, c);
                 _private = true;

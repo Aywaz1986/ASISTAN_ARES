@@ -38,8 +38,8 @@ Sık yaptığınız bir işi bir ad altında saklar. Sonra adını söylemeniz y
 
 ## Beni izle
 - "beni izle" deyin. Ekranda "İzliyorum" kartı durur ve gördüğü adımlar yazılır.
-- İşi kendiniz yapın. "bitti" deyince adımlar listelenir; ardından bir ad söyleyin ("sabah notu" ya da "bunu sabah notu diye kaydet"). "vazgeç" her şeyi siler.
-- Kaydedilenler: açılan program, klasör ve dosyalar; basılan düğme, menü ve sekmelerin adları; yazdığınız alanın son metni; kısayollar. Ekran videosu alınmaz.
+- İşi kendiniz yapın. "bitti" deyince adımlar listelenir; ardından ad verin: sesle "adı sabah notu" ya da "bunu sabah notu diye kaydet" (yazıyorsanız yalnız adı yeter). İçinde "Atlas" geçen ad kabul edilmez. "vazgeç" her şeyi siler.
+- Kaydedilenler: açılan program, klasör ve dosyalar; basılan düğme, menü ve sekmelerin adları; yazdığınız alanın son metni; kısayollar; hesap makinesi gibi yazı alanı olmayan yerde bastığınız rakam ve işlem tuşları ("tuşla" adımı). Ekran videosu alınmaz.
 - Kaydedilmeyenler: parola alanları, kart ve kimlik numarasına benzeyen metinler, parola programları, komut pencereleri, ATLAS'ın kendi pencereleri, sağ tık.
 - Tekrar çalışırken aynı adlı düğme bulunamazsa durur. Gönderme, silme, ödeme düğmeleri ve Enter tuşu onay ister.
 - Her seferinde değişecek metni Ayarlar'da {{ad}} diye değiştirin; çalışırken sorulur.
