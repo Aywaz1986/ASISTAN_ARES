@@ -17,7 +17,7 @@ Murat ATLAS'ta "kaydı paketle" deyip masaüstündeki zip'i sohbete atar. Ayrıc
 7. Geliştirme süresince kayıtta e-posta ve numaralar açık yazılır (Murat, 2026-12-29); şifre ve anahtarlar gizli, mail/hafıza içeriği kayıt dışı. SON KULLANIMA GEÇMEDEN `Journal.Building = false` yapılır.
 
 Aramalar yeni sekmede açılmaya devam eder (Murat, 2026-12-29).
-Güncel çalışma dalı: `main` (2026-12-31, Murat'ın isteğiyle 7.1–7.4 ve uygulama içi kılavuzlar birleştirildi; **hiçbiri gerçek hesaplarla henüz sınanmadı**). Sıradaki: 7.5 (Sheets ve YouTube), aşağıdaki "7.5 için".
+Güncel çalışma dalı: `main` (2026-12-31'de 7.1–7.4; 2027-01-02'de Murat'ın isteğiyle H1–H3 (10.1–10.3) birleştirildi). Kamera (11.1) ayrı dalda: `dilim/11.1-kamera`, henüz main'de değil. 7.x gerçek hesaplarla henüz sınanmadı.
 
 ## Sonraya notlar (Murat, 2026-12-27)
 
