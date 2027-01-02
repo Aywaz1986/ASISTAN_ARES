@@ -246,3 +246,8 @@ Henüz hiçbir bağlantı yapılmadı. Sıra (tasarım onayı bekliyor, kod yok)
 
 - [x] Murat denedi, çalışıyor; main'e alındı (2026-12-28). Bluetooth kulaklık bağlıyken tuş (Oynat/Duraklat): beklerken uyandırır, konuşurken susturup dinler, dinlerken kapatır (`voice.headset.button`, Ayarlar → Ses). Murat denemesinde tuşun mikrofon açıkken de 0xB3 gönderdiğini gördü. Klavyenin aynı tuşu ayırt edilmiyor.
 - Türkçe sesler alt alta; sese tıklayınca seçilir ve karşılama cümlesiyle dinletir.
+
+## Bekleyen: ev cihazları (2027-01-02, Murat; 10.x main'e alındıktan sonra, kodlamadan önce tasarım onayı)
+- İlk aşama: kızının kamerası Tapo C200 (eşinin telefonu Tapo uygulamasından izlemeye devam eder; ATLAS uygulamaya bağlı olmaz, kameraya ev ağından RTSP ile bağlanır; go2rtc yalnız 127.0.0.1).
+- Güvenlik (Murat onayladı, sonra yeniden değerlendirilecek): görüntü ev ağında kalır, yapay zekâya gönderilmez; internete port açılmaz; kamera yalnız istenince açılır; güvenlik alarmı sayılmaz. Kamera penceresi ekran görüntülerine girmemeli; parola günlüğe yazılmaz.
+- Sonra: TV / Android Box (marka-model bekleniyor, ADB).
