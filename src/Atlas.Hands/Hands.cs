@@ -352,17 +352,8 @@ public sealed partial class HandsService(IPointer? pointer = null)
 
     static readonly Dictionary<string, string> Nick = new() { ["vs code"] = "visual studio code", ["vscode"] = "visual studio code", ["code"] = "visual studio code", ["chrome"] = "google chrome", ["edge"] = "microsoft edge", ["obs"] = "obs studio", ["calc"] = "calculator", ["explorer"] = "file explorer", ["files"] = "file explorer", ["terminal"] = "terminal", ["premiere"] = "adobe premiere pro", ["photoshop"] = "adobe photoshop", ["क्रोम"] = "google chrome", ["फाइलें"] = "file explorer" };
     static readonly (string En, string Tr)[] Both = [("notepad", "not defteri"), ("calculator", "hesap makinesi"), ("file explorer", "dosya gezgini"), ("task manager", "görev yöneticisi"), ("snipping tool", "ekran alıntısı aracı"), ("settings", "ayarlar"), ("camera", "kamera"), ("photos", "fotoğraflar")];
-    /// <summary>The same program's name in the other language, tried once: the other name's other name is the first.</summary>
-    static string? OtherName(string q)
-    {
-        foreach (var (en, tr) in Both)
-        {
-            if (q == Match.Norm(en)) return _tried == q ? null : Try(q, Match.Norm(tr));
-        }
-        return null;
-        static string Try(string was, string now) { _tried = was; return now; }
-    }
-    [ThreadStatic] static string? _tried;
+    /// <summary>The Turkish name of a program asked for by its English one. Only one way, so trying it can't go round.</summary>
+    static string? OtherName(string q) => Both.Where(x => q == Match.Norm(x.En)).Select(x => Match.Norm(x.Tr)).FirstOrDefault();
     static List<(string Name, string Id)>? _apps; static DateTime _read;
 
     public static List<(string Name, string Id)> Apps()
