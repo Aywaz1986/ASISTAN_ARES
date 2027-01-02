@@ -26,6 +26,7 @@ function Show-Camera($password) {
     $p = [System.Diagnostics.Process]::Start($s)
     $p.StandardInput.WriteLine((@{ title = 'Deneme'; url = 'rtsp://127.0.0.1:8554/stream1'; user = 'ev'; password = $password } | ConvertTo-Json -Compress)); $p.StandardInput.Flush()
     $line = $p.StandardOutput.ReadLineAsync(); $word = if ($line.Wait(30000)) { $line.Result } else { 'nothing' }
+    if ($p.HasExited) { $word = "$word (exit $($p.ExitCode))" }
     if (-not $p.HasExited) { $p.StandardInput.WriteLine('close'); if (-not $p.WaitForExit(10000)) { $p.Kill(); throw 'The camera window did not close.' } }
     return $word
 }

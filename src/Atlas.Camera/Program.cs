@@ -21,11 +21,19 @@ static class Program
     /// </summary>
     [STAThread] static void Main()
     {
-        Console.InputEncoding = new UTF8Encoding(false);
-        if (!Console.IsInputRedirected || Console.In.ReadLine() is not { } first) return;
+        // A window program has no console, so its code page can't be set; the input is read as it comes instead.
+        if (!Console.IsInputRedirected) return;
+        var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
+        if (input.ReadLine() is not { } first) return;
+        try { Run(input, first); }
+        catch (Exception x) { Console.Out.WriteLine("crash " + x.GetType().Name + ": " + x.Message); Console.Out.Flush(); Environment.ExitCode = 1; }
+    }
+
+    static void Run(StreamReader input, string first)
+    {
         using var json = JsonDocument.Parse(first); var e = json.RootElement; string S(string n) => e.TryGetProperty(n, out var v) ? v.GetString() ?? "" : "";
         LibVLCSharp.Shared.Core.Initialize();
-        var app = new Application(); app.Run(new CameraWindow(S("title"), S("url"), S("user"), S("password")));
+        var app = new Application(); app.Run(new CameraWindow(input, S("title"), S("url"), S("user"), S("password")));
     }
 }
 
@@ -39,11 +47,11 @@ sealed class CameraWindow : Window
     readonly MediaPlayer _player; readonly VideoView _view = new(); readonly TextBlock _say = new() { Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new(10, 0, 10, 0) };
     readonly Button _sound = new() { Content = "Sesi aç", Padding = new(10, 2, 10, 2), Margin = new(6) };
     readonly DispatcherTimer _again = new() { Interval = TimeSpan.FromSeconds(5) };
-    readonly string _url, _user, _password; bool _muted = true, _seen, _closing;
+    readonly StreamReader _input; readonly string _url, _user, _password; bool _muted = true, _seen, _closing;
 
-    public CameraWindow(string title, string url, string user, string password)
+    public CameraWindow(StreamReader input, string title, string url, string user, string password)
     {
-        (_url, _user, _password) = (url, user, password); Title = "ATLAS Kamera - " + title; Topmost = true; Background = Brushes.Black; Small();
+        _input = input; (_url, _user, _password) = (url, user, password); Title = "ATLAS Kamera - " + title; Topmost = true; Background = Brushes.Black; Small();
         var bar = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(0x0D, 0x0F, 0x11)) }; DockPanel.SetDock(_sound, Dock.Right); bar.Children.Add(_sound); bar.Children.Add(_say);
         var all = new DockPanel(); DockPanel.SetDock(bar, Dock.Bottom); all.Children.Add(bar); all.Children.Add(_view); Content = all;
         _player = new(_vlc) { Mute = true };
@@ -79,7 +87,7 @@ sealed class CameraWindow : Window
 
     void Listen()
     {
-        while (Console.In.ReadLine() is { } line && line != "close")
+        while (_input.ReadLine() is { } line && line != "close")
             Later(() => { if (line == "big") Big(); else if (line == "small") Small(); else if (line == "show") { if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); } });
         Later(Close);
     }

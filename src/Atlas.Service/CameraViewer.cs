@@ -52,7 +52,7 @@ public sealed class CameraViewer(Settings settings, Secrets secrets)
         var who = (secrets.Get(Key(camera.Name)) ?? "\n").Split('\n', 2);
         var p = new Process { StartInfo = new(Exe) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8 } };
         var seen = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        p.OutputDataReceived += (_, e) => { if (e.Data == "playing") seen.TrySetResult(null); else if (e.Data == "error") seen.TrySetResult("Kameraya bağlanamadım. Kamera açık mı, IP adresi, kullanıcı adı ve şifre doğru mu?"); else if (e.Data == null) seen.TrySetResult("Kamera penceresi kapandı."); };
+        p.OutputDataReceived += (_, e) => { if (e.Data == "playing") seen.TrySetResult(null); else if (e.Data == "error") seen.TrySetResult("Kameraya bağlanamadım. Kamera açık mı, IP adresi, kullanıcı adı ve şifre doğru mu?"); else if (e.Data?.StartsWith("crash ", StringComparison.Ordinal) == true) { Log.Info("camera window: " + e.Data); seen.TrySetResult("Kamera penceresi açılamadı; ayrıntı günlükte."); } else if (e.Data == null) seen.TrySetResult("Kamera penceresi kapandı."); };
         p.Start(); p.BeginOutputReadLine();
         lock (_gate) _open[camera.Name] = p;
         Send(p, JsonSerializer.Serialize(new { title = camera.Name, url, user = who[0], password = who.ElementAtOrDefault(1) ?? "" }, Web));
